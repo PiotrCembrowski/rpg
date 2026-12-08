@@ -1,0 +1,354 @@
+/*
+ * The overlay is laid exactly over the integer-scaled canvas. --px is one
+ * logical (art) pixel in CSS pixels, so every size below is written in
+ * logical pixels: calc(var(--px) * N).
+ */
+:root {
+  --letterbox: #0b0a0d;
+  --title: #ece4d3;
+  --title-shadow: #3e1e1a;
+  --gold: #c9a961;
+  --selected: #d8bc78;
+  --idle: #a89f8e;
+  --disabled: #5e5a55;
+  --muted: #6e6a64;
+  --font-title: 'Jacquard 24', serif;
+  --font-ui: 'Pixelify Sans', sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--letterbox);
+  overflow: hidden;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  background: var(--letterbox);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.screen {
+  position: absolute;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.ui {
+  --px: 1px;
+  position: absolute;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  color: var(--idle);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  text-rendering: optimizeSpeed;
+}
+
+.ui p,
+.ui h1,
+.ui ul {
+  margin: 0;
+  padding: 0;
+  font-weight: 400;
+}
+
+.ui ul {
+  list-style: none;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Title ------------------------------------------------------------ */
+
+.game-title,
+.screen-title {
+  position: absolute;
+  left: calc(var(--px) * 22);
+  top: calc(var(--px) * 25);
+  font-family: var(--font-title);
+  font-size: calc(var(--px) * 30);
+  line-height: calc(var(--px) * 28);
+  color: var(--title);
+  text-shadow: var(--px) var(--px) 0 var(--title-shadow);
+  white-space: nowrap;
+}
+
+.game-title span {
+  display: block;
+}
+
+.tagline {
+  position: absolute;
+  left: calc(var(--px) * 23);
+  top: calc(var(--px) * 87);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 6);
+  letter-spacing: calc(var(--px) * 1.5);
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.version {
+  position: absolute;
+  left: calc(var(--px) * 23);
+  top: calc(var(--px) * 168);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 6);
+  color: var(--muted);
+}
+
+.hint {
+  position: absolute;
+  right: calc(var(--px) * 8);
+  top: calc(var(--px) * 7);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 6);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 1);
+}
+
+.hint-glyph {
+  width: calc(var(--px) * var(--w));
+  height: calc(var(--px) * var(--h));
+}
+
+.hint-glyph + span {
+  margin-left: calc(var(--px) * 2);
+}
+
+.title-scene.touch .hint {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .hint {
+    display: none;
+  }
+}
+
+/* ---- Menus ------------------------------------------------------------ */
+
+.menu {
+  position: absolute;
+  left: calc(var(--px) * var(--x));
+  top: calc(var(--px) * var(--y));
+}
+
+.menu li {
+  position: absolute;
+  left: 0;
+  top: calc(var(--px) * var(--step) * var(--i));
+  display: flex;
+  align-items: center;
+  height: calc(var(--px) * 12);
+}
+
+.menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--idle);
+  font: inherit;
+  font-size: calc(var(--px) * 14);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.menu-item .label {
+  display: block;
+}
+
+.menu-item.is-selected {
+  color: var(--selected);
+}
+
+.menu-item:disabled {
+  color: var(--disabled);
+  cursor: default;
+}
+
+/* Keyboard focus that is not on the selected item still gets a ring. */
+.menu-item:focus-visible:not(.is-selected) {
+  outline: var(--px) dotted var(--selected);
+}
+
+.cursor {
+  position: absolute;
+  left: calc(var(--px) * -9);
+  top: calc(50% - var(--px) * 4);
+  width: calc(var(--px) * var(--w));
+  height: calc(var(--px) * var(--h));
+  color: var(--selected);
+  visibility: hidden;
+}
+
+.menu-item.is-selected .cursor {
+  visibility: visible;
+}
+
+/* ---- Options ---------------------------------------------------------- */
+
+.options-menu .menu-item {
+  width: calc(var(--px) * 90);
+}
+
+.value-cell {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+  color: var(--idle);
+}
+
+.options-menu li:has(.is-selected) .value-cell {
+  color: var(--selected);
+}
+
+.options-menu li:has(.menu-item:disabled) .value-cell {
+  color: var(--disabled);
+}
+
+.arrow {
+  display: flex;
+  padding: calc(var(--px) * 2);
+  margin: calc(var(--px) * -2);
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.arrow:disabled {
+  cursor: default;
+}
+
+.arrow-glyph {
+  width: calc(var(--px) * var(--w));
+  height: calc(var(--px) * var(--h));
+}
+
+.value {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: calc(var(--px) * 30);
+}
+
+.value-text {
+  font-size: calc(var(--px) * 12);
+  line-height: 1;
+}
+
+.volume-bar {
+  display: flex;
+  gap: var(--px);
+}
+
+.volume-bar .seg {
+  width: calc(var(--px) * 2);
+  height: calc(var(--px) * 5);
+  background: var(--disabled);
+  opacity: 0.6;
+}
+
+.volume-bar .seg.on {
+  background: currentColor;
+  opacity: 1;
+}
+
+/* ---- Dialog ----------------------------------------------------------- */
+
+.dialog {
+  position: absolute;
+  left: calc(var(--px) * 12);
+  top: calc(var(--px) * 96);
+  box-sizing: border-box;
+  width: calc(var(--px) * 134);
+  padding: calc(var(--px) * 6) calc(var(--px) * 8) calc(var(--px) * 32) calc(var(--px) * 18);
+  background: #0b0a0d;
+  box-shadow:
+    0 0 0 var(--px) #3e1e1a,
+    0 0 0 calc(var(--px) * 2) #0b0a0d;
+}
+
+.dialog-message {
+  font-size: calc(var(--px) * 7);
+  line-height: calc(var(--px) * 9);
+  color: var(--title);
+}
+
+.dialog .menu {
+  position: relative;
+  margin-top: calc(var(--px) * 6);
+}
+
+/* ---- Party placeholder ------------------------------------------------ */
+
+.subtitle {
+  position: absolute;
+  left: calc(var(--px) * 22);
+  top: calc(var(--px) * 52);
+  max-width: calc(var(--px) * 280);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 8);
+  color: var(--gold);
+}
+
+.hero-names li {
+  position: absolute;
+  left: calc(var(--px) * var(--cx));
+  top: calc(var(--px) * 94);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.hero-name {
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 8);
+  color: var(--title);
+}
+
+.hero-class {
+  font-size: calc(var(--px) * 5);
+  line-height: calc(var(--px) * 6);
+  color: var(--muted);
+}
+
+.boot-error {
+  color: var(--title);
+  font: 16px sans-serif;
+  padding: 2em;
+}
