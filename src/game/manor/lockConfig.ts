@@ -18,7 +18,9 @@ export type Condition =
   /** Opened by passing from `side`; stays open after (sets `flag`). */
   | { readonly kind: 'openFrom'; readonly side: string; readonly flag: string; readonly todo: string }
   /** Passable only from `from` (the other way isn't offered at all). */
-  | { readonly kind: 'oneWay'; readonly from: string };
+  | { readonly kind: 'oneWay'; readonly from: string }
+  /** Shut for now: the place behind it isn't in the game yet. */
+  | { readonly kind: 'never'; readonly todo: string };
 
 export const FLAGS = {
   chapelReconsecrated: 'chapel_reconsecrated',
@@ -54,6 +56,8 @@ export const CONDITIONS = {
     todo: 'TODO(puzzle): opening is automatic from the Family Crypt side for now.',
   },
   minstrels_drop: { kind: 'oneWay', from: 'U1' },
+  ashford_chapel_closed: { kind: 'never', todo: 'TODO(story): the chapel interior is a later scene.' },
+  ashford_town_closed: { kind: 'never', todo: 'TODO(story): Ashford town is a later scene.' },
   gate_key: { kind: 'items', items: ['gate_key'] },
   brass_key: { kind: 'items', items: ['brass_key'] },
   star_chart: { kind: 'items', items: ['star_chart'] },
@@ -61,6 +65,7 @@ export const CONDITIONS = {
 } as const satisfies Record<string, Condition>;
 
 export type ConditionId = keyof typeof CONDITIONS;
+
 
 /** Lock texts as written in manor.json and scene.json → condition. */
 export const LOCK_TEXTS: Readonly<Record<string, ConditionId>> = {
@@ -72,6 +77,9 @@ export const LOCK_TEXTS: Readonly<Record<string, ConditionId>> = {
   'Bolted from below': 'trapdoor_unbolted',
   'Opened from the crypt side': 'crypt_tunnel_open',
   'One-way drop into the ballroom': 'minstrels_drop',
+  // Ashford chapel square (prologue): the story points down the east road.
+  'Not now. Morlaine House first.': 'ashford_chapel_closed',
+  'Your people need you at Morlaine House.': 'ashford_town_closed',
 };
 
 /**

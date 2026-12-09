@@ -74,6 +74,8 @@ export class InputService {
       // We own these keys: stop page scroll and the native button activation
       // (which would otherwise fire a second "confirm" as a click).
       e.preventDefault();
+      // Holding Enter / Space is "hold to fast-forward", not repeated presses.
+      if (e.repeat && action === 'confirm') return;
       this.handler?.(action);
     });
     target.addEventListener('keyup', (e) => {
@@ -129,6 +131,16 @@ export class InputService {
     x = Math.max(-1, Math.min(1, x + this.padVector.x));
     y = Math.max(-1, Math.min(1, y + this.padVector.y));
     return { x, y };
+  }
+
+  /** Is a key or gamepad button for this action held down right now? */
+  isActionHeld(action: InputAction): boolean {
+    for (const code of this.heldKeys) if (KEY_ACTIONS[code] === action) return true;
+    for (const [index, a] of PAD_ACTIONS) {
+      if (a !== action) continue;
+      for (const [key, down] of this.padPressed) if (down && key.endsWith(`:${index}`)) return true;
+    }
+    return false;
   }
 
   /** Call once per frame: edge-triggers gamepad buttons and reads the stick / d-pad. */

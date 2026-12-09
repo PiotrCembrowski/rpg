@@ -1,5 +1,6 @@
 import '@fontsource/jacquard-24/400.css';
 import '@fontsource/pixelify-sans/400.css';
+import '@fontsource/pixelify-sans/700.css';
 import './styles.css';
 
 import { Display } from './engine/display';
@@ -8,14 +9,14 @@ import { InputService } from './engine/input';
 import { startLoop } from './engine/loop';
 import { SceneManager } from './engine/scene';
 import { loadGameAssets } from './game/assets';
+import { AudioService } from './game/audio/AudioService';
 import type { GameContext } from './game/GameContext';
 import { HEROES_MANIFEST } from './game/heroes/heroes';
 import { buildHeroSprites } from './game/heroes/heroSprites';
 import { SaveService } from './game/save/SaveService';
 import { ExplorationScene } from './game/exploration/ExplorationScene';
 import { SCENES } from './game/exploration/sceneRegistry';
-import { MANOR_GRAPH } from './game/manor/manor';
-import { ManorSession } from './game/manor/ManorSession';
+import { ManorSession, isLocation } from './game/manor/ManorSession';
 import { TitleScene } from './game/scenes/TitleScene';
 import { SettingsService } from './game/settings/SettingsService';
 import { TitleBackdrop } from './game/title/TitleBackdrop';
@@ -53,6 +54,7 @@ async function boot(): Promise<void> {
     assets,
     heroSprites,
     saves: new SaveService(),
+    audio: new AudioService(),
     settings,
     version: __APP_VERSION__,
     ambientMotion,
@@ -61,11 +63,12 @@ async function boot(): Promise<void> {
 
   wireSettings(game);
 
-  // `?node=<id>` starts a new game in that manor location; `?scene=<key>`
-  // opens a scene on its own (e.g. undercroft). Handy for art checks.
+  // `?node=<id>` starts a new game in that location (a house node, or
+  // chapel_square, which plays the prologue); `?scene=<key>` opens a scene
+  // on its own (e.g. undercroft). Handy for art checks.
   const nodeParam = params.get('node');
   const sceneParam = params.get('scene');
-  if (nodeParam && MANOR_GRAPH.has(nodeParam)) await ManorSession.newGame(game, nodeParam).start();
+  if (nodeParam && isLocation(nodeParam)) await ManorSession.newGame(game, nodeParam).start();
   else if (sceneParam && SCENES.has(sceneParam)) scenes.switchTo(await ExplorationScene.create(game, sceneParam));
   else scenes.switchTo(new TitleScene(game));
 

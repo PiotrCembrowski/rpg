@@ -1,0 +1,329 @@
+{
+  "id": "ashford_chapel_square",
+  "name": "Ashford Chapel",
+  "subtitle": "Ashford \u00b7 Night",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 304,
+    "originY": 156,
+    "tilesX": 14,
+    "tilesY": 12,
+    "wallHeight": 150,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "grave_1.5",
+      "sprite": "prop_grave_1.5.png",
+      "x": 288,
+      "y": 153,
+      "baseY": 180,
+      "foreground": false
+    },
+    {
+      "id": "steps",
+      "sprite": "prop_steps.png",
+      "x": 371,
+      "y": 190,
+      "baseY": 234,
+      "foreground": false,
+      "floor": true
+    },
+    {
+      "id": "grave_3.2",
+      "sprite": "prop_grave_3.2.png",
+      "x": 261,
+      "y": 170,
+      "baseY": 193,
+      "foreground": false
+    },
+    {
+      "id": "grave_4.8",
+      "sprite": "prop_grave_4.8.png",
+      "x": 235,
+      "y": 177,
+      "baseY": 206,
+      "foreground": false
+    },
+    {
+      "id": "grave_6.6",
+      "sprite": "prop_grave_6.6.png",
+      "x": 206,
+      "y": 196,
+      "baseY": 220,
+      "foreground": false
+    },
+    {
+      "id": "grave_8.4",
+      "sprite": "prop_grave_8.4.png",
+      "x": 178,
+      "y": 212,
+      "baseY": 235,
+      "foreground": false
+    },
+    {
+      "id": "grave_10.2",
+      "sprite": "prop_grave_10.2.png",
+      "x": 149,
+      "y": 222,
+      "baseY": 249,
+      "foreground": false
+    },
+    {
+      "id": "lamp_south",
+      "sprite": "prop_lamp_south.png",
+      "x": 181,
+      "y": 206,
+      "baseY": 266,
+      "foreground": false
+    },
+    {
+      "id": "lamp_east",
+      "sprite": "prop_lamp_east.png",
+      "x": 437,
+      "y": 214,
+      "baseY": 274,
+      "foreground": false
+    },
+    {
+      "id": "figure_12.6_5.6",
+      "sprite": "prop_figure_12.6_5.6.png",
+      "x": 402,
+      "y": 245,
+      "baseY": 305,
+      "foreground": false
+    },
+    {
+      "id": "figure_13.0_6.4",
+      "sprite": "prop_figure_13.0_6.4.png",
+      "x": 400,
+      "y": 255,
+      "baseY": 315,
+      "foreground": false
+    },
+    {
+      "id": "figure_9.6_11.2",
+      "sprite": "prop_figure_9.6_11.2.png",
+      "x": 269,
+      "y": 266,
+      "baseY": 326,
+      "foreground": false
+    },
+    {
+      "id": "cart",
+      "sprite": "prop_cart.png",
+      "x": 330,
+      "y": 287,
+      "baseY": 338,
+      "foreground": false
+    },
+    {
+      "id": "figure_10.4_11.4",
+      "sprite": "prop_figure_10.4_11.4.png",
+      "x": 274,
+      "y": 274,
+      "baseY": 334,
+      "foreground": false
+    },
+    {
+      "id": "figure_12.8_10.8",
+      "sprite": "prop_figure_12.8_10.8.png",
+      "x": 322,
+      "y": 288,
+      "baseY": 348,
+      "foreground": false
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "chapel_door",
+      "polygon": [
+        [
+          403,
+          205
+        ],
+        [
+          428,
+          218
+        ],
+        [
+          428,
+          146
+        ],
+        [
+          403,
+          133
+        ]
+      ],
+      "interactPoint": [
+        380,
+        229
+      ],
+      "examine": "Ashford's chapel. Father Malachai has kept a candle burning in every window since the first grave was opened."
+    },
+    {
+      "id": "open_grave",
+      "polygon": [
+        [
+          233,
+          219
+        ],
+        [
+          246,
+          212
+        ],
+        [
+          268,
+          224
+        ],
+        [
+          268,
+          228
+        ],
+        [
+          256,
+          234
+        ],
+        [
+          233,
+          223
+        ]
+      ],
+      "interactPoint": [
+        236,
+        237
+      ],
+      "examine": "Old Wenna's grave, dug out from below. The earth is thrown outwards."
+    },
+    {
+      "id": "cart",
+      "polygon": [
+        [
+          329,
+          292
+        ],
+        [
+          352,
+          281
+        ],
+        [
+          384,
+          297
+        ],
+        [
+          384,
+          327
+        ],
+        [
+          361,
+          338
+        ],
+        [
+          329,
+          322
+        ]
+      ],
+      "interactPoint": [
+        336,
+        309
+      ],
+      "examine": "A cart loaded for leaving. Three families have already gone."
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_chapel",
+      "to": "G_chapel_interior",
+      "polygon": [
+        [
+          380,
+          216
+        ],
+        [
+          406,
+          229
+        ],
+        [
+          396,
+          234
+        ],
+        [
+          371,
+          221
+        ]
+      ],
+      "spawnPoint": [
+        374,
+        232
+      ],
+      "label": "Ashford Chapel",
+      "locked": "Not now. Morlaine House first."
+    },
+    {
+      "id": "road_to_manor",
+      "to": "E1",
+      "polygon": [
+        [
+          486,
+          279
+        ],
+        [
+          496,
+          284
+        ],
+        [
+          432,
+          316
+        ],
+        [
+          422,
+          311
+        ]
+      ],
+      "spawnPoint": [
+        441,
+        288
+      ],
+      "label": "The road to Morlaine House",
+      "locked": null
+    },
+    {
+      "id": "to_town",
+      "to": "ashford_town",
+      "polygon": [
+        [
+          185,
+          279
+        ],
+        [
+          265,
+          319
+        ],
+        [
+          256,
+          324
+        ],
+        [
+          176,
+          284
+        ]
+      ],
+      "spawnPoint": [
+        238,
+        292
+      ],
+      "label": "Ashford town (placeholder)",
+      "locked": "Your people need you at Morlaine House."
+    }
+  ]
+}

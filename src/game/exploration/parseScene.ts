@@ -83,6 +83,7 @@ function parseProp(raw: unknown, path: string): SceneProp {
     y: num(p.y, `${path}.y`),
     baseY: num(p.baseY, `${path}.baseY`),
     foreground: p.foreground === undefined ? false : bool(p.foreground, `${path}.foreground`),
+    floor: p.floor === undefined ? false : bool(p.floor, `${path}.floor`),
   };
 }
 

@@ -2,6 +2,7 @@ import type { Display } from '../engine/display';
 import type { InputService } from '../engine/input';
 import type { SceneManager } from '../engine/scene';
 import type { GameAssets } from './assets';
+import type { AudioService } from './audio/AudioService';
 import type { HeroSprite } from './heroes/heroSprites';
 import type { HeroId } from './heroes/heroTypes';
 import type { SaveService } from './save/SaveService';
@@ -16,6 +17,8 @@ export interface GameContext {
   readonly assets: GameAssets;
   readonly heroSprites: ReadonlyMap<HeroId, HeroSprite>;
   readonly saves: SaveService;
+  /** Sound effects and music (silent when the files don't exist yet). */
+  readonly audio: AudioService;
   readonly settings: SettingsService;
   readonly version: string;
   /** Background + heroes + ambient motion shared by the menu scenes. */

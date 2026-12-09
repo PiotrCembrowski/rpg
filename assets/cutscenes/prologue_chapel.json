@@ -1,0 +1,333 @@
+{
+ "id": "prologue_chapel",
+ "scene": "scenes/chapel_square/scene.json",
+ "marks": {
+  "malachai_steps": [
+   379,
+   230
+  ],
+  "aldric": [
+   332,
+   263
+  ],
+  "elira": [
+   300,
+   237
+  ],
+  "garron": [
+   406,
+   284
+  ],
+  "malachai_walk": [
+   352,
+   244
+  ],
+  "aldric_road": [
+   425,
+   284
+  ],
+  "townsfolk_center": [
+   326,
+   320
+  ]
+ },
+ "cast": {
+  "aldric": {
+   "name": "Aldric",
+   "title": "Lord of Ashford",
+   "sprite": "sprites/aldric.png",
+   "portrait": [
+    8,
+    0,
+    24,
+    28
+   ]
+  },
+  "elira": {
+   "name": "Elira",
+   "sprite": "sprites/elira.png",
+   "portrait": [
+    8,
+    4,
+    24,
+    28
+   ]
+  },
+  "malachai": {
+   "name": "Father Malachai",
+   "sprite": "sprites/malachai.png",
+   "portrait": [
+    8,
+    0,
+    24,
+    28
+   ]
+  },
+  "garron": {
+   "name": "Garron",
+   "sprite": "sprites/garron.png",
+   "portrait": [
+    8,
+    0,
+    24,
+    28
+   ]
+  },
+  "townsfolk": {
+   "name": "Townsfolk",
+   "sprite": null,
+   "portrait": null
+  }
+ },
+ "script": [
+  {
+   "cmd": "black"
+  },
+  {
+   "cmd": "place",
+   "actor": "aldric",
+   "at": "aldric",
+   "face": "S"
+  },
+  {
+   "cmd": "place",
+   "actor": "elira",
+   "at": "elira",
+   "face": "S"
+  },
+  {
+   "cmd": "place",
+   "actor": "garron",
+   "at": "garron",
+   "face": "S"
+  },
+  {
+   "cmd": "place",
+   "actor": "malachai",
+   "at": "malachai_steps",
+   "face": "S"
+  },
+  {
+   "cmd": "sfx",
+   "id": "wind_night",
+   "loop": true
+  },
+  {
+   "cmd": "sfx",
+   "id": "bell_toll",
+   "repeat": 3,
+   "gap": 1.4
+  },
+  {
+   "cmd": "caption",
+   "text": "Ashford. The third night since the graves opened.",
+   "seconds": 3.0
+  },
+  {
+   "cmd": "fade_in",
+   "seconds": 2.0
+  },
+  {
+   "cmd": "music",
+   "id": "prologue_theme",
+   "fade": 3.0
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "Thank you for coming, my lord. All of you. I would not have rung the bell for anything less."
+  },
+  {
+   "cmd": "say",
+   "who": "aldric",
+   "text": "Speak plainly, Father. Half the town saw the bell-rope move tonight."
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "Then half the town already knows. Look there."
+  },
+  {
+   "cmd": "spotlight",
+   "hotspot": "open_grave",
+   "seconds": 2.5
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "Old Wenna. We buried her on Sunday. By Tuesday her grave was open, and the earth thrown outwards."
+  },
+  {
+   "cmd": "say",
+   "who": "garron",
+   "text": "Dug out from below. I've seen grave-robbers, my lord. They don't dig like that."
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "Three nights, three attacks. The Hollin boy at the mill. The shepherd on the north road. Two of the Cobb girls, taken from their beds."
+  },
+  {
+   "cmd": "say",
+   "who": "elira",
+   "text": "Taken? Not killed?"
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "The ones we found had no blood left in them. The ones we didn't find... I pray for them."
+  },
+  {
+   "cmd": "say",
+   "who": "aldric",
+   "text": "Two hundred souls in Ashford, Father. Two hundred, and every one of them is mine to keep."
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "Then hear the rest. The dead do not rise on their own. Something calls them."
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "There is a man living in the old Morlaine house, past the river. Its windows burn every night, and never by day."
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "His servants buy no bread in Ashford. His carriage comes at dusk. And every one of the dead was seen walking towards his gate."
+  },
+  {
+   "cmd": "say",
+   "who": "garron",
+   "text": "Morlaine's stood empty forty years. Who's living there now?"
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "He calls himself the Count. I saw him once, at the edge of the churchyard. He did not cross the wall."
+  },
+  {
+   "cmd": "say",
+   "who": "elira",
+   "text": "Vampires are tales for frightening children, Father."
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "So I told myself. Then I raised the crucifix, and he looked away."
+  },
+  {
+   "cmd": "choice",
+   "who": "aldric",
+   "options": [
+    {
+     "text": "\"Then I ride for Morlaine House.\"",
+     "set": {
+      "aldric_resolve": "bold"
+     },
+     "then": [
+      {
+       "cmd": "say",
+       "who": "malachai",
+       "text": "Not tonight, my lord. At first light, so we reach his gate before dusk, not after."
+      }
+     ]
+    },
+    {
+     "text": "\"Is there no other way, Father?\"",
+     "set": {
+      "aldric_resolve": "doubt"
+     },
+     "then": [
+      {
+       "cmd": "say",
+       "who": "malachai",
+       "text": "If there were, I would not have woken you. The dead will come again tomorrow night, and the night after."
+      }
+     ]
+    },
+    {
+     "text": "\"What do you need from me?\"",
+     "set": {
+      "aldric_resolve": "duty"
+     },
+     "then": [
+      {
+       "cmd": "say",
+       "who": "malachai",
+       "text": "Your sword. Your oath. And these three, if they will follow you."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "Whatever he is, steel alone may not be enough. I am coming with you."
+  },
+  {
+   "cmd": "say",
+   "who": "garron",
+   "text": "Ashford's watch goes where its lord goes. I'll bring the spear."
+  },
+  {
+   "cmd": "say",
+   "who": "elira",
+   "text": "I don't know what I believe in, Father. But I know these people. I'm coming."
+  },
+  {
+   "cmd": "move",
+   "actor": "aldric",
+   "to": "malachai_walk",
+   "speed": 40,
+   "wait": true
+  },
+  {
+   "cmd": "say",
+   "who": "aldric",
+   "text": "Then hear me, all of you. By this chapel and these graves, I will not let Ashford fall. Not to the dead, and not to him."
+  },
+  {
+   "cmd": "say",
+   "who": "malachai",
+   "text": "Then the vow is made. God keep it with you."
+  },
+  {
+   "cmd": "sfx",
+   "id": "bell_toll",
+   "repeat": 1
+  },
+  {
+   "cmd": "title_card",
+   "text": "The Ashen Vow",
+   "seconds": 3.5
+  },
+  {
+   "cmd": "set_flag",
+   "flag": "prologue_done",
+   "value": true
+  },
+  {
+   "cmd": "quest",
+   "id": "q_ashen_vow",
+   "title": "The Ashen Vow",
+   "objective": "Take the east road to Morlaine House and learn what the Count is.",
+   "marker": "road_to_manor"
+  },
+  {
+   "cmd": "control",
+   "actor": "aldric"
+  }
+ ],
+ "afterControl": {
+  "talk": {
+   "malachai": "I have holy water and the rite. The rest is in God's hands, and yours.",
+   "elira": "The east road, past the river. I'll be at your back, my lord.",
+   "garron": "I told the watch to bar the doors and keep the fires lit until we're back.",
+   "townsfolk": "Bring them back, my lord. Please."
+  },
+  "partyRule": "Elira, Garron and Malachai stay at their marks and can be talked to. When Aldric takes the east road exit they leave the scene with him; from then on only Aldric walks."
+ }
+}
