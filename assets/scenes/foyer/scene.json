@@ -1,0 +1,503 @@
+{
+  "id": "G1",
+  "name": "The Grand Foyer",
+  "subtitle": "Morlaine House \u00b7 Ground floor",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 304,
+    "originY": 154,
+    "tilesX": 14,
+    "tilesY": 12,
+    "wallHeight": 130,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "staircase",
+      "sprite": "prop_staircase.png",
+      "x": 240,
+      "y": 125,
+      "baseY": 298,
+      "foreground": false
+    },
+    {
+      "id": "side_table_1",
+      "sprite": "prop_side_table_1.png",
+      "x": 241,
+      "y": 167,
+      "baseY": 208,
+      "foreground": false
+    },
+    {
+      "id": "armour_1.4_6.6",
+      "sprite": "prop_armour_1.4_6.6.png",
+      "x": 209,
+      "y": 174,
+      "baseY": 229,
+      "foreground": false
+    },
+    {
+      "id": "side_table_2",
+      "sprite": "prop_side_table_2.png",
+      "x": 161,
+      "y": 207,
+      "baseY": 248,
+      "foreground": false
+    },
+    {
+      "id": "armour_12.4_6.6",
+      "sprite": "prop_armour_12.4_6.6.png",
+      "x": 385,
+      "y": 262,
+      "baseY": 317,
+      "foreground": false
+    },
+    {
+      "id": "chandelier_7_7",
+      "sprite": "prop_chandelier_7_7.png",
+      "x": 278,
+      "y": 0,
+      "baseY": 9999,
+      "foreground": true
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "portrait",
+      "polygon": [
+        [
+          393,
+          146
+        ],
+        [
+          435,
+          167
+        ],
+        [
+          435,
+          117
+        ],
+        [
+          393,
+          96
+        ]
+      ],
+      "interactPoint": [
+        310,
+        262
+      ],
+      "examine": "Count Casimir Morlaine, painted in 1612. The varnish is still wet around the eyes."
+    },
+    {
+      "id": "armour_west",
+      "polygon": [
+        [
+          209,
+          179
+        ],
+        [
+          220,
+          174
+        ],
+        [
+          232,
+          179
+        ],
+        [
+          232,
+          223
+        ],
+        [
+          220,
+          229
+        ],
+        [
+          209,
+          223
+        ]
+      ],
+      "interactPoint": [
+        205,
+        231
+      ],
+      "examine": "A suit of plate on a stand. The visor is down, and something behind it breathes."
+    },
+    {
+      "id": "armour_east",
+      "polygon": [
+        [
+          385,
+          267
+        ],
+        [
+          396,
+          262
+        ],
+        [
+          408,
+          267
+        ],
+        [
+          408,
+          311
+        ],
+        [
+          396,
+          317
+        ],
+        [
+          385,
+          311
+        ]
+      ],
+      "interactPoint": [
+        381,
+        319
+      ],
+      "examine": "Empty armour. The halberd blade is freshly oiled."
+    }
+  ],
+  "exits": [
+    {
+      "id": "stairs_up_west",
+      "to": "U_landing",
+      "polygon": [
+        [
+          249,
+          222
+        ],
+        [
+          275,
+          235
+        ],
+        [
+          263,
+          241
+        ],
+        [
+          237,
+          228
+        ]
+      ],
+      "spawnPoint": [
+        240,
+        240
+      ],
+      "label": "Up the grand staircase (A)",
+      "locked": null
+    },
+    {
+      "id": "stairs_up_east",
+      "to": "U_landing",
+      "polygon": [
+        [
+          364,
+          280
+        ],
+        [
+          390,
+          293
+        ],
+        [
+          378,
+          299
+        ],
+        [
+          352,
+          286
+        ]
+      ],
+      "spawnPoint": [
+        355,
+        298
+      ],
+      "label": "Up the grand staircase (A)",
+      "locked": null
+    },
+    {
+      "id": "front_door",
+      "to": "E3",
+      "polygon": [
+        [
+          200,
+          284
+        ],
+        [
+          267,
+          318
+        ],
+        [
+          257,
+          322
+        ],
+        [
+          190,
+          289
+        ]
+      ],
+      "spawnPoint": [
+        246,
+        294
+      ],
+      "label": "Out to the drive",
+      "locked": null
+    },
+    {
+      "id": "to_east_gallery",
+      "to": "G3",
+      "polygon": [
+        [
+          451,
+          294
+        ],
+        [
+          460,
+          299
+        ],
+        [
+          403,
+          328
+        ],
+        [
+          393,
+          323
+        ]
+      ],
+      "spawnPoint": [
+        409,
+        302
+      ],
+      "label": "East Gallery",
+      "locked": null
+    },
+    {
+      "id": "to_hall",
+      "to": "hall",
+      "polygon": [
+        [
+          474,
+          244
+        ],
+        [
+          500,
+          257
+        ],
+        [
+          489,
+          262
+        ],
+        [
+          464,
+          250
+        ]
+      ],
+      "spawnPoint": [
+        467,
+        261
+      ],
+      "label": "Long Hall",
+      "locked": null
+    },
+    {
+      "id": "to_cloakroom",
+      "to": "G2",
+      "polygon": [
+        [
+          146,
+          238
+        ],
+        [
+          156,
+          243
+        ],
+        [
+          132,
+          255
+        ],
+        [
+          122,
+          250
+        ]
+      ],
+      "spawnPoint": [
+        154,
+        254
+      ],
+      "label": "Cloakroom",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        253,
+        171
+      ],
+      [
+        253,
+        170
+      ],
+      [
+        256,
+        168
+      ],
+      [
+        256,
+        167
+      ],
+      [
+        259,
+        171
+      ],
+      [
+        259,
+        170
+      ],
+      [
+        173,
+        211
+      ],
+      [
+        173,
+        210
+      ],
+      [
+        176,
+        208
+      ],
+      [
+        176,
+        207
+      ],
+      [
+        179,
+        211
+      ],
+      [
+        179,
+        210
+      ],
+      [
+        330,
+        149
+      ],
+      [
+        330,
+        148
+      ],
+      [
+        326,
+        152
+      ],
+      [
+        326,
+        151
+      ],
+      [
+        317,
+        154
+      ],
+      [
+        317,
+        153
+      ],
+      [
+        304,
+        155
+      ],
+      [
+        304,
+        154
+      ],
+      [
+        292,
+        154
+      ],
+      [
+        292,
+        153
+      ],
+      [
+        282,
+        152
+      ],
+      [
+        282,
+        151
+      ],
+      [
+        278,
+        149
+      ],
+      [
+        278,
+        148
+      ],
+      [
+        282,
+        146
+      ],
+      [
+        282,
+        145
+      ],
+      [
+        291,
+        144
+      ],
+      [
+        291,
+        143
+      ],
+      [
+        304,
+        143
+      ],
+      [
+        304,
+        142
+      ],
+      [
+        317,
+        144
+      ],
+      [
+        317,
+        143
+      ],
+      [
+        326,
+        146
+      ],
+      [
+        326,
+        145
+      ]
+    ],
+    "embers": [],
+    "glows": [
+      {
+        "x": 256,
+        "y": 172,
+        "radius": 14,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 176,
+        "y": 212,
+        "radius": 14,
+        "color": "#E09A6A"
+      }
+    ]
+  }
+}

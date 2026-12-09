@@ -1,0 +1,578 @@
+/*
+ * The overlay is laid exactly over the integer-scaled canvas. --gpx is one
+ * game pixel (of the 640×360 frame) in CSS pixels; display.ts sets it.
+ * --px is the pixel a screen was authored in: game pixels by default, but
+ * 2 × --gpx for the title/options screens (`.low-res`), which were drawn at
+ * 320×180. Sizes below are written as calc(var(--px) * N).
+ */
+:root {
+  --letterbox: #050505;
+  --title: #ece4d3;
+  --title-shadow: #3e1e1a;
+  --gold: #c9a961;
+  --selected: #d8bc78;
+  --idle: #a89f8e;
+  --disabled: #5e5a55;
+  --muted: #6e6a64;
+  --font-title: 'Jacquard 24', serif;
+  --font-ui: 'Pixelify Sans', sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--letterbox);
+  overflow: hidden;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  background: var(--letterbox);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.screen {
+  position: absolute;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.ui {
+  --gpx: 1px;
+  --px: var(--gpx);
+  position: absolute;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  color: var(--idle);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  text-rendering: optimizeSpeed;
+}
+
+.ui p,
+.ui h1,
+.ui ul {
+  margin: 0;
+  padding: 0;
+  font-weight: 400;
+}
+
+.ui ul {
+  list-style: none;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+.scene.low-res {
+  --px: calc(var(--gpx) * 2);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Title ------------------------------------------------------------ */
+
+.game-title,
+.screen-title {
+  position: absolute;
+  left: calc(var(--px) * 22);
+  top: calc(var(--px) * 25);
+  font-family: var(--font-title);
+  font-size: calc(var(--px) * 30);
+  line-height: calc(var(--px) * 28);
+  color: var(--title);
+  text-shadow: var(--px) var(--px) 0 var(--title-shadow);
+  white-space: nowrap;
+}
+
+.game-title span {
+  display: block;
+}
+
+.tagline {
+  position: absolute;
+  left: calc(var(--px) * 23);
+  top: calc(var(--px) * 87);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 6);
+  letter-spacing: calc(var(--px) * 1.5);
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.version {
+  position: absolute;
+  left: calc(var(--px) * 23);
+  top: calc(var(--px) * 168);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 6);
+  color: var(--muted);
+}
+
+.hint {
+  position: absolute;
+  right: calc(var(--px) * 8);
+  top: calc(var(--px) * 7);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 6);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 1);
+}
+
+.hint-glyph {
+  width: calc(var(--px) * var(--w));
+  height: calc(var(--px) * var(--h));
+}
+
+.hint-glyph + span {
+  margin-left: calc(var(--px) * 2);
+}
+
+.title-scene.touch .hint {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .hint {
+    display: none;
+  }
+}
+
+/* ---- Menus ------------------------------------------------------------ */
+
+.menu {
+  position: absolute;
+  left: calc(var(--px) * var(--x));
+  top: calc(var(--px) * var(--y));
+}
+
+.menu li {
+  position: absolute;
+  left: 0;
+  top: calc(var(--px) * var(--step) * var(--i));
+  display: flex;
+  align-items: center;
+  height: calc(var(--px) * 12);
+}
+
+.menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--idle);
+  font: inherit;
+  font-size: calc(var(--px) * 14);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.menu-item .label {
+  display: block;
+}
+
+.menu-item.is-selected {
+  color: var(--selected);
+}
+
+.menu-item:disabled {
+  color: var(--disabled);
+  cursor: default;
+}
+
+/* Keyboard focus that is not on the selected item still gets a ring. */
+.menu-item:focus-visible:not(.is-selected) {
+  outline: var(--px) dotted var(--selected);
+}
+
+.cursor {
+  position: absolute;
+  left: calc(var(--px) * -9);
+  top: calc(50% - var(--px) * 4);
+  width: calc(var(--px) * var(--w));
+  height: calc(var(--px) * var(--h));
+  color: var(--selected);
+  visibility: hidden;
+}
+
+.menu-item.is-selected .cursor {
+  visibility: visible;
+}
+
+/* ---- Options ---------------------------------------------------------- */
+
+.options-menu .menu-item {
+  width: calc(var(--px) * 90);
+}
+
+.value-cell {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+  color: var(--idle);
+}
+
+.options-menu li:has(.is-selected) .value-cell {
+  color: var(--selected);
+}
+
+.options-menu li:has(.menu-item:disabled) .value-cell {
+  color: var(--disabled);
+}
+
+.arrow {
+  display: flex;
+  padding: calc(var(--px) * 2);
+  margin: calc(var(--px) * -2);
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.arrow:disabled {
+  cursor: default;
+}
+
+.arrow-glyph {
+  width: calc(var(--px) * var(--w));
+  height: calc(var(--px) * var(--h));
+}
+
+.value {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: calc(var(--px) * 30);
+}
+
+.value-text {
+  font-size: calc(var(--px) * 12);
+  line-height: 1;
+}
+
+.volume-bar {
+  display: flex;
+  gap: var(--px);
+}
+
+.volume-bar .seg {
+  width: calc(var(--px) * 2);
+  height: calc(var(--px) * 5);
+  background: var(--disabled);
+  opacity: 0.6;
+}
+
+.volume-bar .seg.on {
+  background: currentColor;
+  opacity: 1;
+}
+
+/* ---- Dialog ----------------------------------------------------------- */
+
+.dialog {
+  position: absolute;
+  left: calc(var(--px) * 12);
+  top: calc(var(--px) * 96);
+  box-sizing: border-box;
+  width: calc(var(--px) * 134);
+  padding: calc(var(--px) * 6) calc(var(--px) * 8) calc(var(--px) * 32) calc(var(--px) * 18);
+  background: #0b0a0d;
+  box-shadow:
+    0 0 0 var(--px) #3e1e1a,
+    0 0 0 calc(var(--px) * 2) #0b0a0d;
+}
+
+.dialog-message {
+  font-size: calc(var(--px) * 7);
+  line-height: calc(var(--px) * 9);
+  color: var(--title);
+}
+
+.dialog .menu {
+  position: relative;
+  margin-top: calc(var(--px) * 6);
+}
+
+/* ---- Exploration ------------------------------------------------------ */
+
+.exploration-scene {
+  outline: none;
+  cursor: default;
+  touch-action: none;
+}
+
+/* Shared dark box: examine text and location card. */
+.game-box {
+  position: absolute;
+  box-sizing: border-box;
+  background: rgba(10, 9, 8, 0.84);
+  border: var(--px) solid #4a4128;
+  box-shadow: 0 0 0 var(--px) #0a0908;
+  pointer-events: none;
+}
+
+.game-box::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--px) * -1);
+  top: calc(var(--px) * -1);
+  width: calc(var(--px) * 4);
+  height: calc(var(--px) * 4);
+  background: var(--gold);
+}
+
+.examine-box {
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: calc(var(--px) * 200);
+  padding: calc(var(--px) * 5) calc(var(--px) * 6);
+  visibility: hidden;
+}
+
+.examine-box.is-placed {
+  left: calc(var(--px) * var(--x));
+  top: calc(var(--px) * var(--y));
+  visibility: visible;
+}
+
+.examine-box p {
+  font-size: calc(var(--px) * 8);
+  line-height: calc(var(--px) * 10);
+  color: #ddd5c4;
+}
+
+.location-card {
+  left: calc(var(--px) * 12);
+  top: calc(var(--px) * 10);
+  padding: calc(var(--px) * 5) calc(var(--px) * 8) calc(var(--px) * 6);
+  animation: location-card calc(var(--fade) * 2 + var(--hold)) linear both;
+}
+
+.location-name {
+  font-family: var(--font-title);
+  font-size: calc(var(--px) * 16);
+  line-height: calc(var(--px) * 16);
+  color: var(--title);
+  text-shadow: var(--px) var(--px) 0 var(--title-shadow);
+}
+
+.location-subtitle {
+  margin-top: calc(var(--px) * 3);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 6);
+  letter-spacing: calc(var(--px) * 1);
+  text-transform: uppercase;
+  color: var(--idle);
+}
+
+/* 0.4 s in, 3 s hold, 0.4 s out (of 3.8 s). */
+@keyframes location-card {
+  0% {
+    opacity: 0;
+  }
+  10.5% {
+    opacity: 1;
+  }
+  89.5% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Placeholder rooms: the name stays up, centred. */
+.location-card.is-centred {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Exit names: always on in placeholder rooms, on hover / Tab in finished ones. */
+.exit-label {
+  position: absolute;
+  left: calc(var(--px) * var(--x));
+  top: calc(var(--px) * var(--y));
+  transform: translate(-50%, -100%);
+  margin-top: calc(var(--px) * -3);
+  padding: calc(var(--px) * 1) calc(var(--px) * 3);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 7);
+  white-space: nowrap;
+  color: #ddd5c4;
+  background: rgba(10, 9, 8, 0.84);
+  border: var(--px) solid #4a4128;
+  pointer-events: none;
+}
+
+.exit-label.is-hover {
+  color: var(--selected);
+}
+
+/* Buttons in the dark-box style: Map, Take…, map tabs. */
+.map-button,
+.examine-action,
+.map-tab {
+  font: inherit;
+  font-size: calc(var(--px) * 7);
+  line-height: calc(var(--px) * 8);
+  padding: calc(var(--px) * 2) calc(var(--px) * 5);
+  color: var(--idle);
+  background: rgba(10, 9, 8, 0.84);
+  border: var(--px) solid #4a4128;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.map-button:hover,
+.map-button:focus-visible,
+.examine-action:hover,
+.examine-action:focus-visible,
+.map-tab:hover,
+.map-tab:focus-visible,
+.map-tab.is-selected {
+  color: var(--selected);
+  border-color: var(--gold);
+  outline: none;
+}
+
+.map-button {
+  position: absolute;
+  right: calc(var(--px) * 8);
+  top: calc(var(--px) * 8);
+}
+
+.examine-actions {
+  display: flex;
+  gap: calc(var(--px) * 4);
+  margin-top: calc(var(--px) * 5);
+  pointer-events: auto;
+}
+
+.examine-box:has(.examine-actions) {
+  pointer-events: auto;
+}
+
+/* ---- Map ---------------------------------------------------------------- */
+
+.map-screen {
+  cursor: default;
+}
+
+.map-tabs {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--px) * 2);
+  transform: translateX(-50%);
+  display: flex;
+  gap: calc(var(--px) * 3);
+}
+
+.map-tab {
+  padding: calc(var(--px) * 1) calc(var(--px) * 5);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 7);
+}
+
+.map-hover {
+  pointer-events: none;
+}
+
+/* ---- Debug panel (F7) ---------------------------------------------------- */
+
+.debug-panel {
+  position: absolute;
+  right: calc(var(--px) * 4);
+  top: calc(var(--px) * 26);
+  width: calc(var(--px) * 190);
+  max-height: calc(var(--px) * 326);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: calc(var(--px) * 4) calc(var(--px) * 6);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 8);
+  color: #ddd5c4;
+  background: rgba(10, 9, 8, 0.94);
+  border: var(--px) solid #4a4128;
+}
+
+.debug-panel select,
+.debug-panel button {
+  font: inherit;
+  color: inherit;
+  background: #1a1714;
+  border: var(--px) solid #4a4128;
+}
+
+.debug-panel fieldset {
+  margin: calc(var(--px) * 3) 0 0;
+  padding: calc(var(--px) * 2) calc(var(--px) * 4);
+  border: var(--px) solid #2e2a22;
+}
+
+.debug-title {
+  color: var(--gold);
+}
+
+.debug-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--px) * 3);
+  align-items: center;
+  margin-top: calc(var(--px) * 3);
+}
+
+.debug-row select {
+  max-width: calc(var(--px) * 130);
+}
+
+.debug-check {
+  display: flex;
+  gap: calc(var(--px) * 3);
+  align-items: center;
+}
+
+.debug-check input {
+  margin: 0;
+  width: calc(var(--px) * 6);
+  height: calc(var(--px) * 6);
+}
+
+.boot-error {
+  color: var(--title);
+  font: 16px sans-serif;
+  padding: 2em;
+}
+
+/* A full-screen layer (the map) is open: the room's own labels and buttons step aside. */
+.exploration-scene.is-covered > * {
+  visibility: hidden;
+}

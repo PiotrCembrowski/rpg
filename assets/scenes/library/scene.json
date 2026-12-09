@@ -1,0 +1,524 @@
+{
+  "id": "G7",
+  "name": "The Library",
+  "subtitle": "Morlaine House \u00b7 Ground floor",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 320,
+    "originY": 140,
+    "tilesX": 12,
+    "tilesY": 12,
+    "wallHeight": 134,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "chair_4.4_5.8",
+      "sprite": "prop_chair_4.4_5.8.png",
+      "x": 289,
+      "y": 193,
+      "baseY": 229,
+      "foreground": false
+    },
+    {
+      "id": "armchair_1",
+      "sprite": "prop_armchair_1.png",
+      "x": 384,
+      "y": 211,
+      "baseY": 253,
+      "foreground": false
+    },
+    {
+      "id": "armchair_2",
+      "sprite": "prop_armchair_2.png",
+      "x": 214,
+      "y": 206,
+      "baseY": 248,
+      "foreground": false
+    },
+    {
+      "id": "table_5.2_5.4",
+      "sprite": "prop_table_5.2_5.4.png",
+      "x": 291,
+      "y": 202,
+      "baseY": 258,
+      "foreground": false
+    },
+    {
+      "id": "table_items",
+      "sprite": "prop_table_items.png",
+      "x": 312,
+      "y": 208,
+      "baseY": 258,
+      "foreground": false
+    },
+    {
+      "id": "chair_6.2_7.3",
+      "sprite": "prop_chair_6.2_7.3.png",
+      "x": 294,
+      "y": 223,
+      "baseY": 256,
+      "foreground": false
+    },
+    {
+      "id": "globe",
+      "sprite": "prop_globe.png",
+      "x": 322,
+      "y": 258,
+      "baseY": 292,
+      "foreground": false
+    },
+    {
+      "id": "chandelier_6.5_6.5",
+      "sprite": "prop_chandelier_6.5_6.5.png",
+      "x": 302,
+      "y": 0,
+      "baseY": 9999,
+      "foreground": true
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "secret_bookcase",
+      "polygon": [
+        [
+          233,
+          183
+        ],
+        [
+          217,
+          191
+        ],
+        [
+          217,
+          81
+        ],
+        [
+          233,
+          73
+        ]
+      ],
+      "interactPoint": [
+        248,
+        198
+      ],
+      "examine": "One bookcase stands a finger's width from the wall. Cold air, and a green light, come through the gap."
+    },
+    {
+      "id": "open_book",
+      "polygon": [
+        [
+          313,
+          212
+        ],
+        [
+          323,
+          208
+        ],
+        [
+          336,
+          214
+        ],
+        [
+          336,
+          220
+        ],
+        [
+          326,
+          225
+        ],
+        [
+          313,
+          218
+        ]
+      ],
+      "interactPoint": [
+        320,
+        261
+      ],
+      "examine": "A medical treatise, open at a page on diseases of the blood. The margins are full of the Count's handwriting."
+    },
+    {
+      "id": "globe",
+      "polygon": [
+        [
+          323,
+          258
+        ],
+        [
+          329,
+          255
+        ],
+        [
+          336,
+          258
+        ],
+        [
+          336,
+          288
+        ],
+        [
+          329,
+          292
+        ],
+        [
+          323,
+          288
+        ]
+      ],
+      "interactPoint": [
+        316,
+        295
+      ],
+      "examine": "An old globe. Ashford has been circled in red ink, and so have three other villages."
+    }
+  ],
+  "exits": [
+    {
+      "id": "secret_stair",
+      "to": "B7",
+      "polygon": [
+        [
+          240,
+          185
+        ],
+        [
+          251,
+          190
+        ],
+        [
+          235,
+          198
+        ],
+        [
+          224,
+          193
+        ]
+      ],
+      "spawnPoint": [
+        252,
+        199
+      ],
+      "label": "Secret stair to the Laboratory (C)",
+      "locked": "Play the maze score on the Music Room organ"
+    },
+    {
+      "id": "to_hall",
+      "to": "hall",
+      "polygon": [
+        [
+          204,
+          264
+        ],
+        [
+          262,
+          293
+        ],
+        [
+          252,
+          298
+        ],
+        [
+          195,
+          269
+        ]
+      ],
+      "spawnPoint": [
+        246,
+        272
+      ],
+      "label": "Long Hall",
+      "locked": null
+    },
+    {
+      "id": "to_study",
+      "to": "G8",
+      "polygon": [
+        [
+          435,
+          264
+        ],
+        [
+          444,
+          269
+        ],
+        [
+          387,
+          298
+        ],
+        [
+          377,
+          293
+        ]
+      ],
+      "spawnPoint": [
+        393,
+        272
+      ],
+      "label": "Study",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        336,
+        209
+      ],
+      [
+        336,
+        208
+      ],
+      [
+        312,
+        214
+      ],
+      [
+        312,
+        213
+      ],
+      [
+        338,
+        119
+      ],
+      [
+        338,
+        118
+      ],
+      [
+        332,
+        122
+      ],
+      [
+        332,
+        121
+      ],
+      [
+        320,
+        123
+      ],
+      [
+        320,
+        122
+      ],
+      [
+        308,
+        122
+      ],
+      [
+        308,
+        121
+      ],
+      [
+        302,
+        119
+      ],
+      [
+        302,
+        118
+      ],
+      [
+        308,
+        116
+      ],
+      [
+        308,
+        115
+      ],
+      [
+        320,
+        115
+      ],
+      [
+        320,
+        114
+      ],
+      [
+        332,
+        116
+      ],
+      [
+        332,
+        115
+      ]
+    ],
+    "embers": [
+      [
+        421,
+        174
+      ],
+      [
+        422,
+        174
+      ],
+      [
+        419,
+        175
+      ],
+      [
+        421,
+        175
+      ],
+      [
+        413,
+        176
+      ],
+      [
+        415,
+        176
+      ],
+      [
+        418,
+        177
+      ],
+      [
+        413,
+        178
+      ],
+      [
+        415,
+        178
+      ],
+      [
+        425,
+        178
+      ],
+      [
+        416,
+        179
+      ],
+      [
+        416,
+        180
+      ],
+      [
+        412,
+        181
+      ],
+      [
+        414,
+        181
+      ],
+      [
+        417,
+        181
+      ],
+      [
+        425,
+        181
+      ],
+      [
+        414,
+        182
+      ],
+      [
+        416,
+        182
+      ],
+      [
+        417,
+        182
+      ],
+      [
+        424,
+        183
+      ],
+      [
+        427,
+        183
+      ],
+      [
+        414,
+        184
+      ],
+      [
+        423,
+        184
+      ],
+      [
+        424,
+        184
+      ],
+      [
+        422,
+        185
+      ],
+      [
+        428,
+        185
+      ],
+      [
+        430,
+        185
+      ],
+      [
+        419,
+        186
+      ],
+      [
+        431,
+        186
+      ],
+      [
+        417,
+        187
+      ],
+      [
+        426,
+        188
+      ],
+      [
+        430,
+        188
+      ],
+      [
+        421,
+        189
+      ],
+      [
+        428,
+        189
+      ],
+      [
+        431,
+        189
+      ],
+      [
+        427,
+        191
+      ],
+      [
+        426,
+        193
+      ],
+      [
+        430,
+        193
+      ]
+    ],
+    "glows": [
+      {
+        "x": 408,
+        "y": 198,
+        "radius": 36,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 325,
+        "y": 214,
+        "radius": 14,
+        "color": "#E09A6A"
+      }
+    ]
+  }
+}

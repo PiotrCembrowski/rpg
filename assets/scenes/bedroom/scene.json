@@ -1,0 +1,472 @@
+{
+  "id": "U2",
+  "name": "The Master Bedchamber",
+  "subtitle": "Morlaine House \u00b7 Upper floor",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 312,
+    "originY": 132,
+    "tilesX": 13,
+    "tilesY": 12,
+    "wallHeight": 122,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "wardrobe",
+      "sprite": "prop_wardrobe.png",
+      "x": 260,
+      "y": 53,
+      "baseY": 168,
+      "foreground": false
+    },
+    {
+      "id": "candelabra_4.2_0.8",
+      "sprite": "prop_candelabra_4.2_0.8.png",
+      "x": 361,
+      "y": 136,
+      "baseY": 175,
+      "foreground": false
+    },
+    {
+      "id": "bed",
+      "sprite": "prop_bed.png",
+      "x": 317,
+      "y": 74,
+      "baseY": 236,
+      "foreground": false
+    },
+    {
+      "id": "candelabra_9.0_0.8",
+      "sprite": "prop_candelabra_9.0_0.8.png",
+      "x": 438,
+      "y": 174,
+      "baseY": 213,
+      "foreground": false
+    },
+    {
+      "id": "vanity",
+      "sprite": "prop_vanity.png",
+      "x": 139,
+      "y": 142,
+      "baseY": 228,
+      "foreground": false
+    },
+    {
+      "id": "armchair",
+      "sprite": "prop_armchair.png",
+      "x": 334,
+      "y": 240,
+      "baseY": 282,
+      "foreground": false
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "bed",
+      "polygon": [
+        [
+          318,
+          112
+        ],
+        [
+          387,
+          78
+        ],
+        [
+          441,
+          105
+        ],
+        [
+          441,
+          201
+        ],
+        [
+          372,
+          236
+        ],
+        [
+          318,
+          208
+        ]
+      ],
+      "interactPoint": [
+        329,
+        230
+      ],
+      "examine": "The covers are turned down and pressed flat, as if for a guest. The bed has never been slept in. Something is set into the headboard."
+    },
+    {
+      "id": "vanity",
+      "polygon": [
+        [
+          139,
+          155
+        ],
+        [
+          168,
+          141
+        ],
+        [
+          180,
+          147
+        ],
+        [
+          180,
+          213
+        ],
+        [
+          152,
+          228
+        ],
+        [
+          139,
+          221
+        ]
+      ],
+      "interactPoint": [
+        179,
+        227
+      ],
+      "examine": "A mirror under a dust sheet. Lift it, and the room is reflected, but you are not."
+    },
+    {
+      "id": "wardrobe",
+      "polygon": [
+        [
+          260,
+          70
+        ],
+        [
+          296,
+          53
+        ],
+        [
+          310,
+          60
+        ],
+        [
+          310,
+          150
+        ],
+        [
+          275,
+          168
+        ],
+        [
+          260,
+          160
+        ]
+      ],
+      "interactPoint": [
+        304,
+        164
+      ],
+      "examine": "Coats cut for a man who has not changed his tailor in three hundred years."
+    },
+    {
+      "id": "portrait",
+      "polygon": [
+        [
+          211,
+          112
+        ],
+        [
+          185,
+          125
+        ],
+        [
+          185,
+          89
+        ],
+        [
+          211,
+          76
+        ]
+      ],
+      "interactPoint": [
+        222,
+        200
+      ],
+      "examine": "The Count and his bride on their wedding day. Her eyes have been painted over in black."
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_upper_hall",
+      "to": "U_hall",
+      "polygon": [
+        [
+          202,
+          259
+        ],
+        [
+          264,
+          290
+        ],
+        [
+          255,
+          295
+        ],
+        [
+          192,
+          264
+        ]
+      ],
+      "spawnPoint": [
+        246,
+        268
+      ],
+      "label": "Upper Hall",
+      "locked": null
+    },
+    {
+      "id": "to_dressing",
+      "to": "U7",
+      "polygon": [
+        [
+          253,
+          166
+        ],
+        [
+          264,
+          172
+        ],
+        [
+          241,
+          183
+        ],
+        [
+          231,
+          178
+        ]
+      ],
+      "spawnPoint": [
+        262,
+        182
+      ],
+      "label": "Dressing Room",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        361,
+        137
+      ],
+      [
+        361,
+        136
+      ],
+      [
+        366,
+        137
+      ],
+      [
+        366,
+        136
+      ],
+      [
+        371,
+        137
+      ],
+      [
+        371,
+        136
+      ],
+      [
+        438,
+        175
+      ],
+      [
+        438,
+        174
+      ],
+      [
+        443,
+        175
+      ],
+      [
+        443,
+        174
+      ],
+      [
+        448,
+        175
+      ],
+      [
+        448,
+        174
+      ]
+    ],
+    "embers": [
+      [
+        200,
+        169
+      ],
+      [
+        198,
+        170
+      ],
+      [
+        202,
+        171
+      ],
+      [
+        196,
+        173
+      ],
+      [
+        201,
+        173
+      ],
+      [
+        204,
+        173
+      ],
+      [
+        206,
+        174
+      ],
+      [
+        203,
+        175
+      ],
+      [
+        198,
+        177
+      ],
+      [
+        198,
+        178
+      ],
+      [
+        206,
+        178
+      ],
+      [
+        196,
+        179
+      ],
+      [
+        206,
+        179
+      ],
+      [
+        207,
+        179
+      ],
+      [
+        191,
+        180
+      ],
+      [
+        202,
+        180
+      ],
+      [
+        204,
+        180
+      ],
+      [
+        205,
+        180
+      ],
+      [
+        190,
+        182
+      ],
+      [
+        193,
+        182
+      ],
+      [
+        207,
+        182
+      ],
+      [
+        197,
+        183
+      ],
+      [
+        196,
+        184
+      ],
+      [
+        205,
+        184
+      ],
+      [
+        195,
+        185
+      ],
+      [
+        200,
+        185
+      ],
+      [
+        204,
+        185
+      ],
+      [
+        190,
+        186
+      ],
+      [
+        199,
+        188
+      ],
+      [
+        192,
+        189
+      ],
+      [
+        190,
+        190
+      ],
+      [
+        192,
+        191
+      ],
+      [
+        189,
+        192
+      ],
+      [
+        190,
+        192
+      ]
+    ],
+    "glows": [
+      {
+        "x": 212,
+        "y": 196,
+        "radius": 36,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 366,
+        "y": 139,
+        "radius": 14,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 443,
+        "y": 177,
+        "radius": 14,
+        "color": "#E09A6A"
+      }
+    ]
+  }
+}

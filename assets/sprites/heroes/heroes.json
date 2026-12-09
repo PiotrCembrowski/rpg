@@ -1,0 +1,135 @@
+{
+  "spriteSize": {
+    "w": 40,
+    "h": 64
+  },
+  "feetRow": 60,
+  "sheet": "heroes_sheet.png",
+  "heroes": [
+    {
+      "id": "aldric",
+      "name": "Aldric",
+      "class": "Warrior",
+      "file": "aldric.png",
+      "sheetFrame": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 64
+      },
+      "stats": {
+        "hp": 10,
+        "strength": 9,
+        "defense": 10,
+        "speed": 3,
+        "faith": 7
+      },
+      "faithAnchor": "oath",
+      "passives": [
+        "OATHBOUND: below 30% HP, immune to Domination and +3 Faith"
+      ],
+      "titleScreen": {
+        "x": 188,
+        "y": 112
+      }
+    },
+    {
+      "id": "elira",
+      "name": "Elira",
+      "class": "Archer",
+      "file": "elira.png",
+      "sheetFrame": {
+        "x": 40,
+        "y": 0,
+        "w": 40,
+        "h": 64
+      },
+      "stats": {
+        "hp": 4,
+        "strength": 7,
+        "defense": 3,
+        "speed": 10,
+        "faith": 3
+      },
+      "faithAnchor": "companions",
+      "passives": [
+        "KINSHIP: +1 Faith per ally standing, cap starts at +1 (max +3)",
+        "CLEAR EYES: immune to Nightmare"
+      ],
+      "titleScreen": {
+        "x": 156,
+        "y": 112
+      }
+    },
+    {
+      "id": "malachai",
+      "name": "Father Malachai",
+      "class": "Priest",
+      "file": "malachai.png",
+      "sheetFrame": {
+        "x": 80,
+        "y": 0,
+        "w": 40,
+        "h": 64
+      },
+      "stats": {
+        "hp": 5,
+        "strength": 2,
+        "defense": 4,
+        "speed": 4,
+        "faith": 10
+      },
+      "faithAnchor": "god",
+      "passives": [
+        "DOUBT: some boss attacks lower Faith; below 5 Faith he earns no Devotion"
+      ],
+      "titleScreen": {
+        "x": 222,
+        "y": 112
+      }
+    },
+    {
+      "id": "garron",
+      "name": "Garron",
+      "class": "Spearman",
+      "file": "garron.png",
+      "sheetFrame": {
+        "x": 120,
+        "y": 0,
+        "w": 40,
+        "h": 64
+      },
+      "stats": {
+        "hp": 8,
+        "strength": 8,
+        "defense": 7,
+        "speed": 6,
+        "faith": 6
+      },
+      "faithAnchor": "duty",
+      "passives": [
+        "UNWAVERING: enemy effects never lower his Faith",
+        "REACH: breaks Blood Ritual circles from range",
+        "Divine Protection grants him only +2 Faith"
+      ],
+      "titleScreen": {
+        "x": 256,
+        "y": 112
+      }
+    }
+  ],
+  "titleScreen": {
+    "logicalSize": {
+      "w": 320,
+      "h": 180
+    },
+    "background": "../../ui/title_bg.png",
+    "drawOrder": [
+      "elira",
+      "aldric",
+      "malachai",
+      "garron"
+    ],
+    "shadow": "2 dark rows under each hero: rect(x+8,y+61,24x2) and rect(x+5,y+62,30x1), color #080706"
+  }
+}

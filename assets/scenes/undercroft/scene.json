@@ -1,0 +1,225 @@
+{
+  "id": "undercroft",
+  "name": "The Undercroft",
+  "subtitle": "Beneath Ashford's graveyard",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "foreground": "fg_webs.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "props": [
+    {
+      "id": "statue",
+      "sprite": "statue.png",
+      "x": 193,
+      "y": 147,
+      "baseY": 292
+    },
+    {
+      "id": "altar",
+      "sprite": "altar.png",
+      "x": 439,
+      "y": 158,
+      "baseY": 188
+    }
+  ],
+  "player": {
+    "hero": "aldric",
+    "start": {
+      "x": 430,
+      "y": 292
+    },
+    "facing": "S"
+  },
+  "hotspots": [
+    {
+      "id": "statue",
+      "polygon": [
+        [
+          200,
+          147
+        ],
+        [
+          252,
+          147
+        ],
+        [
+          274,
+          282
+        ],
+        [
+          274,
+          300
+        ],
+        [
+          238,
+          316
+        ],
+        [
+          203,
+          300
+        ]
+      ],
+      "interactPoint": [
+        276,
+        306
+      ],
+      "examine": "A bronze saint, wound tight in old silk. Someone has scratched its face away, and the marks are still bright."
+    },
+    {
+      "id": "altar",
+      "polygon": [
+        [
+          439,
+          158
+        ],
+        [
+          502,
+          158
+        ],
+        [
+          502,
+          190
+        ],
+        [
+          470,
+          204
+        ],
+        [
+          439,
+          190
+        ]
+      ],
+      "interactPoint": [
+        470,
+        214
+      ],
+      "examine": "Candles, freshly lit. Someone still comes down here, to pray or to leave offerings."
+    },
+    {
+      "id": "cocoons",
+      "polygon": [
+        [
+          512,
+          36
+        ],
+        [
+          564,
+          36
+        ],
+        [
+          564,
+          86
+        ],
+        [
+          512,
+          86
+        ]
+      ],
+      "interactPoint": [
+        530,
+        160
+      ],
+      "examine": "Something the size of a man hangs in the silk. It is not moving."
+    },
+    {
+      "id": "chasm",
+      "polygon": [
+        [
+          560,
+          262
+        ],
+        [
+          640,
+          212
+        ],
+        [
+          640,
+          360
+        ],
+        [
+          470,
+          360
+        ],
+        [
+          520,
+          318
+        ]
+      ],
+      "interactPoint": [
+        520,
+        290
+      ],
+      "examine": "The light finds no bottom. Cold air breathes up from below."
+    }
+  ],
+  "lights": {
+    "candles": [
+      {
+        "x": 457,
+        "y": 163
+      },
+      {
+        "x": 467,
+        "y": 156
+      },
+      {
+        "x": 479,
+        "y": 164
+      },
+      {
+        "x": 489,
+        "y": 166
+      },
+      {
+        "x": 451,
+        "y": 171
+      }
+    ],
+    "candleGlow": {
+      "x": 470,
+      "y": 170,
+      "radius": 60,
+      "color": "#E09A6A"
+    },
+    "moonbeam": {
+      "polygon": [
+        [
+          184,
+          0
+        ],
+        [
+          236,
+          0
+        ],
+        [
+          347,
+          300
+        ],
+        [
+          223,
+          300
+        ]
+      ],
+      "color": "#C8C8BE"
+    }
+  },
+  "exits": [],
+  "ui": {
+    "selectionCircle": {
+      "w": 36,
+      "h": 13,
+      "outer": "#C9A961",
+      "inner": "#786439"
+    },
+    "moveMarker": {
+      "color": "#C9A961",
+      "ring": "#786439"
+    }
+  }
+}
