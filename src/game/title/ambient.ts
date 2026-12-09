@@ -1,4 +1,4 @@
-import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../../engine/constants';
+import { TITLE_HEIGHT, TITLE_WIDTH } from '../../engine/constants';
 
 export const ASH_COLORS = ['#4A4641', '#5E5A55'] as const;
 export const EMBER_COLORS = ['#D9694F', '#B5473A'] as const;
@@ -44,8 +44,8 @@ export class AmbientParticles {
   private readonly rng: () => number;
 
   constructor(opts: AmbientOptions = {}) {
-    this.width = opts.width ?? LOGICAL_WIDTH;
-    this.height = opts.height ?? LOGICAL_HEIGHT;
+    this.width = opts.width ?? TITLE_WIDTH;
+    this.height = opts.height ?? TITLE_HEIGHT;
     this.rng = createRng(opts.seed ?? 0xa5e);
     const r = this.rng;
     const pick = <T>(arr: readonly T[]): T => arr[Math.floor(r() * arr.length)] as T;

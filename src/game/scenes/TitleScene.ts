@@ -1,13 +1,13 @@
 import type { InputAction } from '../../engine/input';
 import type { Scene } from '../../engine/scene';
 import type { GameContext } from '../GameContext';
-import { HERO_IDS } from '../heroes/heroTypes';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ARROW_DOWN, ARROW_UP, el, pixelGlyph } from '../ui/dom';
 import { MenuModel } from '../ui/MenuModel';
 import { MenuView } from '../ui/MenuView';
 import { OptionsScene } from './OptionsScene';
-import { PartyScene } from './PartyScene';
+import { ExplorationScene } from '../exploration/ExplorationScene';
+import { FIRST_SCENE_ID, SCENES } from '../exploration/sceneRegistry';
 
 export type TitleItemId = 'new' | 'load' | 'options';
 
@@ -22,6 +22,8 @@ export class TitleScene implements Scene {
   private menu: MenuView<TitleItemId> | null = null;
   private dialog: ConfirmDialog | null = null;
   private unsubscribeTouch: (() => void) | null = null;
+  /** True while a scene is loading, so a double press can't start two. */
+  private starting = false;
 
   constructor(
     private readonly game: GameContext,
@@ -30,7 +32,7 @@ export class TitleScene implements Scene {
 
   enter(): void {
     const g = this.game;
-    const root = el('div', { className: 'scene title-scene' });
+    const root = el('div', { className: 'scene low-res title-scene' });
     root.append(
       el('h1', { className: 'game-title' }, [
         el('span', { text: 'The Ashen' }),
@@ -96,9 +98,8 @@ export class TitleScene implements Scene {
       case 'load': {
         const save = g.saves.load();
         if (!save) return; // Disabled in the menu; guard anyway.
-        g.scenes.switchTo(
-          new PartyScene(g, { mode: 'load', save, onBack: () => g.scenes.switchTo(new TitleScene(g, 'load')) }),
-        );
+        // TODO(save): restore position and state once saves hold them.
+        this.startScene(SCENES.has(save.sceneId) ? save.sceneId : FIRST_SCENE_ID);
         return;
       }
       case 'options':
@@ -127,10 +128,21 @@ export class TitleScene implements Scene {
   }
 
   private startNewGame(): void {
+    // TODO(story): the Undercroft is a placeholder until the real opening exists.
+    this.startScene(FIRST_SCENE_ID);
+  }
+
+  private startScene(sceneId: string): void {
+    if (this.starting) return;
+    this.starting = true;
     const g = this.game;
-    // TODO(story): replace with the first real scene once it exists.
-    g.scenes.switchTo(
-      new PartyScene(g, { mode: 'new', party: HERO_IDS, onBack: () => g.scenes.switchTo(new TitleScene(g, 'new')) }),
-    );
+    ExplorationScene.create(g, sceneId)
+      .then((scene) => {
+        if (g.scenes.current === this) g.scenes.switchTo(scene);
+      })
+      .catch((err: unknown) => console.error(`Could not start scene "${sceneId}"`, err))
+      .finally(() => {
+        this.starting = false;
+      });
   }
 }

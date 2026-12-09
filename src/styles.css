@@ -1,10 +1,12 @@
 /*
- * The overlay is laid exactly over the integer-scaled canvas. --px is one
- * logical (art) pixel in CSS pixels, so every size below is written in
- * logical pixels: calc(var(--px) * N).
+ * The overlay is laid exactly over the integer-scaled canvas. --gpx is one
+ * game pixel (of the 640×360 frame) in CSS pixels; display.ts sets it.
+ * --px is the pixel a screen was authored in: game pixels by default, but
+ * 2 × --gpx for the title/options screens (`.low-res`), which were drawn at
+ * 320×180. Sizes below are written as calc(var(--px) * N).
  */
 :root {
-  --letterbox: #0b0a0d;
+  --letterbox: #050505;
   --title: #ece4d3;
   --title-shadow: #3e1e1a;
   --gold: #c9a961;
@@ -40,7 +42,8 @@ body {
 }
 
 .ui {
-  --px: 1px;
+  --gpx: 1px;
+  --px: var(--gpx);
   position: absolute;
   overflow: hidden;
   font-family: var(--font-ui);
@@ -65,6 +68,10 @@ body {
 .scene {
   position: absolute;
   inset: 0;
+}
+
+.scene.low-res {
+  --px: calc(var(--gpx) * 2);
 }
 
 .sr-only {
@@ -312,39 +319,93 @@ body {
   margin-top: calc(var(--px) * 6);
 }
 
-/* ---- Party placeholder ------------------------------------------------ */
+/* ---- Exploration ------------------------------------------------------ */
 
-.subtitle {
-  position: absolute;
-  left: calc(var(--px) * 22);
-  top: calc(var(--px) * 52);
-  max-width: calc(var(--px) * 280);
-  font-size: calc(var(--px) * 6);
-  line-height: calc(var(--px) * 8);
-  color: var(--gold);
+.exploration-scene {
+  outline: none;
+  cursor: default;
+  touch-action: none;
 }
 
-.hero-names li {
+/* Shared dark box: examine text and location card. */
+.game-box {
   position: absolute;
-  left: calc(var(--px) * var(--cx));
-  top: calc(var(--px) * 94);
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  white-space: nowrap;
+  box-sizing: border-box;
+  background: rgba(10, 9, 8, 0.84);
+  border: var(--px) solid #4a4128;
+  box-shadow: 0 0 0 var(--px) #0a0908;
+  pointer-events: none;
 }
 
-.hero-name {
-  font-size: calc(var(--px) * 6);
-  line-height: calc(var(--px) * 8);
+.game-box::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--px) * -1);
+  top: calc(var(--px) * -1);
+  width: calc(var(--px) * 4);
+  height: calc(var(--px) * 4);
+  background: var(--gold);
+}
+
+.examine-box {
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: calc(var(--px) * 200);
+  padding: calc(var(--px) * 5) calc(var(--px) * 6);
+  visibility: hidden;
+}
+
+.examine-box.is-placed {
+  left: calc(var(--px) * var(--x));
+  top: calc(var(--px) * var(--y));
+  visibility: visible;
+}
+
+.examine-box p {
+  font-size: calc(var(--px) * 8);
+  line-height: calc(var(--px) * 10);
+  color: #ddd5c4;
+}
+
+.location-card {
+  left: calc(var(--px) * 12);
+  top: calc(var(--px) * 10);
+  padding: calc(var(--px) * 5) calc(var(--px) * 8) calc(var(--px) * 6);
+  animation: location-card calc(var(--fade) * 2 + var(--hold)) linear both;
+}
+
+.location-name {
+  font-family: var(--font-title);
+  font-size: calc(var(--px) * 16);
+  line-height: calc(var(--px) * 16);
   color: var(--title);
+  text-shadow: var(--px) var(--px) 0 var(--title-shadow);
 }
 
-.hero-class {
-  font-size: calc(var(--px) * 5);
+.location-subtitle {
+  margin-top: calc(var(--px) * 3);
+  font-size: calc(var(--px) * 6);
   line-height: calc(var(--px) * 6);
-  color: var(--muted);
+  letter-spacing: calc(var(--px) * 1);
+  text-transform: uppercase;
+  color: var(--idle);
+}
+
+/* 0.4 s in, 3 s hold, 0.4 s out (of 3.8 s). */
+@keyframes location-card {
+  0% {
+    opacity: 0;
+  }
+  10.5% {
+    opacity: 1;
+  }
+  89.5% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 .boot-error {

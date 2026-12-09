@@ -12,6 +12,8 @@ import type { GameContext } from './game/GameContext';
 import { HEROES_MANIFEST } from './game/heroes/heroes';
 import { buildHeroSprites } from './game/heroes/heroSprites';
 import { SaveService } from './game/save/SaveService';
+import { ExplorationScene } from './game/exploration/ExplorationScene';
+import { SCENES } from './game/exploration/sceneRegistry';
 import { TitleScene } from './game/scenes/TitleScene';
 import { SettingsService } from './game/settings/SettingsService';
 import { TitleBackdrop } from './game/title/TitleBackdrop';
@@ -28,6 +30,8 @@ async function boot(): Promise<void> {
   input.attach();
   const scenes = new SceneManager();
   input.setHandler((a) => scenes.dispatch(a));
+  input.setKeyHandler((e) => scenes.dispatchKey(e));
+  input.setCycleHandler((d) => scenes.dispatchCycle(d));
 
   const params = new URLSearchParams(location.search);
   const ambientMotion =
@@ -54,7 +58,16 @@ async function boot(): Promise<void> {
   };
 
   wireSettings(game);
-  scenes.switchTo(new TitleScene(game));
+
+  // `?scene=<id>` jumps straight into an exploration scene (handy for art checks).
+  const sceneParam = params.get('scene');
+  if (sceneParam && SCENES.has(sceneParam)) scenes.switchTo(await ExplorationScene.create(game, sceneParam));
+  else scenes.switchTo(new TitleScene(game));
+
+  if (import.meta.env.DEV) {
+    // Debug handle for browser-driven checks; not in production builds.
+    (window as unknown as { __ashenVow?: unknown }).__ashenVow = { game };
+  }
 
   startLoop((dt) => {
     input.pollGamepads();

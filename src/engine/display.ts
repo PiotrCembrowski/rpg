@@ -3,10 +3,11 @@ import { computeViewport, resolveScale, type PixelScaleSetting, type Viewport } 
 
 /**
  * Owns the pixel-perfect output:
- *  - a 320×180 back buffer that scenes draw into (whole logical pixels only),
+ *  - a 640×360 back buffer that scenes draw into (whole logical pixels only),
  *  - a visible canvas sized to an integer multiple of it in *device* pixels,
  *  - a DOM overlay (`ui`) laid exactly over the visible canvas for text and
- *    accessible controls. Overlay CSS uses `--px` = one logical pixel in CSS px.
+ *    accessible controls. Overlay CSS uses `--gpx` = one logical pixel in CSS
+ *    px (scenes authored at 320×180 use `--px` = 2 × `--gpx`, see styles.css).
  */
 export class Display {
   readonly buffer: HTMLCanvasElement;
@@ -44,6 +45,15 @@ export class Display {
     return this.current;
   }
 
+  /** Convert a pointer position (client CSS px) to logical pixels, unrounded. */
+  clientToLogical(clientX: number, clientY: number): { x: number; y: number } {
+    const r = this.ui.getBoundingClientRect();
+    return {
+      x: ((clientX - r.left) / r.width) * LOGICAL_WIDTH,
+      y: ((clientY - r.top) / r.height) * LOGICAL_HEIGHT,
+    };
+  }
+
   setScaleSetting(setting: PixelScaleSetting): void {
     this.scaleSetting = setting;
     this.resize();
@@ -66,7 +76,7 @@ export class Display {
       el.style.width = `${vp.width / dpr}px`;
       el.style.height = `${vp.height / dpr}px`;
     }
-    this.ui.style.setProperty('--px', `${scale / dpr}px`);
+    this.ui.style.setProperty('--gpx', `${scale / dpr}px`);
     this.present();
   }
 

@@ -40,7 +40,7 @@ export class OptionsScene implements Scene {
   ) {}
 
   enter(): void {
-    const root = el('div', { className: 'scene options-scene' });
+    const root = el('div', { className: 'scene low-res options-scene' });
     root.append(el('h1', { className: 'screen-title', text: 'Options' }));
     this.status = el('p', { className: 'sr-only', attrs: { role: 'status', 'aria-live': 'polite' } });
     root.append(this.status);

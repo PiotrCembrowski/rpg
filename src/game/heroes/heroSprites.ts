@@ -15,6 +15,18 @@ export interface HeroAnimation {
   readonly loop: boolean;
 }
 
+/** Facing, clockwise from north (up the screen). S faces the camera. */
+export const DIRECTIONS_8 = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+export type Direction8 = (typeof DIRECTIONS_8)[number];
+
+/** Exploration motions. Each may have up to 8 directional animations. */
+export type HeroMotion = 'idle' | 'walk';
+
+/** motion → direction → animation. Any entry may be missing. */
+export type DirectionalAnimationSet = Readonly<
+  Partial<Record<HeroMotion, Readonly<Partial<Record<Direction8, HeroAnimation>>>>>
+>;
+
 export interface HeroSprite {
   readonly heroId: HeroId;
   /** Point inside a frame that sits on the ground: bottom-centre, on `feetRow`. */
@@ -22,6 +34,12 @@ export interface HeroSprite {
   readonly animations: { readonly idle: HeroAnimation } & Partial<
     Readonly<Record<Exclude<HeroAnimationName, 'idle'>, HeroAnimation>>
   >;
+  /**
+   * Exploration animations. Only idle/S exists in the art today; new sheet
+   * rows are added here and picked up by `directionalAnimation` without any
+   * caller changes.
+   */
+  readonly directional: DirectionalAnimationSet;
 }
 
 /** Build sprite definitions (frames + anchor) from the manifest. Pure data. */
@@ -29,12 +47,12 @@ export function buildHeroSprites(manifest: HeroesManifest): ReadonlyMap<HeroId, 
   const anchor = { x: Math.floor(manifest.spriteSize.w / 2), y: manifest.feetRow };
   const map = new Map<HeroId, HeroSprite>();
   for (const hero of manifest.heroes) {
+    const idle: HeroAnimation = { frames: [hero.sheetFrame], frameDuration: 0, loop: true };
     map.set(hero.id, {
       heroId: hero.id,
       anchor,
-      animations: {
-        idle: { frames: [hero.sheetFrame], frameDuration: 0, loop: true },
-      },
+      animations: { idle },
+      directional: { idle: { S: idle } },
     });
   }
   return map;
@@ -42,6 +60,44 @@ export function buildHeroSprites(manifest: HeroesManifest): ReadonlyMap<HeroId, 
 
 export function getAnimation(sprite: HeroSprite, name: HeroAnimationName): HeroAnimation {
   return sprite.animations[name] ?? sprite.animations.idle;
+}
+
+/**
+ * Animation for a motion and facing, falling back step by step:
+ * exact → same motion facing S → idle in that direction → idle S → the
+ * sprite's plain idle. So a hero with one front frame still "walks" in all
+ * eight directions, and new frames appear as soon as they are added.
+ */
+export function directionalAnimation(sprite: HeroSprite, motion: HeroMotion, dir: Direction8): HeroAnimation {
+  const set = sprite.directional;
+  return (
+    set[motion]?.[dir] ??
+    set[motion]?.S ??
+    set.idle?.[dir] ??
+    set.idle?.S ??
+    sprite.animations.idle
+  );
+}
+
+/** Nearest of the 8 directions for a screen-space vector (y down). */
+export function directionFromVector(dx: number, dy: number, fallback: Direction8 = 'S'): Direction8 {
+  if (dx === 0 && dy === 0) return fallback;
+  // 0 = N, clockwise in 45° steps.
+  const angle = Math.atan2(dx, -dy);
+  const step = (Math.round(angle / (Math.PI / 4)) + 8) % 8;
+  return DIRECTIONS_8[step]!;
+}
+
+/** Draw one frame with its feet at `feet` (whole pixels). */
+export function drawFrameAtFeet(
+  ctx: CanvasRenderingContext2D,
+  sheet: CanvasImageSource,
+  sprite: HeroSprite,
+  frame: PixelRect,
+  feet: PixelPoint,
+): void {
+  const at = topLeftFromFeet(sprite, feet);
+  ctx.drawImage(sheet, frame.x, frame.y, frame.w, frame.h, at.x, at.y, frame.w, frame.h);
 }
 
 /** Frame to show `time` seconds into an animation. */

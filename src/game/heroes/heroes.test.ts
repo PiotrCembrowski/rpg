@@ -3,7 +3,10 @@ import heroesJson from '../../../assets/sprites/heroes/heroes.json';
 import { titleLineup } from '../title/backdrop';
 import { getHero, HEROES, HEROES_MANIFEST } from './heroes';
 import {
+  DIRECTIONS_8,
   buildHeroSprites,
+  directionFromVector,
+  directionalAnimation,
   feetFromTopLeft,
   frameAt,
   getAnimation,
@@ -115,5 +118,34 @@ describe('title line-up', () => {
     const sprites = buildHeroSprites(HEROES_MANIFEST);
     const ground = titleLineup().map(({ id, topLeft }) => feetFromTopLeft(sprites.get(id)!, topLeft).y);
     expect(new Set(ground)).toEqual(new Set([172]));
+  });
+});
+
+describe('directional animation set', () => {
+  const sprite = buildHeroSprites(HEROES_MANIFEST).get('aldric')!;
+
+  it('falls back to the single front frame for every motion and direction', () => {
+    for (const dir of DIRECTIONS_8) {
+      for (const motion of ['idle', 'walk'] as const) {
+        expect(directionalAnimation(sprite, motion, dir)).toBe(sprite.animations.idle);
+      }
+    }
+  });
+
+  it('uses new frames as soon as they exist, without caller changes', () => {
+    const f = (x: number) => ({ x, y: 64, w: 40, h: 64 });
+    const walkE = { frames: [f(0), f(40)], frameDuration: 0.12, loop: true };
+    const idleN = { frames: [f(80)], frameDuration: 0, loop: true };
+    const richer = { ...sprite, directional: { ...sprite.directional, walk: { E: walkE }, idle: { ...sprite.directional.idle, N: idleN } } };
+    expect(directionalAnimation(richer, 'walk', 'E')).toBe(walkE);
+    expect(directionalAnimation(richer, 'walk', 'N')).toBe(idleN); // no walk N yet → idle N
+    expect(directionalAnimation(richer, 'walk', 'W')).toBe(sprite.animations.idle); // → idle S
+  });
+
+  it('turns movement vectors into facings (y grows downwards)', () => {
+    expect(directionFromVector(0, -1)).toBe('N');
+    expect(directionFromVector(1, 1)).toBe('SE');
+    expect(directionFromVector(-1, 0)).toBe('W');
+    expect(directionFromVector(0, 0, 'NE')).toBe('NE');
   });
 });
