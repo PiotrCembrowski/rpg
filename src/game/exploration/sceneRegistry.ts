@@ -17,18 +17,23 @@ export interface SceneEntry {
   readonly dir: string;
 }
 
+/**
+ * Scenes keyed by folder name (assets/scenes/<key>/). A manor room's
+ * scene.json `id` is its node id (G1…); other scenes use the folder name.
+ */
 export const SCENES: ReadonlyMap<string, SceneEntry> = new Map(
   Object.entries(SCENE_FILES).map(([path, raw]) => {
     const dir = path.replace(/^(\.\.\/)+assets\//, '').replace(/\/scene\.json$/, '');
     const data = parseSceneData(raw, `assets/${dir}/scene.json`);
-    const folder = dir.split('/').pop();
-    if (data.id !== folder) throw new Error(`Scene id "${data.id}" must match its folder "${folder}"`);
-    return [data.id, { data, dir }];
+    return [dir.split('/').pop()!, { data, dir }];
   }),
 );
 
-/** Where New Game starts (placeholder until the real opening exists). */
-export const FIRST_SCENE_ID = 'undercroft';
+/** Scene key for a path relative to assets/, as manor.json writes it ("scenes/foyer/scene.json"). */
+export function sceneKeyForPath(path: string): string | null {
+  const m = /^scenes\/([^/]+)\/scene\.json$/.exec(path);
+  return m && SCENES.has(m[1]!) ? m[1]! : null;
+}
 
 export interface LightMapData {
   readonly width: number;
@@ -37,13 +42,16 @@ export interface LightMapData {
   readonly data: Uint8Array;
 }
 
+export type Layer = HTMLImageElement | HTMLCanvasElement;
+
+/** A scene ready to play: from files (loadScene) or generated (placeholder rooms). */
 export interface LoadedScene {
-  readonly entry: SceneEntry;
-  readonly background: HTMLImageElement;
-  readonly foreground: HTMLImageElement | null;
+  readonly data: SceneData;
+  readonly background: Layer;
+  readonly foreground: Layer | null;
   readonly walkMask: WalkMask;
   readonly lightMap: LightMapData | null;
-  readonly props: ReadonlyMap<string, HTMLImageElement>;
+  readonly props: ReadonlyMap<string, Layer>;
 }
 
 export function getScene(id: string): SceneEntry {
@@ -80,10 +88,10 @@ export async function loadScene(id: string): Promise<LoadedScene> {
     lightMap = { width: lightImg.width, height: lightImg.height, data: out };
   }
   const props = new Map(data.props.map((p, i) => [p.id, propImgs[i]!]));
-  return { entry, background, foreground, walkMask, lightMap, props };
+  return { data, background, foreground, walkMask, lightMap, props };
 }
 
-function pixels(image: HTMLImageElement): Uint8ClampedArray {
+export function pixels(image: Layer): Uint8ClampedArray {
   const c = document.createElement('canvas');
   c.width = image.width;
   c.height = image.height;

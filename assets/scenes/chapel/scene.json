@@ -1,0 +1,457 @@
+{
+  "id": "G18",
+  "name": "The Private Chapel",
+  "subtitle": "Morlaine House \u00b7 Ground floor",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 328,
+    "originY": 146,
+    "tilesX": 12,
+    "tilesY": 13,
+    "wallHeight": 140,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "altar",
+      "sprite": "prop_altar.png",
+      "x": 355,
+      "y": 161,
+      "baseY": 230,
+      "foreground": false
+    },
+    {
+      "id": "candelabra_4.2_1.8",
+      "sprite": "prop_candelabra_4.2_1.8.png",
+      "x": 361,
+      "y": 156,
+      "baseY": 197,
+      "foreground": false
+    },
+    {
+      "id": "pew_0_1",
+      "sprite": "prop_pew_0_1.png",
+      "x": 274,
+      "y": 172,
+      "baseY": 222,
+      "foreground": false
+    },
+    {
+      "id": "pew_0_7",
+      "sprite": "prop_pew_0_7.png",
+      "x": 367,
+      "y": 219,
+      "baseY": 268,
+      "foreground": false
+    },
+    {
+      "id": "candelabra_8.0_1.8",
+      "sprite": "prop_candelabra_8.0_1.8.png",
+      "x": 422,
+      "y": 186,
+      "baseY": 227,
+      "foreground": false
+    },
+    {
+      "id": "pew_1_1",
+      "sprite": "prop_pew_1_1.png",
+      "x": 248,
+      "y": 185,
+      "baseY": 235,
+      "foreground": false
+    },
+    {
+      "id": "statue",
+      "sprite": "prop_statue.png",
+      "x": 152,
+      "y": 202,
+      "baseY": 248,
+      "foreground": false
+    },
+    {
+      "id": "pew_1_7",
+      "sprite": "prop_pew_1_7.png",
+      "x": 341,
+      "y": 232,
+      "baseY": 281,
+      "foreground": false
+    },
+    {
+      "id": "pew_2_1",
+      "sprite": "prop_pew_2_1.png",
+      "x": 223,
+      "y": 198,
+      "baseY": 247,
+      "foreground": false
+    },
+    {
+      "id": "pew_2_7",
+      "sprite": "prop_pew_2_7.png",
+      "x": 316,
+      "y": 244,
+      "baseY": 294,
+      "foreground": false
+    },
+    {
+      "id": "pew_3_1",
+      "sprite": "prop_pew_3_1.png",
+      "x": 197,
+      "y": 211,
+      "baseY": 260,
+      "foreground": false
+    },
+    {
+      "id": "pew_3_7",
+      "sprite": "prop_pew_3_7.png",
+      "x": 290,
+      "y": 257,
+      "baseY": 307,
+      "foreground": false
+    },
+    {
+      "id": "pew_4_1",
+      "sprite": "prop_pew_4_1.png",
+      "x": 172,
+      "y": 224,
+      "baseY": 273,
+      "foreground": false
+    },
+    {
+      "id": "pew_4_7",
+      "sprite": "prop_pew_4_7.png",
+      "x": 264,
+      "y": 270,
+      "baseY": 319,
+      "foreground": false
+    },
+    {
+      "id": "font",
+      "sprite": "prop_font.png",
+      "x": 305,
+      "y": 304,
+      "baseY": 333,
+      "foreground": false
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "inverted_cross",
+      "polygon": [
+        [
+          409,
+          150
+        ],
+        [
+          438,
+          165
+        ],
+        [
+          438,
+          93
+        ],
+        [
+          409,
+          78
+        ]
+      ],
+      "interactPoint": [
+        376,
+        218
+      ],
+      "examine": "The crucifix hangs upside down; beneath it, words written in blood. Father Malachai can make this place holy again."
+    },
+    {
+      "id": "altar",
+      "polygon": [
+        [
+          369,
+          172
+        ],
+        [
+          392,
+          161
+        ],
+        [
+          440,
+          185
+        ],
+        [
+          440,
+          211
+        ],
+        [
+          417,
+          222
+        ],
+        [
+          369,
+          198
+        ]
+      ],
+      "interactPoint": [
+        377,
+        218
+      ],
+      "examine": "The altar cloth is soaked through. The candles were snuffed with fingers."
+    },
+    {
+      "id": "font",
+      "polygon": [
+        [
+          305,
+          310
+        ],
+        [
+          318,
+          304
+        ],
+        [
+          331,
+          310
+        ],
+        [
+          331,
+          326
+        ],
+        [
+          318,
+          333
+        ],
+        [
+          305,
+          326
+        ]
+      ],
+      "interactPoint": [
+        335,
+        318
+      ],
+      "examine": "Holy water, turned black. It does not reflect the candles."
+    },
+    {
+      "id": "statue",
+      "polygon": [
+        [
+          152,
+          200
+        ],
+        [
+          168,
+          192
+        ],
+        [
+          184,
+          200
+        ],
+        [
+          184,
+          240
+        ],
+        [
+          168,
+          248
+        ],
+        [
+          152,
+          240
+        ]
+      ],
+      "interactPoint": [
+        148,
+        251
+      ],
+      "examine": "A saint, struck from its plinth. Its head is missing."
+    }
+  ],
+  "exits": [
+    {
+      "id": "crypt_stair",
+      "to": "B9",
+      "polygon": [
+        [
+          459,
+          227
+        ],
+        [
+          475,
+          235
+        ],
+        [
+          459,
+          243
+        ],
+        [
+          443,
+          235
+        ]
+      ],
+      "spawnPoint": [
+        438,
+        246
+      ],
+      "label": "Down to the Family Crypt (D)",
+      "locked": "Reconsecrate the chapel (Father Malachai)"
+    },
+    {
+      "id": "to_west_gallery",
+      "to": "G4",
+      "polygon": [
+        [
+          437,
+          273
+        ],
+        [
+          447,
+          278
+        ],
+        [
+          384,
+          309
+        ],
+        [
+          375,
+          304
+        ]
+      ],
+      "spawnPoint": [
+        393,
+        282
+      ],
+      "label": "West Gallery",
+      "locked": null
+    },
+    {
+      "id": "to_hall",
+      "to": "hall",
+      "polygon": [
+        [
+          492,
+          233
+        ],
+        [
+          511,
+          243
+        ],
+        [
+          500,
+          248
+        ],
+        [
+          481,
+          238
+        ]
+      ],
+      "spawnPoint": [
+        481,
+        248
+      ],
+      "label": "Long Hall",
+      "locked": null
+    },
+    {
+      "id": "side_door",
+      "to": "E4",
+      "polygon": [
+        [
+          162,
+          234
+        ],
+        [
+          172,
+          239
+        ],
+        [
+          150,
+          250
+        ],
+        [
+          140,
+          245
+        ]
+      ],
+      "spawnPoint": [
+        171,
+        250
+      ],
+      "label": "Out to the family cemetery",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        361,
+        157
+      ],
+      [
+        361,
+        156
+      ],
+      [
+        366,
+        157
+      ],
+      [
+        366,
+        156
+      ],
+      [
+        371,
+        157
+      ],
+      [
+        371,
+        156
+      ],
+      [
+        422,
+        187
+      ],
+      [
+        422,
+        186
+      ],
+      [
+        427,
+        187
+      ],
+      [
+        427,
+        186
+      ],
+      [
+        432,
+        187
+      ],
+      [
+        432,
+        186
+      ]
+    ],
+    "embers": [],
+    "glows": [
+      {
+        "x": 366,
+        "y": 159,
+        "radius": 14,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 427,
+        "y": 189,
+        "radius": 14,
+        "color": "#E09A6A"
+      }
+    ]
+  }
+}

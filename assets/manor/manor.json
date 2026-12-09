@@ -1,0 +1,1611 @@
+{
+ "id": "morlaine_house",
+ "name": "Morlaine House",
+ "owner": "Count Casimir Morlaine (working name)",
+ "rules": [
+  "The front door (E3 \u2192 G1) opens only after dusk; the grounds can be explored by day.",
+  "At midnight the hedge maze (E6) shifts and the ballroom thralls (G5) dance.",
+  "Rest only in the Servants' Hall (G16), or in the Private Chapel (G18) once reconsecrated."
+ ],
+ "maps": {
+  "estate": "maps/estate.png",
+  "ground": "maps/ground.png",
+  "upper": "maps/upper.png",
+  "basement": "maps/basement.png",
+  "note": "640\u00d7360 px; room mapRect/mapCenter are in these pixels"
+ },
+ "nodes": [
+  {
+   "id": "hall",
+   "name": "Long Hall",
+   "floor": "ground",
+   "kind": "corridor",
+   "mapRect": [
+    16,
+    152,
+    623,
+    183
+   ],
+   "mapCenter": [
+    319,
+    167
+   ]
+  },
+  {
+   "id": "G1",
+   "name": "Grand Foyer",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Double staircase (A). The Count's portrait: its eyes are wet.",
+   "mapRect": [
+    264,
+    184,
+    375,
+    343
+   ],
+   "mapCenter": [
+    319,
+    263
+   ],
+   "scene": "scenes/foyer/scene.json"
+  },
+  {
+   "id": "G2",
+   "name": "Cloakroom",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Coats of guests who never left. Keys and letters in the pockets.",
+   "mapRect": [
+    184,
+    264,
+    263,
+    343
+   ],
+   "mapCenter": [
+    223,
+    303
+   ]
+  },
+  {
+   "id": "G3",
+   "name": "East Gallery",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Portraits of the Count across three centuries, always the same face.",
+   "mapRect": [
+    376,
+    184,
+    447,
+    263
+   ],
+   "mapCenter": [
+    411,
+    223
+   ]
+  },
+  {
+   "id": "G4",
+   "name": "West Gallery",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Marble busts of his brides. One is missing: find it and put it back.",
+   "mapRect": [
+    112,
+    184,
+    183,
+    263
+   ],
+   "mapCenter": [
+    147,
+    223
+   ]
+  },
+  {
+   "id": "G5",
+   "name": "Grand Ballroom",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Thralls frozen mid-waltz; they dance when music plays. Mid-boss: the Dancing Master.",
+   "mapRect": [
+    240,
+    24,
+    399,
+    151
+   ],
+   "mapCenter": [
+    319,
+    87
+   ],
+   "scene": "scenes/ballroom/scene.json"
+  },
+  {
+   "id": "G6",
+   "name": "Music Room",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Organ puzzle: play the score from the maze to unseal the library.",
+   "mapRect": [
+    160,
+    24,
+    239,
+    151
+   ],
+   "mapCenter": [
+    199,
+    87
+   ]
+  },
+  {
+   "id": "G7",
+   "name": "Library",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Secret bookcase (C) down to the laboratory. Two storeys high.",
+   "mapRect": [
+    16,
+    24,
+    111,
+    151
+   ],
+   "mapCenter": [
+    63,
+    87
+   ],
+   "scene": "scenes/library/scene.json"
+  },
+  {
+   "id": "G8",
+   "name": "Study",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Ledger of souls bought in Ashford. Brass key to the galleries.",
+   "mapRect": [
+    112,
+    24,
+    159,
+    87
+   ],
+   "mapCenter": [
+    135,
+    55
+   ]
+  },
+  {
+   "id": "G9",
+   "name": "Smoking Room",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Smoke that never clears. A ghost plays cards for answers.",
+   "mapRect": [
+    112,
+    88,
+    159,
+    151
+   ],
+   "mapCenter": [
+    135,
+    119
+   ]
+  },
+  {
+   "id": "G10",
+   "name": "Billiard Room",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Balls numbered with dates. Set them in order to open the wall safe.",
+   "mapRect": [
+    112,
+    264,
+    183,
+    343
+   ],
+   "mapCenter": [
+    147,
+    303
+   ]
+  },
+  {
+   "id": "G11",
+   "name": "Dining Hall",
+   "floor": "ground",
+   "kind": "room",
+   "description": "A feast laid for thirteen, still fresh. Eating it adds Corruption.",
+   "mapRect": [
+    400,
+    24,
+    495,
+    151
+   ],
+   "mapCenter": [
+    447,
+    87
+   ],
+   "scene": "scenes/dining/scene.json"
+  },
+  {
+   "id": "G12",
+   "name": "Butler's Pantry",
+   "floor": "ground",
+   "kind": "room",
+   "description": "All the silver is bent, except one knife: silver against the undead.",
+   "mapRect": [
+    496,
+    24,
+    527,
+    151
+   ],
+   "mapCenter": [
+    511,
+    87
+   ]
+  },
+  {
+   "id": "G13",
+   "name": "Kitchen",
+   "floor": "ground",
+   "kind": "room",
+   "description": "The ovens are still warm. Cook-thrall encounter.",
+   "mapRect": [
+    528,
+    24,
+    623,
+    95
+   ],
+   "mapCenter": [
+    575,
+    59
+   ]
+  },
+  {
+   "id": "G14",
+   "name": "Scullery",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Basins of pink water; a note about the \"cellar deliveries\".",
+   "mapRect": [
+    528,
+    96,
+    575,
+    151
+   ],
+   "mapCenter": [
+    551,
+    123
+   ]
+  },
+  {
+   "id": "G15",
+   "name": "Larder",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Hooks and meat. Trapdoor (E) down to the blood cellar.",
+   "mapRect": [
+    576,
+    96,
+    623,
+    151
+   ],
+   "mapCenter": [
+    599,
+    123
+   ]
+  },
+  {
+   "id": "G16",
+   "name": "Servants' Hall",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Safe room: frightened servants, shop and rest. Back stairs (B) to every floor.",
+   "mapRect": [
+    536,
+    184,
+    623,
+    343
+   ],
+   "mapCenter": [
+    579,
+    263
+   ]
+  },
+  {
+   "id": "G17",
+   "name": "Conservatory",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Dead garden under glass; door to the grounds. Roses whose thorns drink blood.",
+   "mapRect": [
+    448,
+    184,
+    535,
+    343
+   ],
+   "mapCenter": [
+    491,
+    263
+   ]
+  },
+  {
+   "id": "G18",
+   "name": "Private Chapel",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Desecrated: cross inverted, holy water black. Malachai can reconsecrate it as a save point. Locked stair (D) to the crypt.",
+   "mapRect": [
+    16,
+    184,
+    111,
+    343
+   ],
+   "mapCenter": [
+    63,
+    263
+   ],
+   "scene": "scenes/chapel/scene.json"
+  },
+  {
+   "id": "G19",
+   "name": "Armoury",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Silver-edged weapons behind glass. The case opens with the Count's signet.",
+   "mapRect": [
+    184,
+    184,
+    263,
+    263
+   ],
+   "mapCenter": [
+    223,
+    223
+   ]
+  },
+  {
+   "id": "G20",
+   "name": "Morning Room",
+   "floor": "ground",
+   "kind": "room",
+   "description": "Lady Morlaine's sitting room. Sunlight is painted on the shutters.",
+   "mapRect": [
+    376,
+    264,
+    447,
+    343
+   ],
+   "mapCenter": [
+    411,
+    303
+   ]
+  },
+  {
+   "id": "U_hall",
+   "name": "Upper Hall",
+   "floor": "upper",
+   "kind": "corridor",
+   "mapRect": [
+    16,
+    152,
+    623,
+    183
+   ],
+   "mapCenter": [
+    319,
+    167
+   ]
+  },
+  {
+   "id": "U1",
+   "name": "Minstrels' Gallery",
+   "floor": "upper",
+   "kind": "room",
+   "description": "Balcony over the ballroom; the musicians are ghosts. Drop down into the ballroom: a one-way shortcut.",
+   "mapRect": [
+    240,
+    120,
+    399,
+    151
+   ],
+   "mapCenter": [
+    319,
+    135
+   ]
+  },
+  {
+   "id": "U2",
+   "name": "Master Bedchamber",
+   "floor": "upper",
+   "kind": "room",
+   "description": "The bed has never been slept in. Behind the headboard: the Count's signet ring.",
+   "mapRect": [
+    400,
+    24,
+    495,
+    151
+   ],
+   "mapCenter": [
+    447,
+    87
+   ],
+   "scene": "scenes/bedroom/scene.json"
+  },
+  {
+   "id": "U3",
+   "name": "Lady Morlaine's Chamber",
+   "floor": "upper",
+   "kind": "room",
+   "description": "Her diary tells how she became his first bride. The heart of the story.",
+   "mapRect": [
+    176,
+    24,
+    239,
+    151
+   ],
+   "mapCenter": [
+    207,
+    87
+   ]
+  },
+  {
+   "id": "U4",
+   "name": "Nursery",
+   "floor": "upper",
+   "kind": "room",
+   "description": "A rocking horse that rocks by itself. The child's ghost guards the second Sanctum key piece.",
+   "mapRect": [
+    112,
+    184,
+    183,
+    263
+   ],
+   "mapCenter": [
+    147,
+    223
+   ]
+  },
+  {
+   "id": "U5",
+   "name": "Guest Room",
+   "floor": "upper",
+   "kind": "room",
+   "description": "The last hunter's room: his gear and notes on the Count's weaknesses.",
+   "mapRect": [
+    184,
+    184,
+    263,
+    263
+   ],
+   "mapCenter": [
+    223,
+    223
+   ]
+  },
+  {
+   "id": "U6",
+   "name": "Blue Guest Room",
+   "floor": "upper",
+   "kind": "room",
+   "description": "A guest still alive, half-turned. Save him with Holy Absolution, or end him.",
+   "mapRect": [
+    376,
+    184,
+    447,
+    263
+   ],
+   "mapCenter": [
+    411,
+    223
+   ]
+  },
+  {
+   "id": "U7",
+   "name": "Dressing Room",
+   "floor": "upper",
+   "kind": "room",
+   "description": "Every mirror is covered. Uncover them to see who is not reflected.",
+   "mapRect": [
+    496,
+    24,
+    543,
+    151
+   ],
+   "mapCenter": [
+    519,
+    87
+   ]
+  },
+  {
+   "id": "U8",
+   "name": "Bath House",
+   "floor": "upper",
+   "kind": "room",
+   "description": "The bath is full of blood. Drain it for the valve wheel that empties the cistern.",
+   "mapRect": [
+    544,
+    24,
+    623,
+    151
+   ],
+   "mapCenter": [
+    583,
+    87
+   ]
+  },
+  {
+   "id": "U9",
+   "name": "Library Gallery",
+   "floor": "upper",
+   "kind": "room",
+   "description": "Forbidden books: knowledge for Corruption. Ladder down to the library.",
+   "mapRect": [
+    16,
+    24,
+    111,
+    151
+   ],
+   "mapCenter": [
+    63,
+    87
+   ]
+  },
+  {
+   "id": "U10",
+   "name": "Observatory Tower",
+   "floor": "upper",
+   "kind": "room",
+   "description": "Telescope trained on the moon. The star chart is the combination to the cells.",
+   "mapRect": [
+    16,
+    184,
+    111,
+    279
+   ],
+   "mapCenter": [
+    63,
+    231
+   ]
+  },
+  {
+   "id": "U11",
+   "name": "Painter's Atelier",
+   "floor": "upper",
+   "kind": "room",
+   "description": "An unfinished portrait of Aldric, titled \"Next\".",
+   "mapRect": [
+    112,
+    24,
+    175,
+    151
+   ],
+   "mapCenter": [
+    143,
+    87
+   ]
+  },
+  {
+   "id": "U12",
+   "name": "Servants' Quarters",
+   "floor": "upper",
+   "kind": "room",
+   "description": "Back stairs (B). A loose floorboard hides a crucifix.",
+   "mapRect": [
+    536,
+    184,
+    623,
+    295
+   ],
+   "mapCenter": [
+    579,
+    239
+   ]
+  },
+  {
+   "id": "B_corridor",
+   "name": "Service corridor",
+   "floor": "basement",
+   "kind": "corridor",
+   "mapRect": [
+    16,
+    120,
+    623,
+    151
+   ],
+   "mapCenter": [
+    319,
+    135
+   ]
+  },
+  {
+   "id": "B1",
+   "name": "Wine Cellar",
+   "floor": "basement",
+   "kind": "room",
+   "description": "Racks of \"vintages\", each labelled with the name of someone from Ashford.",
+   "mapRect": [
+    240,
+    24,
+    367,
+    119
+   ],
+   "mapCenter": [
+    303,
+    71
+   ]
+  },
+  {
+   "id": "B2",
+   "name": "Blood Cellar",
+   "floor": "basement",
+   "kind": "room",
+   "description": "Vats and bottles. Destroy them to weaken the Count before the final fight. Trapdoor (E) up to the larder.",
+   "mapRect": [
+    528,
+    24,
+    623,
+    119
+   ],
+   "mapCenter": [
+    575,
+    71
+   ]
+  },
+  {
+   "id": "B3",
+   "name": "Boiler Room",
+   "floor": "basement",
+   "kind": "room",
+   "description": "Keeps the house warm for its guests. Furnace puzzle.",
+   "mapRect": [
+    368,
+    24,
+    447,
+    119
+   ],
+   "mapCenter": [
+    407,
+    71
+   ]
+  },
+  {
+   "id": "B4",
+   "name": "Laundry",
+   "floor": "basement",
+   "kind": "room",
+   "description": "Sheets whose stains come back after every wash.",
+   "mapRect": [
+    448,
+    24,
+    527,
+    119
+   ],
+   "mapCenter": [
+    487,
+    71
+   ]
+  },
+  {
+   "id": "B5",
+   "name": "The Cells",
+   "floor": "basement",
+   "kind": "room",
+   "description": "Prisoners from Ashford. Opened with the observatory combination; freeing them is a Faith choice.",
+   "mapRect": [
+    160,
+    152,
+    255,
+    247
+   ],
+   "mapCenter": [
+    207,
+    199
+   ]
+  },
+  {
+   "id": "B6",
+   "name": "Flooded Cistern",
+   "floor": "basement",
+   "kind": "room",
+   "description": "Drain it with the bath-house valve wheel to reach the ossuary door. Something moves under the water.",
+   "mapRect": [
+    368,
+    152,
+    527,
+    247
+   ],
+   "mapCenter": [
+    447,
+    199
+   ]
+  },
+  {
+   "id": "B7",
+   "name": "Alchemist's Laboratory",
+   "floor": "basement",
+   "kind": "room",
+   "description": "Where the Count tried to cure himself. Secret stair (C) up to the library.",
+   "mapRect": [
+    16,
+    24,
+    111,
+    119
+   ],
+   "mapCenter": [
+    63,
+    71
+   ]
+  },
+  {
+   "id": "B8",
+   "name": "Ossuary",
+   "floor": "basement",
+   "kind": "room",
+   "description": "Walls built of bones. The Sanctum door needs three key pieces: locket, nursery, crypt.",
+   "mapRect": [
+    256,
+    152,
+    367,
+    247
+   ],
+   "mapCenter": [
+    311,
+    199
+   ]
+  },
+  {
+   "id": "B9",
+   "name": "Family Crypt",
+   "floor": "basement",
+   "kind": "room",
+   "description": "The brides' sarcophagi; three brides rise. Stair (D) to the chapel, tunnel (F) to the mausoleum. Third key piece.",
+   "mapRect": [
+    16,
+    152,
+    159,
+    247
+   ],
+   "mapCenter": [
+    87,
+    199
+   ]
+  },
+  {
+   "id": "B10",
+   "name": "The Sanctum",
+   "floor": "basement",
+   "kind": "room",
+   "description": "Count Casimir Morlaine's resting place. The final confrontation.",
+   "mapRect": [
+    224,
+    248,
+    415,
+    343
+   ],
+   "mapCenter": [
+    319,
+    295
+   ]
+  },
+  {
+   "id": "U_landing",
+   "name": "Upper landing",
+   "floor": "upper",
+   "kind": "corridor",
+   "mapRect": [
+    266,
+    186,
+    374,
+    214
+   ],
+   "mapCenter": [
+    320,
+    200
+   ]
+  },
+  {
+   "id": "E1",
+   "name": "Main Gate & Gate Lodge",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "Chained gate. The lodge-keeper's lamp still burns; his journal and the gate key are inside.",
+   "mapRect": [
+    295,
+    296,
+    378,
+    345
+   ],
+   "mapCenter": [
+    320,
+    330
+   ]
+  },
+  {
+   "id": "E2",
+   "name": "Carriage Drive & Dry Fountain",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "An angel with gouged eyes. Coins in the dry basin: offerings, or payment.",
+   "mapRect": [
+    262,
+    222,
+    378,
+    292
+   ],
+   "mapCenter": [
+    320,
+    256
+   ]
+  },
+  {
+   "id": "E3",
+   "name": "Morlaine House",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "Bat-shaped knocker. The front door opens only after dusk.",
+   "mapRect": [
+    222,
+    112,
+    413,
+    215
+   ],
+   "mapCenter": [
+    317,
+    162
+   ]
+  },
+  {
+   "id": "E4",
+   "name": "Family Cemetery",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "Every Morlaine servant buried on the same night. Ghouls dig here after dark.",
+   "mapRect": [
+    56,
+    198,
+    170,
+    300
+   ],
+   "mapCenter": [
+    130,
+    262
+   ]
+  },
+  {
+   "id": "E5",
+   "name": "Mausoleum",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "Sealed with the Morlaine crest. Tunnel F to the family crypt: a late shortcut, opened from below.",
+   "mapRect": [
+    82,
+    209,
+    120,
+    252
+   ],
+   "mapCenter": [
+    102,
+    238
+   ]
+  },
+  {
+   "id": "E6",
+   "name": "Hedge Maze",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "The paths shift at midnight. The statue at its heart holds the Music Room's missing score.",
+   "mapRect": [
+    40,
+    40,
+    171,
+    169
+   ],
+   "mapCenter": [
+    108,
+    107
+   ]
+  },
+  {
+   "id": "E7",
+   "name": "Dead Orchard",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "Apple trees bled white. An unmarked grave under the largest tree.",
+   "mapRect": [
+    207,
+    32,
+    433,
+    98
+   ],
+   "mapCenter": [
+    320,
+    65
+   ]
+  },
+  {
+   "id": "E8",
+   "name": "Frozen Lake & Island Gazebo",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "Cross the ice to the gazebo for Lady Morlaine's locket, the first Sanctum key piece. Thin ice breaks.",
+   "mapRect": [
+    451,
+    36,
+    609,
+    150
+   ],
+   "mapCenter": [
+    536,
+    90
+   ]
+  },
+  {
+   "id": "E9",
+   "name": "Boathouse",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "A drowned servant's diary and a crowbar.",
+   "mapRect": [
+    467,
+    120,
+    495,
+    145
+   ],
+   "mapCenter": [
+    481,
+    132
+   ]
+  },
+  {
+   "id": "E10",
+   "name": "Stables & Carriage House",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "Black horses that do not breathe. The coach is lined with silk and grave earth.",
+   "mapRect": [
+    480,
+    186,
+    601,
+    257
+   ],
+   "mapCenter": [
+    520,
+    200
+   ]
+  },
+  {
+   "id": "E11",
+   "name": "Greenhouse",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "Shattered glass. Nightshade and garlic grow side by side: alchemy ingredients.",
+   "mapRect": [
+    430,
+    267,
+    487,
+    293
+   ],
+   "mapCenter": [
+    458,
+    280
+   ]
+  },
+  {
+   "id": "E12",
+   "name": "Gardener's Cottage",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "Old Tomas, the gardener who stayed. Sells garlic and tells you the rules of the house.",
+   "mapRect": [
+    537,
+    264,
+    590,
+    322
+   ],
+   "mapCenter": [
+    557,
+    282
+   ]
+  },
+  {
+   "id": "E13",
+   "name": "The Hanging Oak",
+   "floor": "estate",
+   "kind": "outdoor",
+   "description": "Crows, and a rope that sways with no wind. Lore about the last hunter who came for the Count.",
+   "mapRect": [
+    195,
+    280,
+    222,
+    312
+   ],
+   "mapCenter": [
+    207,
+    296
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "a": "B1",
+   "b": "B_corridor",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "B10",
+   "b": "B8",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "B2",
+   "b": "B_corridor",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "B3",
+   "b": "B_corridor",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "B4",
+   "b": "B_corridor",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "B5",
+   "b": "B_corridor",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "B6",
+   "b": "B_corridor",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "B7",
+   "b": "B_corridor",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "B8",
+   "b": "B_corridor",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "B9",
+   "b": "B_corridor",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "E1",
+   "b": "E13",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E1",
+   "b": "E2",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E10",
+   "b": "E12",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E10",
+   "b": "E2",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E11",
+   "b": "E12",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E11",
+   "b": "E2",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E13",
+   "b": "E2",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E2",
+   "b": "E3",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E2",
+   "b": "E4",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E2",
+   "b": "E6",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E3",
+   "b": "E7",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E4",
+   "b": "E5",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E7",
+   "b": "E8",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "E8",
+   "b": "E9",
+   "kind": "path",
+   "locked": null
+  },
+  {
+   "a": "G1",
+   "b": "G2",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G1",
+   "b": "G3",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G1",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G10",
+   "b": "G4",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G10",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G11",
+   "b": "G12",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G11",
+   "b": "G5",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G11",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G12",
+   "b": "G13",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G12",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G13",
+   "b": "G14",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G13",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G14",
+   "b": "G15",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G14",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G15",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G16",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G17",
+   "b": "G20",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G17",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G18",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G19",
+   "b": "G2",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G19",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G2",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G20",
+   "b": "G3",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G20",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G3",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G4",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G5",
+   "b": "G6",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G5",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G6",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G7",
+   "b": "G8",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G7",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G8",
+   "b": "G9",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G8",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "G9",
+   "b": "hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U1",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U10",
+   "b": "U4",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U10",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U11",
+   "b": "U3",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U11",
+   "b": "U9",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U11",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U12",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U2",
+   "b": "U7",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U2",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U3",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U4",
+   "b": "U5",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U4",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U5",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U6",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U7",
+   "b": "U8",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U7",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U8",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U9",
+   "b": "U_hall",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "a": "U_hall",
+   "b": "U_landing",
+   "kind": "door",
+   "locked": null
+  }
+ ],
+ "links": [
+  {
+   "id": "A",
+   "a": "G1",
+   "b": "U_landing",
+   "kind": "stairs",
+   "locked": null
+  },
+  {
+   "id": "B1",
+   "a": "G16",
+   "b": "U12",
+   "kind": "stairs",
+   "locked": null
+  },
+  {
+   "id": "B2",
+   "a": "G16",
+   "b": "B_corridor",
+   "kind": "stairs",
+   "locked": "Barred until act 2"
+  },
+  {
+   "id": "C",
+   "a": "G7",
+   "b": "B7",
+   "kind": "secret",
+   "locked": "Play the maze score on the Music Room organ"
+  },
+  {
+   "id": "D",
+   "a": "G18",
+   "b": "B9",
+   "kind": "stairs",
+   "locked": "Reconsecrate the chapel"
+  },
+  {
+   "id": "E",
+   "a": "G15",
+   "b": "B2",
+   "kind": "trapdoor",
+   "locked": "Bolted from below"
+  },
+  {
+   "id": "F",
+   "a": "B9",
+   "b": "E5",
+   "kind": "tunnel",
+   "locked": "Opened from the crypt side"
+  },
+  {
+   "id": "front_door",
+   "a": "E3",
+   "b": "G1",
+   "kind": "door",
+   "locked": "Opens only after dusk"
+  },
+  {
+   "id": "chapel_side",
+   "a": "G18",
+   "b": "E4",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "id": "garden_door",
+   "a": "G17",
+   "b": "E2",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "id": "kitchen_door",
+   "a": "G13",
+   "b": "E10",
+   "kind": "door",
+   "locked": null
+  },
+  {
+   "id": "minstrels_drop",
+   "a": "U1",
+   "b": "G5",
+   "kind": "one-way",
+   "locked": "One-way drop into the ballroom"
+  }
+ ],
+ "keyItems": [
+  {
+   "item": "Gate key",
+   "foundIn": "E1",
+   "opens": "E1 \u2192 E2 (estate gate)"
+  },
+  {
+   "item": "Brass key",
+   "foundIn": "G8",
+   "opens": "G3, G4 (galleries)"
+  },
+  {
+   "item": "Maze score",
+   "foundIn": "E6",
+   "opens": "Organ puzzle in G6 \u2192 link C"
+  },
+  {
+   "item": "Signet ring",
+   "foundIn": "U2",
+   "opens": "Armoury cases in G19"
+  },
+  {
+   "item": "Star chart",
+   "foundIn": "U10",
+   "opens": "Lock on B5 (the Cells)"
+  },
+  {
+   "item": "Valve wheel",
+   "foundIn": "U8",
+   "opens": "Drains B6 \u2192 access to B8"
+  },
+  {
+   "item": "Sanctum key piece \u00d73",
+   "foundIn": "E8, U4, B9",
+   "opens": "Sanctum door B8 \u2192 B10"
+  }
+ ]
+}

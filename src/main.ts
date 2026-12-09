@@ -14,6 +14,8 @@ import { buildHeroSprites } from './game/heroes/heroSprites';
 import { SaveService } from './game/save/SaveService';
 import { ExplorationScene } from './game/exploration/ExplorationScene';
 import { SCENES } from './game/exploration/sceneRegistry';
+import { MANOR_GRAPH } from './game/manor/manor';
+import { ManorSession } from './game/manor/ManorSession';
 import { TitleScene } from './game/scenes/TitleScene';
 import { SettingsService } from './game/settings/SettingsService';
 import { TitleBackdrop } from './game/title/TitleBackdrop';
@@ -59,14 +61,22 @@ async function boot(): Promise<void> {
 
   wireSettings(game);
 
-  // `?scene=<id>` jumps straight into an exploration scene (handy for art checks).
+  // `?node=<id>` starts a new game in that manor location; `?scene=<key>`
+  // opens a scene on its own (e.g. undercroft). Handy for art checks.
+  const nodeParam = params.get('node');
   const sceneParam = params.get('scene');
-  if (sceneParam && SCENES.has(sceneParam)) scenes.switchTo(await ExplorationScene.create(game, sceneParam));
+  if (nodeParam && MANOR_GRAPH.has(nodeParam)) await ManorSession.newGame(game, nodeParam).start();
+  else if (sceneParam && SCENES.has(sceneParam)) scenes.switchTo(await ExplorationScene.create(game, sceneParam));
   else scenes.switchTo(new TitleScene(game));
 
   if (import.meta.env.DEV) {
     // Debug handle for browser-driven checks; not in production builds.
-    (window as unknown as { __ashenVow?: unknown }).__ashenVow = { game };
+    (window as unknown as { __ashenVow?: unknown }).__ashenVow = {
+      game,
+      get manor() {
+        return ManorSession.active;
+      },
+    };
   }
 
   startLoop((dt) => {

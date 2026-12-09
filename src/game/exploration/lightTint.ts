@@ -44,7 +44,12 @@ export class LightTinter {
 
   /** Sheet tinted for the light at `feet`. */
   sheetFor(feetX: number, feetY: number): CanvasImageSource {
-    const pct = lightFactorPercent(this.levelAt(feetX, feetY));
+    return this.sheetForLevel(this.levelAt(feetX, feetY));
+  }
+
+  /** Sheet tinted for a light level (0–255). */
+  sheetForLevel(level: number): CanvasImageSource {
+    const pct = lightFactorPercent(level);
     let c = this.cache.get(pct);
     if (!c) {
       c = document.createElement('canvas');

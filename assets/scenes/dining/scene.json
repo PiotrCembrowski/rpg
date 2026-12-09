@@ -1,0 +1,676 @@
+{
+  "id": "G11",
+  "name": "The Dining Hall",
+  "subtitle": "Morlaine House \u00b7 Ground floor",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 288,
+    "originY": 128,
+    "tilesX": 15,
+    "tilesY": 11,
+    "wallHeight": 118,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "chair_2.2_4.95",
+      "sprite": "prop_chair_2.2_4.95.png",
+      "x": 236,
+      "y": 157,
+      "baseY": 193,
+      "foreground": false
+    },
+    {
+      "id": "chair_3.6_3.7",
+      "sprite": "prop_chair_3.6_3.7.png",
+      "x": 278,
+      "y": 161,
+      "baseY": 194,
+      "foreground": false
+    },
+    {
+      "id": "chair_5.2_3.7",
+      "sprite": "prop_chair_5.2_3.7.png",
+      "x": 304,
+      "y": 174,
+      "baseY": 207,
+      "foreground": false
+    },
+    {
+      "id": "chair_3.6_6.2",
+      "sprite": "prop_chair_3.6_6.2.png",
+      "x": 238,
+      "y": 178,
+      "baseY": 214,
+      "foreground": false
+    },
+    {
+      "id": "chair_6.800000000000001_3.7",
+      "sprite": "prop_chair_6.800000000000001_3.7.png",
+      "x": 329,
+      "y": 187,
+      "baseY": 220,
+      "foreground": false
+    },
+    {
+      "id": "chair_5.2_6.2",
+      "sprite": "prop_chair_5.2_6.2.png",
+      "x": 264,
+      "y": 191,
+      "baseY": 227,
+      "foreground": false
+    },
+    {
+      "id": "chair_8.4_3.7",
+      "sprite": "prop_chair_8.4_3.7.png",
+      "x": 355,
+      "y": 199,
+      "baseY": 232,
+      "foreground": false
+    },
+    {
+      "id": "table_3.0_4.4",
+      "sprite": "prop_table_3.0_4.4.png",
+      "x": 240,
+      "y": 165,
+      "baseY": 280,
+      "foreground": false
+    },
+    {
+      "id": "feast",
+      "sprite": "prop_feast.png",
+      "x": 250,
+      "y": 170,
+      "baseY": 280,
+      "foreground": false
+    },
+    {
+      "id": "chair_6.800000000000001_6.2",
+      "sprite": "prop_chair_6.800000000000001_6.2.png",
+      "x": 289,
+      "y": 204,
+      "baseY": 240,
+      "foreground": false
+    },
+    {
+      "id": "chair_10.0_3.7",
+      "sprite": "prop_chair_10.0_3.7.png",
+      "x": 380,
+      "y": 212,
+      "baseY": 245,
+      "foreground": false
+    },
+    {
+      "id": "chair_8.4_6.2",
+      "sprite": "prop_chair_8.4_6.2.png",
+      "x": 315,
+      "y": 216,
+      "baseY": 252,
+      "foreground": false
+    },
+    {
+      "id": "chair_11.6_3.7",
+      "sprite": "prop_chair_11.6_3.7.png",
+      "x": 406,
+      "y": 225,
+      "baseY": 258,
+      "foreground": false
+    },
+    {
+      "id": "chair_10.0_6.2",
+      "sprite": "prop_chair_10.0_6.2.png",
+      "x": 340,
+      "y": 229,
+      "baseY": 265,
+      "foreground": false
+    },
+    {
+      "id": "chair_11.6_6.2",
+      "sprite": "prop_chair_11.6_6.2.png",
+      "x": 366,
+      "y": 242,
+      "baseY": 278,
+      "foreground": false
+    },
+    {
+      "id": "chandelier_8_5.2",
+      "sprite": "prop_chandelier_8_5.2.png",
+      "x": 308,
+      "y": 0,
+      "baseY": 9999,
+      "foreground": true
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "feast",
+      "polygon": [
+        [
+          288,
+          200
+        ],
+        [
+          313,
+          187
+        ],
+        [
+          377,
+          219
+        ],
+        [
+          377,
+          243
+        ],
+        [
+          352,
+          256
+        ],
+        [
+          288,
+          224
+        ]
+      ],
+      "interactPoint": [
+        300,
+        249
+      ],
+      "examine": "A feast laid for thirteen. The meat is still warm. No one has come to eat it in a hundred years. (Eating restores health and adds Corruption.)"
+    },
+    {
+      "id": "portrait",
+      "polygon": [
+        [
+          217,
+          97
+        ],
+        [
+          185,
+          113
+        ],
+        [
+          185,
+          73
+        ],
+        [
+          217,
+          57
+        ]
+      ],
+      "interactPoint": [
+        224,
+        182
+      ],
+      "examine": "Lady Morlaine at the head of this table. Her chair, beneath the portrait, has been pulled out, waiting."
+    },
+    {
+      "id": "fireplace",
+      "polygon": [
+        [
+          220,
+          161
+        ],
+        [
+          182,
+          180
+        ],
+        [
+          182,
+          128
+        ],
+        [
+          220,
+          109
+        ]
+      ],
+      "interactPoint": [
+        224,
+        182
+      ],
+      "examine": "The fire burns without wood. The ashes are bone."
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_hall",
+      "to": "hall",
+      "polygon": [
+        [
+          205,
+          253
+        ],
+        [
+          277,
+          289
+        ],
+        [
+          268,
+          294
+        ],
+        [
+          196,
+          258
+        ]
+      ],
+      "spawnPoint": [
+        254,
+        264
+      ],
+      "label": "Long Hall",
+      "locked": null
+    },
+    {
+      "id": "to_ballroom",
+      "to": "G5",
+      "polygon": [
+        [
+          159,
+          198
+        ],
+        [
+          169,
+          203
+        ],
+        [
+          147,
+          214
+        ],
+        [
+          136,
+          209
+        ]
+      ],
+      "spawnPoint": [
+        168,
+        213
+      ],
+      "label": "Grand Ballroom",
+      "locked": null
+    },
+    {
+      "id": "to_pantry",
+      "to": "G12",
+      "polygon": [
+        [
+          493,
+          236
+        ],
+        [
+          514,
+          246
+        ],
+        [
+          504,
+          252
+        ],
+        [
+          483,
+          241
+        ]
+      ],
+      "spawnPoint": [
+        484,
+        251
+      ],
+      "label": "Butler's Pantry",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        288,
+        171
+      ],
+      [
+        288,
+        170
+      ],
+      [
+        292,
+        171
+      ],
+      [
+        292,
+        170
+      ],
+      [
+        296,
+        171
+      ],
+      [
+        296,
+        170
+      ],
+      [
+        328,
+        191
+      ],
+      [
+        328,
+        190
+      ],
+      [
+        332,
+        191
+      ],
+      [
+        332,
+        190
+      ],
+      [
+        336,
+        191
+      ],
+      [
+        336,
+        190
+      ],
+      [
+        368,
+        211
+      ],
+      [
+        368,
+        210
+      ],
+      [
+        372,
+        211
+      ],
+      [
+        372,
+        210
+      ],
+      [
+        376,
+        211
+      ],
+      [
+        376,
+        210
+      ],
+      [
+        356,
+        124
+      ],
+      [
+        356,
+        123
+      ],
+      [
+        352,
+        126
+      ],
+      [
+        352,
+        125
+      ],
+      [
+        344,
+        129
+      ],
+      [
+        344,
+        128
+      ],
+      [
+        332,
+        130
+      ],
+      [
+        332,
+        129
+      ],
+      [
+        321,
+        129
+      ],
+      [
+        321,
+        128
+      ],
+      [
+        312,
+        126
+      ],
+      [
+        312,
+        125
+      ],
+      [
+        308,
+        124
+      ],
+      [
+        308,
+        123
+      ],
+      [
+        312,
+        121
+      ],
+      [
+        312,
+        120
+      ],
+      [
+        320,
+        119
+      ],
+      [
+        320,
+        118
+      ],
+      [
+        332,
+        118
+      ],
+      [
+        332,
+        117
+      ],
+      [
+        344,
+        119
+      ],
+      [
+        344,
+        118
+      ],
+      [
+        352,
+        121
+      ],
+      [
+        352,
+        120
+      ]
+    ],
+    "embers": [
+      [
+        199,
+        155
+      ],
+      [
+        202,
+        155
+      ],
+      [
+        206,
+        156
+      ],
+      [
+        208,
+        156
+      ],
+      [
+        201,
+        157
+      ],
+      [
+        212,
+        157
+      ],
+      [
+        210,
+        158
+      ],
+      [
+        212,
+        158
+      ],
+      [
+        201,
+        159
+      ],
+      [
+        204,
+        159
+      ],
+      [
+        210,
+        159
+      ],
+      [
+        209,
+        160
+      ],
+      [
+        211,
+        160
+      ],
+      [
+        206,
+        161
+      ],
+      [
+        209,
+        161
+      ],
+      [
+        195,
+        162
+      ],
+      [
+        211,
+        162
+      ],
+      [
+        196,
+        163
+      ],
+      [
+        202,
+        163
+      ],
+      [
+        203,
+        163
+      ],
+      [
+        203,
+        164
+      ],
+      [
+        208,
+        164
+      ],
+      [
+        209,
+        164
+      ],
+      [
+        203,
+        166
+      ],
+      [
+        206,
+        166
+      ],
+      [
+        209,
+        166
+      ],
+      [
+        192,
+        167
+      ],
+      [
+        193,
+        168
+      ],
+      [
+        197,
+        170
+      ],
+      [
+        198,
+        170
+      ],
+      [
+        200,
+        170
+      ],
+      [
+        191,
+        171
+      ],
+      [
+        197,
+        171
+      ],
+      [
+        197,
+        172
+      ],
+      [
+        199,
+        172
+      ],
+      [
+        192,
+        173
+      ],
+      [
+        192,
+        174
+      ],
+      [
+        193,
+        174
+      ],
+      [
+        190,
+        176
+      ],
+      [
+        191,
+        176
+      ]
+    ],
+    "glows": [
+      {
+        "x": 216,
+        "y": 178,
+        "radius": 36,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 333,
+        "y": 194,
+        "radius": 14,
+        "color": "#E09A6A"
+      }
+    ]
+  }
+}

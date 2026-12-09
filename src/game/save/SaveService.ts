@@ -1,4 +1,5 @@
 import { HERO_IDS, type HeroId } from '../heroes/heroTypes';
+import { parseGameState, type GameStateData } from '../manor/GameState';
 import { browserStorage, type StorageLike } from '../storage';
 
 export const SAVE_KEY = 'ashenVow.save.v1';
@@ -7,21 +8,24 @@ export interface SaveData {
   readonly version: 1;
   /** ISO timestamp. */
   readonly savedAt: string;
-  /** Scene to resume in. */
+  /** Location (manor node id) or scene to resume in. */
   readonly sceneId: string;
   readonly party: readonly HeroId[];
+  /** Flags, key items, visited rooms, time of day (absent in older saves). */
+  readonly world?: GameStateData;
 }
 
 /**
- * Minimal single-slot save store backed by localStorage. Starting a New Game
- * never writes here, so it can't destroy progress.
+ * Minimal single-slot save store backed by localStorage. The manor autosaves
+ * on every room change, so a New Game replaces the save (the title screen
+ * asks first).
  */
 export class SaveService {
   /**
    * Whether starting a new game overwrites the existing save. The title screen
    * only asks for confirmation when this is true.
    */
-  readonly newGameOverwritesSave: boolean = false;
+  readonly newGameOverwritesSave: boolean = true;
 
   constructor(private readonly storage: StorageLike | null = browserStorage()) {}
 
@@ -63,5 +67,8 @@ function parseSave(v: unknown): SaveData | null {
   if (!Array.isArray(o.party)) return null;
   const ids = HERO_IDS as readonly string[];
   if (!o.party.every((p) => typeof p === 'string' && ids.includes(p))) return null;
-  return { version: 1, savedAt: o.savedAt, sceneId: o.sceneId, party: o.party as HeroId[] };
+  const base = { version: 1 as const, savedAt: o.savedAt, sceneId: o.sceneId, party: o.party as HeroId[] };
+  if (o.world === undefined) return base;
+  const world = parseGameState(o.world);
+  return world ? { ...base, world } : null;
 }

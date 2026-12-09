@@ -11,6 +11,7 @@ import { WalkMask } from './walkMask';
 
 const DIR = new URL('../../../assets/scenes/undercroft/', import.meta.url).pathname;
 const scene = parseSceneData(sceneJson);
+const start = scene.player.start!;
 const maskPng = readGrayPng(`${DIR}walkmask.png`);
 const mask = new WalkMask(maskPng.width, maskPng.height, Uint8Array.from(maskPng.data, (v) => (v >= 128 ? 1 : 0)));
 const grid = new NavGrid(mask);
@@ -40,7 +41,7 @@ describe('The Undercroft (real assets)', () => {
   });
 
   it('has the hero start, the mockup move target and every interact point on walkable cells', () => {
-    expect(grid.isWalkablePoint(scene.player.start)).toBe(true);
+    expect(grid.isWalkablePoint(start)).toBe(true);
     expect(grid.isWalkablePoint({ x: 520, y: 300 })).toBe(true);
     for (const h of scene.hotspots) expect(grid.isWalkablePoint(h.interactPoint), h.id).toBe(true);
   });
@@ -59,20 +60,20 @@ describe('The Undercroft (real assets)', () => {
 
   it('routes from the start to every hotspot without touching a blocked pixel', () => {
     for (const h of scene.hotspots) {
-      const route = findPath(grid, scene.player.start, h.interactPoint);
+      const route = findPath(grid, start, h.interactPoint);
       expect(route, h.id).not.toBeNull();
-      expect(blockedPixelsOnRoute(scene.player.start, route!), h.id).toBe(0);
+      expect(blockedPixelsOnRoute(start, route!), h.id).toBe(0);
     }
   });
 
   it('stops at the nearest walkable point when the statue, altar or chasm is clicked', () => {
     for (const target of [{ x: 238, y: 290 }, { x: 470, y: 180 }, { x: 600, y: 330 }, { x: 60, y: 120 }]) {
-      const d = resolveDestination(grid, scene.player.start, target)!;
+      const d = resolveDestination(grid, start, target)!;
       expect(d.exact).toBe(false);
       expect(grid.isWalkablePoint(d.point)).toBe(true);
       expect(Math.hypot(d.point.x - target.x, d.point.y - target.y)).toBeLessThan(80);
-      const route = findPath(grid, scene.player.start, d.point)!;
-      expect(blockedPixelsOnRoute(scene.player.start, route)).toBe(0);
+      const route = findPath(grid, start, d.point)!;
+      expect(blockedPixelsOnRoute(start, route)).toBe(0);
     }
   });
 

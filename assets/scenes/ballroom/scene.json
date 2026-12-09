@@ -1,0 +1,582 @@
+{
+  "id": "G5",
+  "name": "The Grand Ballroom",
+  "subtitle": "Morlaine House \u00b7 Ground floor",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 296,
+    "originY": 134,
+    "tilesX": 15,
+    "tilesY": 12,
+    "wallHeight": 124,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "pillar_0.4_0.2",
+      "sprite": "prop_pillar_0.4_0.2.png",
+      "x": 284,
+      "y": 13,
+      "baseY": 151,
+      "foreground": false
+    },
+    {
+      "id": "pillar_0.2_2.6",
+      "sprite": "prop_pillar_0.2_2.6.png",
+      "x": 243,
+      "y": 30,
+      "baseY": 169,
+      "foreground": false
+    },
+    {
+      "id": "pillar_3.4_0.2",
+      "sprite": "prop_pillar_3.4_0.2.png",
+      "x": 332,
+      "y": 37,
+      "baseY": 175,
+      "foreground": false
+    },
+    {
+      "id": "pillar_0.2_5.6",
+      "sprite": "prop_pillar_0.2_5.6.png",
+      "x": 195,
+      "y": 54,
+      "baseY": 193,
+      "foreground": false
+    },
+    {
+      "id": "pillar_6.6_0.2",
+      "sprite": "prop_pillar_6.6_0.2.png",
+      "x": 384,
+      "y": 62,
+      "baseY": 201,
+      "foreground": false
+    },
+    {
+      "id": "pillar_0.2_8.6",
+      "sprite": "prop_pillar_0.2_8.6.png",
+      "x": 147,
+      "y": 78,
+      "baseY": 217,
+      "foreground": false
+    },
+    {
+      "id": "figure_5_5",
+      "sprite": "prop_figure_5_5.png",
+      "x": 282,
+      "y": 158,
+      "baseY": 218,
+      "foreground": false
+    },
+    {
+      "id": "pillar_9.8_0.2",
+      "sprite": "prop_pillar_9.8_0.2.png",
+      "x": 435,
+      "y": 88,
+      "baseY": 226,
+      "foreground": false
+    },
+    {
+      "id": "figure_5.6_5.3",
+      "sprite": "prop_figure_5.6_5.3.png",
+      "x": 286,
+      "y": 165,
+      "baseY": 225,
+      "foreground": false
+    },
+    {
+      "id": "figure_3.5_9",
+      "sprite": "prop_figure_3.5_9.png",
+      "x": 199,
+      "y": 178,
+      "baseY": 238,
+      "foreground": false
+    },
+    {
+      "id": "figure_8.5_4.2",
+      "sprite": "prop_figure_8.5_4.2.png",
+      "x": 355,
+      "y": 179,
+      "baseY": 239,
+      "foreground": false
+    },
+    {
+      "id": "figure_4.1_9.3",
+      "sprite": "prop_figure_4.1_9.3.png",
+      "x": 203,
+      "y": 185,
+      "baseY": 245,
+      "foreground": false
+    },
+    {
+      "id": "figure_9.1_4.5",
+      "sprite": "prop_figure_9.1_4.5.png",
+      "x": 360,
+      "y": 186,
+      "baseY": 246,
+      "foreground": false
+    },
+    {
+      "id": "figure_6.5_8.0",
+      "sprite": "prop_figure_6.5_8.0.png",
+      "x": 263,
+      "y": 194,
+      "baseY": 254,
+      "foreground": false
+    },
+    {
+      "id": "figure_7.1_8.3",
+      "sprite": "prop_figure_7.1_8.3.png",
+      "x": 267,
+      "y": 201,
+      "baseY": 261,
+      "foreground": false
+    },
+    {
+      "id": "figure_10_7.5",
+      "sprite": "prop_figure_10_7.5.png",
+      "x": 322,
+      "y": 218,
+      "baseY": 278,
+      "foreground": false
+    },
+    {
+      "id": "figure_10.6_7.8",
+      "sprite": "prop_figure_10.6_7.8.png",
+      "x": 326,
+      "y": 225,
+      "baseY": 285,
+      "foreground": false
+    },
+    {
+      "id": "chandelier_6_5",
+      "sprite": "prop_chandelier_6_5.png",
+      "x": 284,
+      "y": 0,
+      "baseY": 9999,
+      "foreground": true
+    },
+    {
+      "id": "chandelier_10_8",
+      "sprite": "prop_chandelier_10_8.png",
+      "x": 304,
+      "y": 0,
+      "baseY": 9999,
+      "foreground": true
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "dancers",
+      "polygon": [
+        [
+          286,
+          162
+        ],
+        [
+          296,
+          158
+        ],
+        [
+          305,
+          162
+        ],
+        [
+          305,
+          218
+        ],
+        [
+          296,
+          223
+        ],
+        [
+          286,
+          218
+        ]
+      ],
+      "interactPoint": [
+        278,
+        227
+      ],
+      "examine": "They stopped mid-turn when the music did. Their skin is cold, but their eyes follow the candles."
+    },
+    {
+      "id": "balcony",
+      "polygon": [
+        [
+          305,
+          53
+        ],
+        [
+          328,
+          42
+        ],
+        [
+          488,
+          122
+        ],
+        [
+          488,
+          152
+        ],
+        [
+          465,
+          163
+        ],
+        [
+          305,
+          83
+        ]
+      ],
+      "interactPoint": [
+        369,
+        209
+      ],
+      "examine": "The musicians' balcony. The players up there have not moved either, but one of them is holding a bow to the strings."
+    },
+    {
+      "id": "chandelier",
+      "polygon": [
+        [
+          288,
+          90
+        ],
+        [
+          304,
+          82
+        ],
+        [
+          336,
+          98
+        ],
+        [
+          336,
+          118
+        ],
+        [
+          320,
+          126
+        ],
+        [
+          288,
+          110
+        ]
+      ],
+      "interactPoint": [
+        296,
+        230
+      ],
+      "examine": "Fresh candles, all of them. Someone lights this room every night."
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_hall",
+      "to": "hall",
+      "polygon": [
+        [
+          197,
+          267
+        ],
+        [
+          269,
+          303
+        ],
+        [
+          260,
+          308
+        ],
+        [
+          188,
+          272
+        ]
+      ],
+      "spawnPoint": [
+        246,
+        278
+      ],
+      "label": "Long Hall",
+      "locked": null
+    },
+    {
+      "id": "to_music",
+      "to": "G6",
+      "polygon": [
+        [
+          132,
+          221
+        ],
+        [
+          142,
+          226
+        ],
+        [
+          120,
+          238
+        ],
+        [
+          109,
+          232
+        ]
+      ],
+      "spawnPoint": [
+        140,
+        237
+      ],
+      "label": "Music Room",
+      "locked": null
+    },
+    {
+      "id": "to_dining",
+      "to": "G11",
+      "polygon": [
+        [
+          498,
+          240
+        ],
+        [
+          520,
+          252
+        ],
+        [
+          510,
+          257
+        ],
+        [
+          488,
+          246
+        ]
+      ],
+      "spawnPoint": [
+        489,
+        256
+      ],
+      "label": "Dining Hall",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        340,
+        99
+      ],
+      [
+        340,
+        98
+      ],
+      [
+        337,
+        102
+      ],
+      [
+        337,
+        101
+      ],
+      [
+        329,
+        104
+      ],
+      [
+        329,
+        103
+      ],
+      [
+        318,
+        105
+      ],
+      [
+        318,
+        104
+      ],
+      [
+        306,
+        105
+      ],
+      [
+        306,
+        104
+      ],
+      [
+        295,
+        104
+      ],
+      [
+        295,
+        103
+      ],
+      [
+        287,
+        102
+      ],
+      [
+        287,
+        101
+      ],
+      [
+        284,
+        99
+      ],
+      [
+        284,
+        98
+      ],
+      [
+        287,
+        96
+      ],
+      [
+        287,
+        95
+      ],
+      [
+        295,
+        94
+      ],
+      [
+        295,
+        93
+      ],
+      [
+        306,
+        93
+      ],
+      [
+        306,
+        92
+      ],
+      [
+        318,
+        93
+      ],
+      [
+        318,
+        92
+      ],
+      [
+        329,
+        94
+      ],
+      [
+        329,
+        93
+      ],
+      [
+        337,
+        96
+      ],
+      [
+        337,
+        95
+      ],
+      [
+        352,
+        155
+      ],
+      [
+        352,
+        154
+      ],
+      [
+        348,
+        157
+      ],
+      [
+        348,
+        156
+      ],
+      [
+        340,
+        160
+      ],
+      [
+        340,
+        159
+      ],
+      [
+        328,
+        161
+      ],
+      [
+        328,
+        160
+      ],
+      [
+        317,
+        160
+      ],
+      [
+        317,
+        159
+      ],
+      [
+        308,
+        157
+      ],
+      [
+        308,
+        156
+      ],
+      [
+        304,
+        155
+      ],
+      [
+        304,
+        154
+      ],
+      [
+        308,
+        152
+      ],
+      [
+        308,
+        151
+      ],
+      [
+        316,
+        150
+      ],
+      [
+        316,
+        149
+      ],
+      [
+        328,
+        149
+      ],
+      [
+        328,
+        148
+      ],
+      [
+        340,
+        150
+      ],
+      [
+        340,
+        149
+      ],
+      [
+        348,
+        152
+      ],
+      [
+        348,
+        151
+      ]
+    ],
+    "embers": [],
+    "glows": []
+  }
+}

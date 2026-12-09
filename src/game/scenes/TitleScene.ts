@@ -7,7 +7,10 @@ import { MenuModel } from '../ui/MenuModel';
 import { MenuView } from '../ui/MenuView';
 import { OptionsScene } from './OptionsScene';
 import { ExplorationScene } from '../exploration/ExplorationScene';
-import { FIRST_SCENE_ID, SCENES } from '../exploration/sceneRegistry';
+import { SCENES } from '../exploration/sceneRegistry';
+import { GameState } from '../manor/GameState';
+import { MANOR_GRAPH, START_NODE } from '../manor/manor';
+import { ManorSession } from '../manor/ManorSession';
 
 export type TitleItemId = 'new' | 'load' | 'options';
 
@@ -98,8 +101,10 @@ export class TitleScene implements Scene {
       case 'load': {
         const save = g.saves.load();
         if (!save) return; // Disabled in the menu; guard anyway.
-        // TODO(save): restore position and state once saves hold them.
-        this.startScene(SCENES.has(save.sceneId) ? save.sceneId : FIRST_SCENE_ID);
+        if (save.world && MANOR_GRAPH.has(save.world.node)) this.start(() => ManorSession.fromSave(g, save.world!).start());
+        else if (MANOR_GRAPH.has(save.sceneId)) this.start(() => new ManorSession(g, new GameState({ node: save.sceneId })).start());
+        else if (SCENES.has(save.sceneId)) this.start(() => this.openScene(save.sceneId));
+        else this.startNewGame();
         return;
       }
       case 'options':
@@ -113,7 +118,7 @@ export class TitleScene implements Scene {
     this.menu.root.inert = true;
     this.dialog = new ConfirmDialog(
       this.root,
-      'Start a new game? Your current progress will not be deleted.',
+      'Start a new game? Your saved progress will be replaced.',
       { yes: 'Start', no: 'Cancel' },
       (yes) => {
         this.dialog?.destroy();
@@ -127,20 +132,21 @@ export class TitleScene implements Scene {
     );
   }
 
+  /** New Game: Morlaine House, at the estate gate. */
   private startNewGame(): void {
-    // TODO(story): the Undercroft is a placeholder until the real opening exists.
-    this.startScene(FIRST_SCENE_ID);
+    this.start(() => ManorSession.newGame(this.game, START_NODE).start());
   }
 
-  private startScene(sceneId: string): void {
+  private async openScene(sceneKey: string): Promise<void> {
+    const scene = await ExplorationScene.create(this.game, sceneKey);
+    if (this.game.scenes.current === this) this.game.scenes.switchTo(scene);
+  }
+
+  private start(run: () => Promise<void>): void {
     if (this.starting) return;
     this.starting = true;
-    const g = this.game;
-    ExplorationScene.create(g, sceneId)
-      .then((scene) => {
-        if (g.scenes.current === this) g.scenes.switchTo(scene);
-      })
-      .catch((err: unknown) => console.error(`Could not start scene "${sceneId}"`, err))
+    run()
+      .catch((err: unknown) => console.error('Could not start the game', err))
       .finally(() => {
         this.starting = false;
       });

@@ -12,6 +12,8 @@ export interface SceneProp {
   readonly y: number;
   /** Ground line used for depth sorting against actors' feet. */
   readonly baseY: number;
+  /** Always drawn above actors (chandeliers). */
+  readonly foreground: boolean;
 }
 
 export interface SceneHotspot {
@@ -23,8 +25,10 @@ export interface SceneHotspot {
 }
 
 /**
- * Hook for scene transitions. None exist yet; when the hero's feet enter
- * `polygon` the scene asks the game to load `target` at `spawn`.
+ * A way out. Walking into `polygon` (or clicking it) leaves for `target`: a
+ * node id from manor.json (`to` in scene.json) or, outside the manor, a scene
+ * id. `spawn` is where the hero stands when arriving through this exit from
+ * `target` (scene.json `spawnPoint`, or legacy `spawn`).
  */
 export interface SceneExit {
   readonly id: string;
@@ -32,12 +36,37 @@ export interface SceneExit {
   readonly target: string;
   readonly spawn?: Point;
   readonly facing?: Direction8;
+  readonly label: string | null;
+  /** Lock text; shown instead of leaving until the lock's condition is met. */
+  readonly locked: string | null;
+}
+
+export interface SceneGlow {
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+  readonly color: string;
 }
 
 export interface SceneLights {
+  /** Flame pixels that flicker. */
   readonly candles: readonly Point[];
-  readonly candleGlow: { readonly x: number; readonly y: number; readonly radius: number; readonly color: string } | null;
+  /** Fireplace ember pixels that flicker. */
+  readonly embers: readonly Point[];
+  /** Warm glows pulsing ±2 px (`candleGlow` in older scene.json files is the first). */
+  readonly glows: readonly SceneGlow[];
   readonly moonbeam: { readonly polygon: Polygon; readonly color: string } | null;
+}
+
+/** Isometric grid the room was built on (debug overlays only). */
+export interface SceneIso {
+  readonly tileW: number;
+  readonly tileH: number;
+  readonly originX: number;
+  readonly originY: number;
+  readonly tilesX: number;
+  readonly tilesY: number;
+  readonly wallHeight: number;
 }
 
 export interface SceneData {
@@ -52,10 +81,12 @@ export interface SceneData {
     readonly lightMap: string | null;
   };
   readonly props: readonly SceneProp[];
-  readonly player: { readonly hero: HeroId; readonly start: Point; readonly facing: Direction8 };
+  /** `start` is null when the scene is only entered through its exits. */
+  readonly player: { readonly hero: HeroId; readonly start: Point | null; readonly facing: Direction8 };
   readonly hotspots: readonly SceneHotspot[];
   readonly lights: SceneLights;
   readonly exits: readonly SceneExit[];
+  readonly iso: SceneIso | null;
   readonly ui: {
     readonly selectionCircle: { readonly w: number; readonly h: number; readonly outer: string; readonly inner: string };
     readonly moveMarker: { readonly color: string; readonly ring: string };

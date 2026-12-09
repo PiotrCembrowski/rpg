@@ -1,6 +1,6 @@
 import { createRng } from '../title/ambient';
 import { distanceToPolygonEdge, pointInPolygon, polygonBounds } from './geometry';
-import type { Point, SceneLights } from './sceneTypes';
+import type { Point, SceneGlow, SceneLights } from './sceneTypes';
 
 export const FLAME_COLORS = ['#F0D080', '#E09A6A', '#D9694F'] as const;
 
@@ -29,11 +29,24 @@ export class CandleFlicker {
     }
   }
 
-  render(ctx: CanvasRenderingContext2D): void {
-    for (const s of this.state) {
-      ctx.fillStyle = FLAME_COLORS[s.color]!;
-      ctx.fillRect(Math.round(s.p.x), Math.round(s.p.y), 1, 1);
-    }
+  get size(): number {
+    return this.state.length;
+  }
+
+  render(ctx: CanvasRenderingContext2D, offset?: Point): void {
+    for (let i = 0; i < this.state.length; i++) this.renderOne(ctx, i, offset);
+  }
+
+  /** Only the flames at these indices (e.g. those on one prop, in its depth slot). */
+  renderSome(ctx: CanvasRenderingContext2D, indices: readonly number[], offset?: Point): void {
+    for (const i of indices) this.renderOne(ctx, i, offset);
+  }
+
+  private renderOne(ctx: CanvasRenderingContext2D, i: number, offset?: Point): void {
+    const s = this.state[i];
+    if (!s) return;
+    ctx.fillStyle = FLAME_COLORS[s.color]!;
+    ctx.fillRect(Math.round(s.p.x) + (offset?.x ?? 0), Math.round(s.p.y) + (offset?.y ?? 0), 1, 1);
   }
 }
 
@@ -51,7 +64,7 @@ export class CandleGlow {
   private timer = 0;
 
   constructor(
-    private readonly glow: NonNullable<SceneLights['candleGlow']>,
+    private readonly glow: SceneGlow,
     private readonly rng: () => number,
     /** Additive strength (0–1) at the centre. */
     private readonly strength = 0.1,

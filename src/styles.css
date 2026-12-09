@@ -408,8 +408,171 @@ body {
   }
 }
 
+/* Placeholder rooms: the name stays up, centred. */
+.location-card.is-centred {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Exit names: always on in placeholder rooms, on hover / Tab in finished ones. */
+.exit-label {
+  position: absolute;
+  left: calc(var(--px) * var(--x));
+  top: calc(var(--px) * var(--y));
+  transform: translate(-50%, -100%);
+  margin-top: calc(var(--px) * -3);
+  padding: calc(var(--px) * 1) calc(var(--px) * 3);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 7);
+  white-space: nowrap;
+  color: #ddd5c4;
+  background: rgba(10, 9, 8, 0.84);
+  border: var(--px) solid #4a4128;
+  pointer-events: none;
+}
+
+.exit-label.is-hover {
+  color: var(--selected);
+}
+
+/* Buttons in the dark-box style: Map, Take…, map tabs. */
+.map-button,
+.examine-action,
+.map-tab {
+  font: inherit;
+  font-size: calc(var(--px) * 7);
+  line-height: calc(var(--px) * 8);
+  padding: calc(var(--px) * 2) calc(var(--px) * 5);
+  color: var(--idle);
+  background: rgba(10, 9, 8, 0.84);
+  border: var(--px) solid #4a4128;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.map-button:hover,
+.map-button:focus-visible,
+.examine-action:hover,
+.examine-action:focus-visible,
+.map-tab:hover,
+.map-tab:focus-visible,
+.map-tab.is-selected {
+  color: var(--selected);
+  border-color: var(--gold);
+  outline: none;
+}
+
+.map-button {
+  position: absolute;
+  right: calc(var(--px) * 8);
+  top: calc(var(--px) * 8);
+}
+
+.examine-actions {
+  display: flex;
+  gap: calc(var(--px) * 4);
+  margin-top: calc(var(--px) * 5);
+  pointer-events: auto;
+}
+
+.examine-box:has(.examine-actions) {
+  pointer-events: auto;
+}
+
+/* ---- Map ---------------------------------------------------------------- */
+
+.map-screen {
+  cursor: default;
+}
+
+.map-tabs {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--px) * 2);
+  transform: translateX(-50%);
+  display: flex;
+  gap: calc(var(--px) * 3);
+}
+
+.map-tab {
+  padding: calc(var(--px) * 1) calc(var(--px) * 5);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 7);
+}
+
+.map-hover {
+  pointer-events: none;
+}
+
+/* ---- Debug panel (F7) ---------------------------------------------------- */
+
+.debug-panel {
+  position: absolute;
+  right: calc(var(--px) * 4);
+  top: calc(var(--px) * 26);
+  width: calc(var(--px) * 190);
+  max-height: calc(var(--px) * 326);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: calc(var(--px) * 4) calc(var(--px) * 6);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 8);
+  color: #ddd5c4;
+  background: rgba(10, 9, 8, 0.94);
+  border: var(--px) solid #4a4128;
+}
+
+.debug-panel select,
+.debug-panel button {
+  font: inherit;
+  color: inherit;
+  background: #1a1714;
+  border: var(--px) solid #4a4128;
+}
+
+.debug-panel fieldset {
+  margin: calc(var(--px) * 3) 0 0;
+  padding: calc(var(--px) * 2) calc(var(--px) * 4);
+  border: var(--px) solid #2e2a22;
+}
+
+.debug-title {
+  color: var(--gold);
+}
+
+.debug-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--px) * 3);
+  align-items: center;
+  margin-top: calc(var(--px) * 3);
+}
+
+.debug-row select {
+  max-width: calc(var(--px) * 130);
+}
+
+.debug-check {
+  display: flex;
+  gap: calc(var(--px) * 3);
+  align-items: center;
+}
+
+.debug-check input {
+  margin: 0;
+  width: calc(var(--px) * 6);
+  height: calc(var(--px) * 6);
+}
+
 .boot-error {
   color: var(--title);
   font: 16px sans-serif;
   padding: 2em;
+}
+
+/* A full-screen layer (the map) is open: the room's own labels and buttons step aside. */
+.exploration-scene.is-covered > * {
+  visibility: hidden;
 }

@@ -53,7 +53,7 @@ describe('SaveService.hasSave', () => {
     expect(new SaveService(throwing).hasSave()).toBe(false);
   });
 
-  it('does not overwrite saves on New Game (so no confirmation prompt)', () => {
-    expect(new SaveService(new MemoryStorage()).newGameOverwritesSave).toBe(false);
+  it('New Game replaces the save (the manor autosaves), so the title asks first', () => {
+    expect(new SaveService(new MemoryStorage()).newGameOverwritesSave).toBe(true);
   });
 });
