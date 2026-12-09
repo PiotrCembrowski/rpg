@@ -9,6 +9,8 @@ export const DEBUG_PANEL_KEY = 'F7';
 export interface DebugActions {
   teleport(node: string): void;
   reconsecrate(): void;
+  /** Play the prologue cutscene again. */
+  replayPrologue(): void;
   /** Rebuild the current room (after a change that affects its look). */
   refresh(): void;
 }
@@ -69,6 +71,7 @@ export class DebugPanel {
       this.route,
       el('div', { className: 'debug-row' }, [el('span', { text: 'Time' }), time]),
       el('div', { className: 'debug-row' }, [
+        this.button('Replay prologue', () => actions.replayPrologue()),
         this.button('Reconsecrate', () => actions.reconsecrate()),
         this.button('Reload room', () => actions.refresh()),
         this.button('Visit all', () => {

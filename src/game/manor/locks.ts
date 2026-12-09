@@ -34,6 +34,8 @@ export function conditionMet(id: ConditionId, state: GameState, from: string): b
       return state.hasFlag(c.flag) || from === c.side;
     case 'oneWay':
       return from === c.from;
+    case 'never':
+      return false;
   }
 }
 

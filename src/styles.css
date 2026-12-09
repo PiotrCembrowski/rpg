@@ -576,3 +576,148 @@ body {
 .exploration-scene.is-covered > * {
   visibility: hidden;
 }
+
+/* ---- Dialogue box (frame, portrait and arrows are drawn in the canvas) ---- */
+
+.dialogue {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --text-x: 28;
+}
+
+.dialogue.has-portrait {
+  --text-x: 90;
+}
+
+.dialogue-name,
+.dialogue-line,
+.dialogue-option {
+  position: absolute;
+  left: calc(var(--gpx) * var(--text-x));
+  margin: 0;
+  white-space: pre;
+  font-family: var(--font-ui);
+}
+
+.dialogue-name {
+  top: calc(var(--gpx) * 270);
+  font-size: calc(var(--gpx) * 10);
+  line-height: calc(var(--gpx) * 12);
+  font-weight: 700;
+  color: #d8bc78;
+}
+
+.dialogue-title {
+  margin-left: calc(var(--gpx) * 6);
+  font-size: calc(var(--gpx) * 8);
+  font-weight: 400;
+  color: #8a7f6c;
+}
+
+.dialogue-line {
+  top: calc(var(--gpx) * (285 + 15 * var(--row)));
+  font-size: calc(var(--gpx) * 10);
+  line-height: calc(var(--gpx) * 15);
+  color: #ddd5c4;
+}
+
+/* Choices: the 1 px gold ">" cursor is drawn in the canvas at the text column. */
+.dialogue-option {
+  top: calc(var(--gpx) * (285 + 15 * var(--row)));
+  left: calc(var(--gpx) * (var(--text-x) + 7));
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: calc(var(--gpx) * 10);
+  line-height: calc(var(--gpx) * 15);
+  color: #9d9483;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.dialogue-option.is-selected {
+  color: var(--gold);
+}
+
+.dialogue-option:focus-visible {
+  outline: none;
+}
+
+/* ---- Cutscenes --------------------------------------------------------- */
+
+/* Caption: the location card's look, faded by the cutscene (opacity set inline). */
+.cutscene-caption {
+  animation: none;
+}
+
+.title-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-title);
+  font-size: calc(var(--gpx) * var(--size, 48));
+  line-height: 1;
+  color: #ece4d3;
+  text-shadow: var(--gpx) var(--gpx) 0 #3e1e1a;
+  pointer-events: none;
+}
+
+.quest-toast {
+  left: auto;
+  right: calc(var(--gpx) * 12);
+  top: calc(var(--gpx) * 10);
+  padding: calc(var(--gpx) * 5) calc(var(--gpx) * 8) calc(var(--gpx) * 6);
+  animation: quest-toast var(--seconds, 3s) linear both;
+}
+
+.quest-toast-label {
+  font-size: calc(var(--gpx) * 6);
+  line-height: calc(var(--gpx) * 6);
+  letter-spacing: var(--gpx);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.quest-toast-title {
+  margin-top: calc(var(--gpx) * 3);
+  font-family: var(--font-title);
+  font-size: calc(var(--gpx) * 16);
+  line-height: calc(var(--gpx) * 16);
+  color: var(--title);
+  text-shadow: var(--gpx) var(--gpx) 0 var(--title-shadow);
+}
+
+@keyframes quest-toast {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* "Skip scene?": the menu dialog, at the title screen's 2× pixel size. */
+.skip-prompt {
+  --px: calc(var(--gpx) * 2);
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 5, 5, 0.5);
+}
+
+.skip-prompt .dialog {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}

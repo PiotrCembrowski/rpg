@@ -1,4 +1,5 @@
 import type { InputAction, PadCycle } from '../../engine/input';
+import type { TalkLine } from './actors';
 import type { Point, SceneExit, SceneHotspot } from './sceneTypes';
 
 /** A button under an examine text, e.g. "Take Gate key". */
@@ -30,6 +31,23 @@ export interface Overlay {
 }
 
 /**
+ * Drives a scene from outside (a cutscene): while one is set, the player has
+ * no control, the director moves the actors, and draws over the world.
+ */
+export interface Director {
+  /** Called once the scene's DOM exists, with the scene's root element. */
+  mount(root: HTMLElement): void;
+  update(dt: number): void;
+  /** Drawn over the world, in screen space, before the exit fade. */
+  render(ctx: CanvasRenderingContext2D): void;
+  onAction(action: InputAction): void;
+  onKey?(e: KeyboardEvent): boolean;
+  /** Left button pressed / released anywhere over the scene. */
+  onPointer?(down: boolean): void;
+  destroy(): void;
+}
+
+/**
  * What an exploration scene asks of the game around it. The manor session
  * implements it; a scene without a host (the Undercroft) just switches to the
  * exit's target scene.
@@ -48,4 +66,8 @@ export interface RoomHost {
   openMap?(): void;
   /** Extra line for the location card, e.g. "Rest point". */
   locationNote?(): string | null;
+  /** What a prop says when clicked (the chapel square's townsfolk), or null if it isn't talkable. */
+  propTalk?(propId: string): TalkLine | null;
+  /** Exit that carries the current quest's objective marker. */
+  objectiveExit?(): string | null;
 }

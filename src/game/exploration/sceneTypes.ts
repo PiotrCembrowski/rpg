@@ -14,6 +14,11 @@ export interface SceneProp {
   readonly baseY: number;
   /** Always drawn above actors (chandeliers). */
   readonly foreground: boolean;
+  /**
+   * Part of the floor (steps, a dais): always drawn under actors, who stand on
+   * it rather than behind it.
+   */
+  readonly floor: boolean;
 }
 
 export interface SceneHotspot {

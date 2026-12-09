@@ -9,8 +9,8 @@ import { OptionsScene } from './OptionsScene';
 import { ExplorationScene } from '../exploration/ExplorationScene';
 import { SCENES } from '../exploration/sceneRegistry';
 import { GameState } from '../manor/GameState';
-import { MANOR_GRAPH, START_NODE } from '../manor/manor';
-import { ManorSession } from '../manor/ManorSession';
+import { ManorSession, isLocation } from '../manor/ManorSession';
+import { NEW_GAME_LOCATION } from '../story/story';
 
 export type TitleItemId = 'new' | 'load' | 'options';
 
@@ -35,6 +35,7 @@ export class TitleScene implements Scene {
 
   enter(): void {
     const g = this.game;
+    g.audio.stopAll();
     const root = el('div', { className: 'scene low-res title-scene' });
     root.append(
       el('h1', { className: 'game-title' }, [
@@ -101,8 +102,9 @@ export class TitleScene implements Scene {
       case 'load': {
         const save = g.saves.load();
         if (!save) return; // Disabled in the menu; guard anyway.
-        if (save.world && MANOR_GRAPH.has(save.world.node)) this.start(() => ManorSession.fromSave(g, save.world!).start());
-        else if (MANOR_GRAPH.has(save.sceneId)) this.start(() => new ManorSession(g, new GameState({ node: save.sceneId })).start());
+        // A save in the chapel square from before the prologue ended plays it again (prologue_done unset).
+        if (save.world && isLocation(save.world.node)) this.start(() => ManorSession.fromSave(g, save.world!).start());
+        else if (isLocation(save.sceneId)) this.start(() => new ManorSession(g, new GameState({ node: save.sceneId })).start());
         else if (SCENES.has(save.sceneId)) this.start(() => this.openScene(save.sceneId));
         else this.startNewGame();
         return;
@@ -132,9 +134,9 @@ export class TitleScene implements Scene {
     );
   }
 
-  /** New Game: Morlaine House, at the estate gate. */
+  /** New Game: the prologue in Ashford's chapel square. */
   private startNewGame(): void {
-    this.start(() => ManorSession.newGame(this.game, START_NODE).start());
+    this.start(() => ManorSession.newGame(this.game, NEW_GAME_LOCATION).start());
   }
 
   private async openScene(sceneKey: string): Promise<void> {

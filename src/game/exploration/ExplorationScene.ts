@@ -8,10 +8,13 @@ import {
   drawFrameAtFeet,
   frameAt,
   type Direction8,
-  type HeroSprite,
 } from '../heroes/heroSprites';
 import { TitleScene } from '../scenes/TitleScene';
 import { el } from '../ui/dom';
+import { Typewriter } from '../dialogue/dialogue';
+import { DialogueView, type Speaker } from '../dialogue/DialogueView';
+import type { HeroId } from '../heroes/heroTypes';
+import { inTalkRange, talkSpots, withFootprints, type NpcDef, type SceneActor, type TalkLine } from './actors';
 import { CandleFlicker, CandleGlow, MoonbeamDust, WebBreath, createRng } from './ambient';
 import { Camera } from './camera';
 import { depthSort, propDepthAt, type Drawable } from './depth';
@@ -29,10 +32,11 @@ import {
 import { LightTinter } from './lightTint';
 import { WALK_SPEED, followPath, moveWithCollision, snapTo8 } from './movement';
 import { NavGrid } from './navGrid';
-import { findPath, resolveDestination } from './pathfinding';
-import type { HotspotAction, Overlay, RoomEffect, RoomHost } from './roomHost';
+import { findPath, resolveDestination, segmentClear } from './pathfinding';
+import type { Director, HotspotAction, Overlay, RoomEffect, RoomHost } from './roomHost';
 import { loadScene, pixels, type LoadedScene } from './sceneRegistry';
-import type { Point, Polygon, SceneData, SceneExit, SceneHotspot } from './sceneTypes';
+import type { Point, Polygon, SceneData, SceneExit, SceneHotspot, SceneProp } from './sceneTypes';
+import type { WalkMask } from './walkMask';
 
 /** How long an examine box stays up on its own. */
 export const EXAMINE_TIMEOUT = 8;
@@ -61,18 +65,31 @@ export interface ExplorationOptions {
    * its label (there is no art to show where the doors are).
    */
   readonly placeholder?: boolean;
+  /** People standing in the scene (talkable, blocking a small footprint). */
+  readonly npcs?: readonly NpcDef[];
+  /**
+   * A cutscene will direct the scene: the hero starts hidden (the script
+   * places him) and there is no location card.
+   */
+  readonly cutscene?: boolean;
 }
 
-interface HeroState {
-  pos: Point;
-  facing: Direction8;
+interface HeroState extends SceneActor {
   path: Point[];
-  walking: boolean;
-  time: number;
 }
 
-/** Something Tab can select: a hotspot to examine or an exit to walk to. */
-type Target = { readonly kind: 'hotspot'; readonly hotspot: SceneHotspot } | { readonly kind: 'exit'; readonly exit: SceneExit };
+/** Someone in the scene other than the hero. */
+interface CastEntry {
+  readonly actor: SceneActor;
+  talk: TalkLine | null;
+}
+
+/** Something Tab can select: a hotspot, an exit, a person or a talkable prop. */
+type Target =
+  | { readonly kind: 'hotspot'; readonly hotspot: SceneHotspot }
+  | { readonly kind: 'exit'; readonly exit: SceneExit }
+  | { readonly kind: 'npc'; readonly id: string }
+  | { readonly kind: 'prop'; readonly prop: SceneProp; readonly talk: TalkLine };
 
 /**
  * Where the hero appears: the spawn point of the exit that leads back to
@@ -98,18 +115,27 @@ export class ExplorationScene implements Scene {
     return new ExplorationScene(game, await loadScene(sceneKey), options);
   }
 
-  private readonly grid: NavGrid;
+  private grid: NavGrid;
+  /** Walk mask with the NPCs' footprints blocked. */
+  private mask: WalkMask;
   private readonly camera: Camera;
   private readonly tinter: LightTinter;
-  private readonly heroSprite: HeroSprite;
   private readonly ring: Bitmap;
   private readonly hero: HeroState;
+  private readonly cast = new Map<string, CastEntry>();
+  private readonly talkProps: ReadonlyArray<{ prop: SceneProp; talk: TalkLine }>;
   private readonly host: RoomHost | null;
   private readonly effects: readonly RoomEffect[];
-  private readonly targets: readonly Target[];
+  private director: Director | null = null;
+  private dialogue: DialogueView | null = null;
+  private talk: { tw: Typewriter } | null = null;
+  private sheetAlpha: Uint8ClampedArray | null = null;
+  private readonly propAlpha = new Map<string, Uint8ClampedArray>();
   private marker: Point | null = null;
   private pendingExamine: SceneHotspot | null = null;
   private pendingExit: SceneExit | null = null;
+  private pendingTalk: Target | null = null;
+  private clock = 0;
   /** Exit whose polygon the hero is standing in (handled once per entry). */
   private exitInside: string | null = null;
   private highlighted = -1;
@@ -142,27 +168,38 @@ export class ExplorationScene implements Scene {
     const data = scene.data;
     this.host = options.host ?? null;
     this.effects = this.host?.effects ?? [];
+    this.mask = scene.walkMask;
     this.grid = new NavGrid(scene.walkMask);
     this.camera = new Camera(LOGICAL_WIDTH, LOGICAL_HEIGHT, data.logicalSize.w, data.logicalSize.h);
     const sprite = game.heroSprites.get(data.player.hero);
     if (!sprite) throw new Error(`No sprite for hero ${data.player.hero}`);
-    this.heroSprite = sprite;
     this.tinter = new LightTinter(game.assets.heroSheet, scene.lightMap);
     this.ring = selectionRing(data.ui.selectionCircle.w, data.ui.selectionCircle.h);
     const spawn = options.spawn ?? spawnPointFor(data, null);
     this.hero = {
+      id: data.player.hero,
+      sprite,
       pos: { ...(spawn?.at ?? { x: data.logicalSize.w / 2, y: data.logicalSize.h / 2 }) },
       facing: spawn?.facing ?? data.player.facing,
       path: [],
       walking: false,
+      visible: !options.cutscene,
       time: 0,
     };
+    for (const npc of options.npcs ?? []) {
+      const a = this.actor(npc.hero);
+      a.pos = { ...npc.at };
+      a.facing = npc.facing;
+      a.visible = true;
+      this.cast.get(npc.hero)!.talk = npc.talk;
+    }
+    this.talkProps = data.props.flatMap((prop) => {
+      const talk = this.host?.propTalk?.(prop.id) ?? null;
+      return talk ? [{ prop, talk }] : [];
+    });
+    this.rebuildMask();
     this.exitInside = this.exitAt(this.hero.pos)?.id ?? null;
     this.camera.follow(this.hero.pos);
-    this.targets = [
-      ...data.hotspots.map((hotspot) => ({ kind: 'hotspot' as const, hotspot })),
-      ...data.exits.map((exit) => ({ kind: 'exit' as const, exit })),
-    ];
     if (options.fadeIn) {
       this.fade = 1;
       this.fadeDir = -1;
@@ -220,6 +257,116 @@ export class ExplorationScene implements Scene {
     return this.leaving;
   }
 
+  // ---- Actors and directors ---------------------------------------------
+
+  /**
+   * The actor for a cast id: the hero for the player's own id, otherwise a
+   * cast member, created hidden on first use.
+   */
+  actor(id: string): SceneActor {
+    if (id === this.hero.id) return this.hero;
+    let entry = this.cast.get(id);
+    if (!entry) {
+      const sprite = this.game.heroSprites.get(id as HeroId);
+      if (!sprite) throw new Error(`No sprite for "${id}"`);
+      const actor: SceneActor = { id, sprite, pos: { ...this.hero.pos }, facing: 'S', walking: false, visible: false, time: 0 };
+      entry = { actor, talk: null };
+      this.cast.set(id, entry);
+    }
+    return entry.actor;
+  }
+
+  /** Cast members on stage (not the hero), for tests / debugging. */
+  get npcs(): Array<{ id: string; pos: Point; talk: string | null }> {
+    return [...this.cast.values()]
+      .filter((c) => c.actor.visible)
+      .map((c) => ({ id: c.actor.id, pos: { ...c.actor.pos }, talk: c.talk?.text ?? null }));
+  }
+
+  /** Text in the dialogue box after talking to someone (for tests / debugging). */
+  get talkText(): string | null {
+    return this.talk ? (this.dialogueLine ?? null) : null;
+  }
+
+  private dialogueLine: string | null = null;
+
+  private rebuildMask(): void {
+    const feet = [...this.cast.values()].filter((c) => c.actor.visible).map((c) => c.actor.pos);
+    this.mask = withFootprints(this.scene.walkMask, feet);
+    this.grid = new NavGrid(this.mask);
+  }
+
+  private get targets(): Target[] {
+    return [
+      ...this.data.hotspots.map((hotspot) => ({ kind: 'hotspot' as const, hotspot })),
+      ...[...this.cast.values()].filter((c) => c.actor.visible && c.talk).map((c) => ({ kind: 'npc' as const, id: c.actor.id })),
+      ...this.talkProps.map(({ prop, talk }) => ({ kind: 'prop' as const, prop, talk })),
+      ...this.data.exits.map((exit) => ({ kind: 'exit' as const, exit })),
+    ];
+  }
+
+  /** Hand the scene to a director (a cutscene). Input and movement are theirs until `release`. */
+  setDirector(director: Director): void {
+    this.director?.destroy();
+    this.director = director;
+    this.cancelOrders();
+    this.closeExamine();
+    this.closeTalk();
+    if (this.root) director.mount(this.root);
+  }
+
+  get directed(): boolean {
+    return this.director !== null;
+  }
+
+  /**
+   * End direction: the player controls the hero again. Everyone else on
+   * stage stays as an NPC with the given talk line, blocking a small
+   * footprint around their feet.
+   */
+  release(talkFor: (id: string) => TalkLine | null): void {
+    this.director?.destroy();
+    this.director = null;
+    this.hero.visible = true;
+    this.hero.walking = false;
+    for (const c of this.cast.values()) {
+      c.actor.walking = false;
+      c.talk = c.actor.visible ? talkFor(c.actor.id) : null;
+    }
+    this.rebuildMask();
+    this.exitInside = this.exitAt(this.hero.pos)?.id ?? null;
+    this.root?.focus({ preventScroll: true });
+  }
+
+  /** The scene's dialogue box (shared with a director). */
+  get dialogueView(): DialogueView | null {
+    return this.dialogue;
+  }
+
+  speakerFor(line: Pick<TalkLine, 'name' | 'title' | 'portrait'>): Speaker {
+    const sprite = line.portrait ? this.game.heroSprites.get(line.portrait.hero) : undefined;
+    return { name: line.name, title: line.title, portrait: sprite && line.portrait ? { sprite, rect: line.portrait.rect } : null };
+  }
+
+  /** Straight line when the floor allows, else around obstacles (cutscene moves). */
+  route(from: Point, to: Point): Point[] | null {
+    if (segmentClear(this.grid, from, to)) return [{ ...to }];
+    const dest = resolveDestination(this.grid, from, to);
+    if (!dest) return null;
+    const path = findPath(this.grid, from, dest.point);
+    return path ? [...path, { ...to }] : null;
+  }
+
+  /** Spotlight circle around a hotspot, in screen pixels. */
+  spotlightFor(hotspotId: string): { centre: Point; radius: number } | null {
+    const h = this.data.hotspots.find((x) => x.id === hotspotId);
+    if (!h) return null;
+    const c = centroid(h.polygon);
+    const radius = Math.max(...h.polygon.map((p) => Math.hypot(p.x - c.x, p.y - c.y))) + 10;
+    const sc = this.camera.worldToScreen(c);
+    return { centre: { x: Math.round(sc.x), y: Math.round(sc.y) }, radius: Math.round(radius) };
+  }
+
   // ---- Scene lifecycle --------------------------------------------------
 
   enter(): void {
@@ -239,9 +386,14 @@ export class ExplorationScene implements Scene {
     root.addEventListener('pointermove', (e) => this.onPointerMove(e));
     root.addEventListener('pointerdown', (e) => this.onPointerDown(e));
     root.addEventListener('contextmenu', (e) => e.preventDefault());
+    root.addEventListener('pointerup', (e) => {
+      if (e.button === 0) this.director?.onPointer?.(false);
+    });
+    root.addEventListener('pointercancel', () => this.director?.onPointer?.(false));
     this.game.display.ui.append(root);
     this.root = root;
-    this.showLocationCard();
+    this.dialogue = new DialogueView(root, this.game.assets.heroSheet);
+    if (!this.options.cutscene) this.showLocationCard();
     if (this.options.placeholder) this.showAllExitLabels();
     if (this.host?.openMap) {
       const host = this.host;
@@ -250,10 +402,15 @@ export class ExplorationScene implements Scene {
       btn.addEventListener('click', () => host.openMap?.());
       root.append(btn);
     }
+    this.director?.mount(root);
     root.focus({ preventScroll: true });
   }
 
   exit(): void {
+    this.director?.destroy();
+    this.director = null;
+    this.dialogue?.destroy();
+    this.dialogue = null;
     this.overlay?.destroy();
     this.overlay = null;
     this.root?.remove();
@@ -289,6 +446,14 @@ export class ExplorationScene implements Scene {
       this.returnToTitle();
       return true;
     }
+    if (this.director) {
+      if (this.director.onKey?.(e)) return true;
+      if (e.code === DEBUG_TITLE_KEY) {
+        this.returnToTitle();
+        return true;
+      }
+      return this.host?.onKey?.(e) ?? false;
+    }
     if (this.host?.onKey?.(e)) return true;
     switch (e.code) {
       case 'Tab':
@@ -310,11 +475,17 @@ export class ExplorationScene implements Scene {
 
   onCycle(dir: PadCycle): void {
     if (this.overlay) this.overlay.onCycle?.(dir);
-    else this.cycleHighlight(dir);
+    else if (!this.director) this.cycleHighlight(dir);
   }
 
   onAction(action: InputAction): void {
     if (this.overlay) return this.overlay.onAction(action);
+    if (this.director) return this.director.onAction(action);
+    if (this.talk) {
+      if (action === 'confirm') this.advanceTalk();
+      else if (action === 'back') this.closeTalk();
+      return;
+    }
     if (action === 'confirm') {
       if (this.examine && this.examineActions.length) this.runExamineAction(0);
       else if (this.highlighted >= 0) this.useHighlighted();
@@ -327,24 +498,66 @@ export class ExplorationScene implements Scene {
   }
 
   private onPointerMove(e: PointerEvent): void {
+    if (this.director) {
+      if (this.root) this.root.style.cursor = 'default';
+      return;
+    }
     const p = this.pointerWorld(e);
-    const hot = this.hotspotAt(p);
-    const exit = hot ? null : this.exitAt(this.pixelCentre(p));
-    if (this.root) this.root.style.cursor = hot ? this.cursorForExamine() : exit ? 'pointer' : 'default';
+    const person = this.talkTargetAt(p);
+    const hot = person ? null : this.hotspotAt(p);
+    const exit = hot || person ? null : this.exitAt(this.pixelCentre(p));
+    if (this.root) this.root.style.cursor = hot || person ? this.cursorForExamine() : exit ? 'pointer' : 'default';
     if (!this.options.placeholder) this.showHoverLabel(exit);
   }
 
   private onPointerDown(e: PointerEvent): void {
     if (e.button !== 0 || this.leaving) return;
     e.preventDefault();
+    if (this.director) {
+      this.director.onPointer?.(true);
+      return;
+    }
+    if (this.talk) {
+      this.advanceTalk();
+      return;
+    }
     const p = this.pointerWorld(e);
     this.closeExamine();
     this.highlighted = -1;
-    const hot = this.hotspotAt(p);
-    const exit = hot ? null : this.exitAt(this.pixelCentre(p));
-    if (hot) this.walkToExamine(hot);
+    const person = this.talkTargetAt(p);
+    const hot = person ? null : this.hotspotAt(p);
+    const exit = hot || person ? null : this.exitAt(this.pixelCentre(p));
+    if (person) this.walkToTalk(person);
+    else if (hot) this.walkToExamine(hot);
     else if (exit) this.walkToExit(exit);
     else this.orderMoveTo(p);
+  }
+
+  /** A person (or talkable prop) under the pointer: an opaque pixel of their sprite. */
+  private talkTargetAt(p: Point): Target | null {
+    const sheet = (this.sheetAlpha ??= pixels(this.game.assets.heroSheet));
+    const sheetW = this.game.assets.heroSheet.width;
+    // Nearest first (largest feet y), as they are drawn on top.
+    const people = [...this.cast.values()].filter((c) => c.actor.visible && c.talk).sort((a, b) => b.actor.pos.y - a.actor.pos.y);
+    for (const c of people) {
+      const a = c.actor;
+      const frame = frameAt(directionalAnimation(a.sprite, 'idle', a.facing), a.time);
+      const x = Math.floor(p.x) - (Math.round(a.pos.x) - a.sprite.anchor.x);
+      const y = Math.floor(p.y) - (Math.round(a.pos.y) - a.sprite.anchor.y);
+      if (x < 0 || y < 0 || x >= frame.w || y >= frame.h) continue;
+      if (sheet[((frame.y + y) * sheetW + frame.x + x) * 4 + 3]! > 0) return { kind: 'npc', id: a.id };
+    }
+    for (const t of [...this.talkProps].sort((a, b) => b.prop.baseY - a.prop.baseY)) {
+      const img = this.scene.props.get(t.prop.id);
+      if (!img) continue;
+      const x = Math.floor(p.x) - Math.round(t.prop.x);
+      const y = Math.floor(p.y) - Math.round(t.prop.y);
+      if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
+      let alpha = this.propAlpha.get(t.prop.id);
+      if (!alpha) this.propAlpha.set(t.prop.id, (alpha = pixels(img)));
+      if (alpha[(y * img.width + x) * 4 + 3]! > 0) return { kind: 'prop', prop: t.prop, talk: t.talk };
+    }
+    return null;
   }
 
   /** Pointer → world pixel (whole pixels: the pixel under the cursor). */
@@ -390,15 +603,26 @@ export class ExplorationScene implements Scene {
     const t = this.targets[this.highlighted];
     if (!t) return;
     if (t.kind === 'hotspot') this.walkToExamine(t.hotspot);
-    else this.walkToExit(t.exit);
+    else if (t.kind === 'exit') this.walkToExit(t.exit);
+    else this.walkToTalk(t);
   }
 
   // ---- Orders -----------------------------------------------------------
+
+  private cancelOrders(): void {
+    this.hero.path = [];
+    this.hero.walking = false;
+    this.marker = null;
+    this.pendingExamine = null;
+    this.pendingExit = null;
+    this.pendingTalk = null;
+  }
 
   /** Click on the floor: walk there (or to the nearest reachable point). */
   orderMoveTo(target: Point): void {
     this.pendingExamine = null;
     this.pendingExit = null;
+    this.pendingTalk = null;
     const dest = this.planRoute(target);
     // The marker shows only while there is somewhere to walk.
     this.marker = dest && this.hero.path.length ? dest : null;
@@ -408,6 +632,7 @@ export class ExplorationScene implements Scene {
     this.closeExamine();
     this.marker = null;
     this.pendingExit = null;
+    this.pendingTalk = null;
     this.pendingExamine = hot;
     // Already there (or nowhere to go): examine from where he stands.
     if (!this.planRoute(hot.interactPoint)) this.arrive();
@@ -417,10 +642,46 @@ export class ExplorationScene implements Scene {
   walkToExit(exit: SceneExit): void {
     this.closeExamine();
     this.pendingExamine = null;
+    this.pendingTalk = null;
     this.pendingExit = exit;
     const dest = this.planRoute(centroid(exit.polygon));
     this.marker = dest && this.hero.path.length ? dest : null;
     if (!dest) this.arrive();
+  }
+
+  /** Walk up to a person (or talkable prop), then talk. */
+  private walkToTalk(t: Target): void {
+    this.closeExamine();
+    this.marker = null;
+    this.pendingExamine = null;
+    this.pendingExit = null;
+    this.pendingTalk = t;
+    const feet = this.talkPoint(t);
+    if (inTalkRange(this.hero.pos, feet)) return this.arrive();
+    // Stop beside them, not on top of them: the nearest reachable spot on a
+    // ring around their feet, else as close as the floor allows.
+    for (const spot of talkSpots(this.mask, feet, this.hero.pos)) {
+      if (resolveDestination(this.grid, this.hero.pos, spot)?.exact && this.planRoute(spot)) return;
+    }
+    if (!this.planRoute(feet)) this.arrive();
+  }
+
+  /** Where a talk target stands (their feet; the route ends beside them). */
+  private talkPoint(t: Target): Point {
+    if (t.kind === 'npc') return this.actor(t.id).pos;
+    if (t.kind === 'prop') {
+      const img = this.scene.props.get(t.prop.id);
+      return { x: t.prop.x + (img?.width ?? 0) / 2, y: t.prop.baseY };
+    }
+    return this.hero.pos;
+  }
+
+  /** Talk to someone by cast id or prop id, as if clicked (for tests / debugging). */
+  talkTo(id: string): boolean {
+    const t = this.targets.find((x) => (x.kind === 'npc' && x.id === id) || (x.kind === 'prop' && x.prop.id === id));
+    if (!t) return false;
+    this.walkToTalk(t);
+    return true;
   }
 
   /** Set the hero's path; returns the destination actually used. */
@@ -439,9 +700,16 @@ export class ExplorationScene implements Scene {
     this.marker = null;
     const hot = this.pendingExamine;
     const exit = this.pendingExit;
+    const talk = this.pendingTalk;
     this.pendingExamine = null;
     this.pendingExit = null;
-    if (hot) {
+    this.pendingTalk = null;
+    if (talk) {
+      const c = this.talkPoint(talk);
+      this.hero.facing = directionFromVector(c.x - this.hero.pos.x, c.y - this.hero.pos.y, this.hero.facing);
+      const line = talk.kind === 'npc' ? this.cast.get(talk.id)?.talk : talk.kind === 'prop' ? talk.talk : null;
+      if (line) this.showTalk(line);
+    } else if (hot) {
       const c = centroid(hot.polygon);
       this.hero.facing = directionFromVector(c.x - this.hero.pos.x, c.y - this.hero.pos.y, this.hero.facing);
       this.showHotspot(hot);
@@ -459,10 +727,25 @@ export class ExplorationScene implements Scene {
       this.fade = Math.max(0, Math.min(1, this.fade + (this.fadeDir * dt) / EXIT_FADE));
       if (this.fadeDir < 0 && this.fade === 0) this.fadeDir = 0;
     }
+    this.clock += dt;
     if (this.overlay) return this.overlay.update(dt);
-    if (this.paused || this.leaving) return;
+    if (this.paused) return;
+    this.dialogue?.update(dt);
+    for (const c of this.cast.values()) c.actor.time += dt;
+    if (this.director) {
+      this.hero.time += dt;
+      this.director.update(dt);
+      this.camera.follow(this.hero.pos);
+      this.tickAmbient(dt);
+      return;
+    }
+    if (this.leaving) return;
     const h = this.hero;
     h.time += dt;
+    if (this.talk) {
+      this.talk.tw.update(dt);
+      this.dialogue?.setShown(this.talk.tw.shown, this.talk.tw.done);
+    }
 
     const dir = snapTo8(this.game.input.moveVector());
     if (dir) {
@@ -471,8 +754,10 @@ export class ExplorationScene implements Scene {
       this.marker = null;
       this.pendingExamine = null;
       this.pendingExit = null;
+      this.pendingTalk = null;
       this.closeExamine();
-      const next = moveWithCollision(this.scene.walkMask, h.pos, dir.x * WALK_SPEED * dt, dir.y * WALK_SPEED * dt);
+      this.closeTalk();
+      const next = moveWithCollision(this.mask, h.pos, dir.x * WALK_SPEED * dt, dir.y * WALK_SPEED * dt);
       h.walking = next.x !== h.pos.x || next.y !== h.pos.y;
       if (h.walking) h.facing = directionFromVector(next.x - h.pos.x, next.y - h.pos.y, h.facing);
       h.pos = next;
@@ -494,6 +779,10 @@ export class ExplorationScene implements Scene {
 
     this.checkExits();
     this.camera.follow(h.pos);
+    this.tickAmbient(dt);
+  }
+
+  private tickAmbient(dt: number): void {
     this.flicker?.update(dt);
     for (const g of this.glows) g.update(dt);
     this.dust?.update(dt);
@@ -510,6 +799,10 @@ export class ExplorationScene implements Scene {
     }
     if (exit.id === this.exitInside) return;
     this.exitInside = exit.id;
+    // On the way to examine or talk to something, a locked exit the route
+    // crosses (the chapel door's spot sits in the locked door exit) stays
+    // quiet; walking into it on purpose still shows its text.
+    if ((this.pendingExamine || this.pendingTalk) && this.host?.exitLock(exit)) return;
     this.useExit(exit);
   }
 
@@ -587,13 +880,19 @@ export class ExplorationScene implements Scene {
     };
     const mask = s.walkMask;
     const walkable = (x: number, y: number) => mask.isWalkable(x, y);
+    // Floor props (steps) go first: actors stand on them, never behind.
+    for (const p of data.props) if (p.floor && !p.foreground) drawProp(p)(ctx);
     const drawables: Drawable[] = data.props
-      .filter((p) => !p.foreground)
+      .filter((p) => !p.foreground && !p.floor)
       .map((p) => {
         const width = s.props.get(p.id)?.width ?? 0;
         return { baseY: propDepthAt(walkable, { ...p, width }, this.hero.pos.x), layer: 0, draw: drawProp(p) };
       });
-    drawables.push({ baseY: this.hero.pos.y, layer: 1, draw: (c) => this.drawHero(c) });
+    for (const c of this.cast.values()) {
+      const a = c.actor;
+      if (a.visible) drawables.push({ baseY: a.pos.y, layer: 1, draw: (cx) => this.drawActor(cx, a, false) });
+    }
+    if (this.hero.visible) drawables.push({ baseY: this.hero.pos.y, layer: 1, draw: (c) => this.drawActor(c, this.hero, !this.director) });
     for (const d of depthSort(drawables)) d.draw(ctx);
     for (const p of data.props) if (p.foreground) drawProp(p)(ctx);
 
@@ -605,17 +904,26 @@ export class ExplorationScene implements Scene {
     for (const g of this.glows) g.render(ctx);
     this.dust?.render(ctx);
 
-    // 5. UI in the pixel buffer: keyboard highlight and move marker.
-    const t = this.targets[this.highlighted];
-    if (t) {
-      ctx.fillStyle = data.ui.moveMarker.color;
-      const poly = t.kind === 'hotspot' ? t.hotspot.polygon : t.exit.polygon;
-      for (const p of polygonOutlinePixels(poly)) ctx.fillRect(p.x, p.y, 1, 1);
-    }
-    if (this.marker) {
-      drawBitmap(ctx, MOVE_MARKER, this.marker, { T: data.ui.moveMarker.color, r: data.ui.moveMarker.ring });
+    // 5. UI in the pixel buffer: keyboard highlight, move and quest markers.
+    if (!this.director) {
+      const t = this.targets[this.highlighted];
+      if (t?.kind === 'hotspot' || t?.kind === 'exit') {
+        ctx.fillStyle = data.ui.moveMarker.color;
+        const poly = t.kind === 'hotspot' ? t.hotspot.polygon : t.exit.polygon;
+        for (const p of polygonOutlinePixels(poly)) ctx.fillRect(p.x, p.y, 1, 1);
+      } else if (t) {
+        const at = this.talkPoint(t);
+        drawBitmap(ctx, this.ring, { x: Math.round(at.x), y: Math.round(at.y) }, { O: data.ui.moveMarker.color, i: data.ui.selectionCircle.inner });
+      }
+      if (this.marker) {
+        drawBitmap(ctx, MOVE_MARKER, this.marker, { T: data.ui.moveMarker.color, r: data.ui.moveMarker.ring });
+      }
+      this.drawObjectiveMarker(ctx);
     }
     ctx.restore();
+
+    this.director?.render(ctx);
+    this.dialogue?.render(ctx);
 
     if (this.fade > 0) {
       ctx.fillStyle = `rgba(0, 0, 0, ${this.fade})`;
@@ -641,16 +949,57 @@ export class ExplorationScene implements Scene {
     return { x, y };
   }
 
-  private drawHero(ctx: CanvasRenderingContext2D): void {
-    const h = this.hero;
-    const feet = { x: Math.round(h.pos.x), y: Math.round(h.pos.y) };
-    const sel = this.data.ui.selectionCircle;
-    drawBitmap(ctx, this.ring, feet, { O: sel.outer, i: sel.inner });
-    const anim = directionalAnimation(this.heroSprite, h.walking ? 'walk' : 'idle', h.facing);
-    const frame = frameAt(anim, h.time);
+  /** Hero or cast member, tinted by the light map at their feet. */
+  private drawActor(ctx: CanvasRenderingContext2D, a: SceneActor, ring: boolean): void {
+    const feet = { x: Math.round(a.pos.x), y: Math.round(a.pos.y) };
+    if (ring) {
+      const sel = this.data.ui.selectionCircle;
+      drawBitmap(ctx, this.ring, feet, { O: sel.outer, i: sel.inner });
+    }
+    const anim = directionalAnimation(a.sprite, a.walking ? 'walk' : 'idle', a.facing);
+    const frame = frameAt(anim, a.time);
     let level = this.tinter.levelAt(feet.x, feet.y);
     for (const fx of this.effects) if (fx.lightScale) level *= fx.lightScale(feet.x, feet.y);
-    drawFrameAtFeet(ctx, this.tinter.sheetForLevel(level), this.heroSprite, frame, feet);
+    drawFrameAtFeet(ctx, this.tinter.sheetForLevel(level), a.sprite, frame, feet);
+  }
+
+  /** Gold arrow over the exit the current quest points to; bobs 1 px. */
+  private drawObjectiveMarker(ctx: CanvasRenderingContext2D): void {
+    const id = this.host?.objectiveExit?.();
+    const exit = id ? this.data.exits.find((e) => e.id === id) : undefined;
+    if (!exit) return;
+    const b = polygonBounds(exit.polygon);
+    const c = centroid(exit.polygon);
+    const bob = this.game.ambientMotion && Math.floor(this.clock / 0.5) % 2 === 1 ? 1 : 0;
+    drawBitmap(ctx, OBJECTIVE_MARKER, { x: Math.round(c.x), y: Math.round(b.y) - 4 + bob }, { g: '#C9A961', d: '#3E1E1A' });
+  }
+
+  // ---- Talk -------------------------------------------------------------
+
+  private showTalk(line: TalkLine): void {
+    if (!this.dialogue) return;
+    this.closeExamine();
+    this.dialogue.showLine(this.speakerFor(line), line.text);
+    const tw = new Typewriter(this.dialogue.wrap(line.text, line.portrait !== null).join(' '));
+    this.talk = { tw };
+    this.dialogueLine = line.text;
+  }
+
+  /** Finish typing, or close the box. */
+  private advanceTalk(): void {
+    const t = this.talk;
+    if (!t) return;
+    if (!t.tw.done) {
+      t.tw.complete();
+      this.dialogue?.setShown(t.tw.shown, true);
+    } else this.closeTalk();
+  }
+
+  private closeTalk(): void {
+    if (!this.talk) return;
+    this.talk = null;
+    this.dialogueLine = null;
+    this.dialogue?.hide();
   }
 
   // ---- DOM UI -----------------------------------------------------------
@@ -764,6 +1113,12 @@ export class ExplorationScene implements Scene {
     return this.examineActions.map((a) => a.label);
   }
 }
+
+/** Objective marker: a gold arrow pointing down at the exit (origin = its tip). */
+const OBJECTIVE_MARKER: Bitmap = {
+  origin: { x: 3, y: 5 },
+  rows: ['ddddddd', 'dgggggd', '.dgggd.', '..dgd..', '...d...', '.......'],
+};
 
 function hashString(s: string): number {
   let h = 2166136261;

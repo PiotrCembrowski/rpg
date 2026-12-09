@@ -1,9 +1,13 @@
 import { loadImage } from '../../engine/assets';
 import { resolveAssetPath } from '../assetPaths';
 import { assetUrl } from '../assets';
+import { CutsceneDirector } from '../cutscene/CutsceneDirector';
+import { cutsceneSceneKey, getCutscene } from '../cutscene/cutscenes';
+import type { Cutscene } from '../cutscene/cutsceneTypes';
 import { ExplorationScene, spawnPointFor, type SpawnOverride } from '../exploration/ExplorationScene';
 import type { HotspotAction, RoomEffect, RoomHost } from '../exploration/roomHost';
 import { SCENES, loadScene, sceneKeyForPath, type LoadedScene } from '../exploration/sceneRegistry';
+import { STORY_LOCATIONS, finalStage, npcsAfter, talkLineFor, type StoryLocation } from '../story/story';
 import type { SceneExit, SceneHotspot } from '../exploration/sceneTypes';
 import type { GameContext } from '../GameContext';
 import { HERO_IDS } from '../heroes/heroTypes';
@@ -31,16 +35,31 @@ function exitsIntoNodes(): Map<string, Set<string>> {
   return into;
 }
 
+/** A house node or a story location (the chapel square). */
+export function isLocation(id: string): boolean {
+  return MANOR_GRAPH.has(id) || STORY_LOCATIONS.has(id);
+}
+
+/** Story locations whose scene has an exit into `node` (so its placeholder offers the way back). */
+function storyLocationsInto(node: string): StoryLocation[] {
+  return [...STORY_LOCATIONS.values()].filter((l) => {
+    const key = sceneKeyForPath(l.scene);
+    return key !== null && SCENES.get(key)!.data.exits.some((e) => e.target === node);
+  });
+}
+
 /** Exits for a placeholder room: one per connection, plus the way back into any finished room that leads here. */
 export function placeholderExits(graph: LocationGraph, node: string, into = exitsIntoNodes()): PlaceholderExit[] {
   const targets = graph.neighbours(node);
   for (const from of into.get(node) ?? []) if (graph.has(from) && !targets.includes(from)) targets.push(from);
-  return targets.map((to) => {
+  const exits = targets.map((to) => {
     const conn = graph.connection(node, to);
     const n = graph.node(to);
     const via = conn?.linkId && /^[A-F]\d*$/.test(conn.linkId) ? ` (${conn.linkId.replace(/\d+$/, '')})` : '';
     return { to, label: `${n.name}${via}` };
   });
+  for (const l of storyLocationsInto(node)) exits.push({ to: l.id, label: l.name });
+  return exits;
 }
 
 /** Key items lying in a node that the player doesn't have yet. */
@@ -68,13 +87,18 @@ export class ManorSession {
   private debug: DebugPanel | null = null;
   private maps: Promise<Map<Floor, HTMLImageElement>> | null = null;
   private busy = false;
+  /** While a cutscene plays nothing is saved; it saves once the player has control. */
+  private holdSaves = false;
+  private director: CutsceneDirector | null = null;
 
   constructor(
     private readonly game: GameContext,
     readonly state: GameState,
     readonly graph: LocationGraph = MANOR_GRAPH,
   ) {
-    state.subscribe(() => this.save());
+    state.subscribe(() => {
+      if (!this.holdSaves) this.save();
+    });
     ManorSession.active = this;
   }
 
@@ -95,8 +119,15 @@ export class ManorSession {
     return this.enter(this.state.node, null);
   }
 
+  /** The cutscene playing now, if any (for tests / debugging). */
+  get cutscene(): CutsceneDirector | null {
+    return this.director;
+  }
+
   /** Build `node` and switch to it, spawning at the exit that leads back to `from`. */
   async enter(node: string, from: string | null, spawn?: SpawnOverride): Promise<void> {
+    const story = STORY_LOCATIONS.get(node);
+    if (story) return this.enterStory(story, from, spawn);
     const n = this.graph.node(node);
     const loaded = await this.buildRoom(n);
     const scene = new ExplorationScene(this.game, loaded.scene, {
@@ -105,11 +136,99 @@ export class ManorSession {
       fadeIn: from !== null,
       placeholder: loaded.placeholder,
     });
+    this.switchTo(node, scene);
+  }
+
+  private switchTo(node: string, scene: ExplorationScene): void {
     this.debug?.destroy();
+    this.director = null;
+    this.holdSaves = false;
     this.current = { node, scene };
     this.game.scenes.switchTo(scene);
     this.state.arrive(node);
     if (this.debug) this.toggleDebug(true);
+  }
+
+  // ---- Story locations (the chapel square) --------------------------------
+
+  /**
+   * A place outside the house. On a first visit (its cutscene not done, and
+   * not arriving through an exit) the cutscene plays; afterwards the cast
+   * stays on their marks as NPCs until the party leaves with the hero.
+   */
+  private async enterStory(loc: StoryLocation, from: string | null, spawn?: SpawnOverride): Promise<void> {
+    const key = sceneKeyForPath(loc.scene);
+    if (!key) throw new Error(`${loc.id}: scene "${loc.scene}" not found`);
+    const cutscene = loc.cutscene ? getCutscene(loc.cutscene) : null;
+    if (cutscene && cutsceneSceneKey(cutscene) !== key) throw new Error(`${loc.id}: cutscene ${cutscene.id} is for another scene`);
+    const loaded = await loadScene(key);
+    const playIntro = cutscene !== null && from === null && !spawn && !!loc.doneFlag && !this.state.hasFlag(loc.doneFlag);
+    const hero = loaded.data.player.hero;
+    const partyHere = cutscene !== null && !playIntro && !(loc.departedFlag && this.state.hasFlag(loc.departedFlag));
+    let at = spawn ?? spawnPointFor(loaded.data, from) ?? undefined;
+    // Loaded or teleported in after the cutscene: stand where it left the hero.
+    if (cutscene && from === null && !spawn && !playIntro) {
+      const p = finalStage(cutscene).get(hero);
+      if (p?.visible) at = { at: p.pos, facing: p.facing };
+    }
+    const scene = new ExplorationScene(this.game, loaded, {
+      spawn: at,
+      host: this.storyHost(loc, cutscene),
+      fadeIn: from !== null,
+      npcs: partyHere ? npcsAfter(cutscene, hero) : [],
+      cutscene: playIntro,
+    });
+    this.switchTo(loc.id, scene);
+    if (playIntro) this.playCutscene(scene, cutscene);
+  }
+
+  private storyHost(loc: StoryLocation, cutscene: Cutscene | null): RoomHost {
+    return {
+      exitLock: (exit) => this.exitLock(loc.id, exit),
+      leave: async (exit) => {
+        if (exit.id === loc.departExit && loc.departedFlag) this.state.setFlag(loc.departedFlag);
+        this.game.audio.stopLoops();
+        await this.leave(loc.id, exit);
+      },
+      onKey: (e) => this.onKey(e),
+      propTalk: (propId) =>
+        cutscene && loc.talkingProps && propId.startsWith(loc.talkingProps.prefix) ? talkLineFor(cutscene, loc.talkingProps.speaker) : null,
+      objectiveExit: () => this.state.activeQuests.find((q) => q.marker)?.marker ?? null,
+    };
+  }
+
+  /** Run a cutscene over the scene; at `control` the player takes over and the game saves. */
+  private playCutscene(scene: ExplorationScene, c: Cutscene): void {
+    this.holdSaves = true;
+    const director = new CutsceneDirector(this.game, scene, c, {
+      setFlag: (flag, value) => this.state.setFlag(flag, value),
+      addQuest: (q) => this.state.addQuest(q),
+      sfx: (id, o) => this.game.audio.sfx(id, o),
+      music: (id, fade) => this.game.audio.playMusic(id, fade),
+      control: () => {
+        scene.release((id) => talkLineFor(c, id));
+        if (this.director === director) this.director = null;
+        this.holdSaves = false;
+        this.save();
+      },
+    });
+    this.director = director;
+    scene.setDirector(director);
+  }
+
+  /** Debug: play the prologue again from the start (the choice can be made again). */
+  async replayPrologue(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      for (const l of STORY_LOCATIONS.values()) {
+        if (l.doneFlag) this.state.setFlag(l.doneFlag, false);
+        if (l.departedFlag) this.state.setFlag(l.departedFlag, false);
+      }
+      await this.enter([...STORY_LOCATIONS.keys()][0]!, null);
+    } finally {
+      this.busy = false;
+    }
   }
 
   private async buildRoom(n: ManorNode): Promise<{ scene: LoadedScene; placeholder: boolean }> {
@@ -143,8 +262,9 @@ export class ManorSession {
   }
 
   exitLock(from: string, exit: SceneExit): string | null {
-    if (!this.graph.has(exit.target)) return 'This way is not built yet.';
-    return checkMove(this.graph, this.state, from, exit.target, exit.locked).text;
+    const lock = checkMove(this.graph, this.state, from, exit.target, exit.locked).text;
+    if (lock) return lock;
+    return isLocation(exit.target) ? null : 'This way is not built yet.';
   }
 
   private async leave(from: string, exit: SceneExit): Promise<void> {
@@ -165,7 +285,7 @@ export class ManorSession {
   }
 
   private onKey(e: KeyboardEvent): boolean {
-    if (e.code === 'KeyM') {
+    if (e.code === 'KeyM' && this.graph.has(this.state.node) && !this.director) {
       void this.openMap();
       return true;
     }
@@ -202,6 +322,7 @@ export class ManorSession {
     if (!open || !root) return;
     this.debug = new DebugPanel(root, this.graph, this.state, {
       teleport: (node) => void this.teleport(node),
+      replayPrologue: () => void this.replayPrologue(),
       reconsecrate: () => this.reconsecrate(),
       refresh: () => void this.refresh(),
     }, () => this.toggleDebug(false));
@@ -209,7 +330,7 @@ export class ManorSession {
 
   /** Debug: jump to any node (arrive at its first exit). */
   async teleport(node: string): Promise<void> {
-    if (this.busy || !this.graph.has(node)) return;
+    if (this.busy || !isLocation(node)) return;
     this.busy = true;
     try {
       await this.enter(node, null);

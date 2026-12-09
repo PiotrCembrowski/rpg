@@ -16,7 +16,8 @@ URL switches (dev and production):
 - `?still` turns off ambient motion: title ash, candle flicker and glow, moonbeam dust,
   web "breath". OS "reduce motion" settings do the same. Use it to compare frames with
   `docs/reference/`.
-- `?node=<id>` starts a new Morlaine House game in that location, e.g. `?node=G18`.
+- `?node=<id>` starts a new game in that location, e.g. `?node=G18`. `?node=chapel_square`
+  plays the prologue.
 - `?scene=<folder>` starts directly in an exploration scene, outside the house's state,
   e.g. `?scene=undercroft` (the Undercroft is only reachable this way now).
 
@@ -48,6 +49,8 @@ assets/                      art + data (file names in JSON are relative to the 
   ui/title_bg.png
   scenes/<folder>/           one folder per exploration scene: scene.json + its PNGs
   manor/                     manor.json (the house graph) and maps/<floor>.png
+  cutscenes/<id>.json        cutscene scripts (data only; see "Cutscenes")
+  audio/                     sound effects and music by id (empty for now: see "Audio")
 docs/reference/              reference renders for visual checks
 tools/interior-kit/          Python generator for the manor interiors (see its README),
                              plus lights.py, which writes the flicker data into scene.json
@@ -60,9 +63,14 @@ src/
     exploration/             the exploration scene system (see below)
     manor/                   Morlaine House: graph, game state, locks, placeholder rooms,
                              room behaviours, map screen, debug panel (see below)
+    story/                   places outside the house (Ashford's chapel square), New Game
+    cutscene/                cutscene validation, player and director (see "Cutscenes")
+    dialogue/                dialogue box: wrapping, typewriter, view
+    audio/                   AudioService: sfx and crossfaded music by id
     save/, settings/         localStorage `ashenVow.save.v1` / `ashenVow.settings.v1`
     title/, ui/, scenes/     title backdrop, menus, Title and Options scenes
   test/pngGray.ts            tiny greyscale PNG decoder so tests can read the real masks
+  test/fontMetrics.ts        WOFF advance widths, so tests can wrap text like the browser
 ```
 
 ## Exploration scenes
@@ -70,9 +78,10 @@ src/
 `src/game/exploration/ExplorationScene.ts` runs any `assets/scenes/<id>/scene.json`.
 Each frame it draws:
 
-1. `layers.background`
-2. props and the hero, sorted by `baseY` / feet y (`depth.ts`). The selection ring is drawn
-   in the hero's slot, just before him.
+1. `layers.background`, then props with `floor: true` (steps, a dais), under every actor
+2. props, the hero and any other actors (NPCs, the cutscene cast), sorted by `baseY` /
+   feet y (`depth.ts`). Actors get the same light tint as the hero. The selection ring is
+   drawn in the hero's slot, just before him.
 3. props with `foreground: true` (chandeliers, arches), then `layers.foreground` (webs),
    always over the hero
 4. ambient effects: candle flicker and glow, fireplace embers, moonbeam dust, web breath
@@ -98,6 +107,12 @@ Each frame it draws:
   its target. The hero appears at the destination's exit that leads back to where he came
   from, else at the first exit's spawn point. A `locked` exit shows its text in the examine
   box and stays shut until its condition is met. Exit labels show on hover and Tab.
+- **People:** NPCs (`actors.ts`) block a small ellipse (14×6 px) around their feet in the walk
+  mask. Clicking one (their opaque pixels) walks the hero to a spot beside them, never on
+  top of them, and opens the dialogue box with their line. Props can talk too when the
+  location says so (the chapel square's townsfolk).
+- **Objective marker:** the exit named by the active quest's `marker` gets a small gold
+  arrow over it.
 - **Camera:** `camera.ts` follows the hero and clamps to the scene. A scene the size of the
   screen never scrolls.
 
@@ -111,8 +126,9 @@ Each frame it draws:
    - `logicalSize`: every layer must be exactly this size; larger than 640×360 scrolls
    - `layers`: `background`, `walkMask` (white = walkable feet position); optional
      `foreground` and `lightMap` (grey 0–255)
-   - `props[]`: `{ id, sprite, x, y, baseY, foreground? }`, cut-outs drawn at x,y, sorted
-     by `baseY`; `foreground: true` is always drawn over actors
+   - `props[]`: `{ id, sprite, x, y, baseY, foreground?, floor? }`, cut-outs drawn at x,y,
+     sorted by `baseY`; `foreground: true` is always drawn over actors, `floor: true`
+     always under them (something people stand on)
    - `player` (optional): `{ hero, start {x,y}, facing }`; positions are feet points.
      Without a start the hero appears at an exit's spawn point.
    - `hotspots[]`: `{ id, polygon [[x,y]…], interactPoint [x,y], examine }`
@@ -120,6 +136,7 @@ Each frame it draws:
      `candleGlow` (one glow, older format), `moonbeam {polygon,color}`; all optional
    - `exits[]`: `{ id, polygon, to, spawnPoint, label?, locked?, facing? }` (`target` and
      `spawn` are accepted too). `to` is a scene folder, or a node id inside the house.
+   - `stage_marks.json` (optional, next to scene.json): named feet points for cutscenes
    - `iso` (optional): the generator's grid metadata, kept for tools
    - `ui` (optional): `selectionCircle {w,h,outer,inner}`, `moveMarker {color,ring}`
 3. Check it with `npm run dev` and `?scene=<id>`. `parseScene.ts` reports any bad field
@@ -140,20 +157,22 @@ frame (idle/S). `directionalAnimation()` falls back step by step: exact → same
 S → idle in that direction → idle S. New frames added as sheet rows therefore show up
 without changing any caller.
 
-Only one hero walks in exploration scenes (`player.hero`, Aldric in the Undercroft). The full
-party appears only in cutscenes.
+Only one hero walks in exploration scenes (`player.hero`, Aldric). The rest of the party
+appears in cutscenes, and stands in the chapel square as NPCs until Aldric takes the road.
 
 ## Morlaine House
 
-New Game starts at the estate gate (E1). The house is `assets/manor/manor.json`: 59 nodes on
+New Game starts with the prologue in Ashford (below); the east road out of the chapel
+square leads to the estate gate (E1). The house is `assets/manor/manor.json`: 59 nodes on
 four floors (estate, ground, upper, basement), the edges between them, links A–F and other
 named doors, and key items. Each node also has `mapRect`/`mapCenter` in its floor's map image.
 `src/game/manor/`:
 
 - `LocationGraph.ts`: neighbours, shortest routes, connections (edges and links are two-way,
   except the one-way minstrels' drop U1 → G5).
-- `GameState.ts`: current node, time of day (day, dusk, night, midnight), flags, inventory,
-  visited rooms and used links. It autosaves into `ashenVow.save.v1` (`world`) on every
+- `GameState.ts`: current node, time of day (day, dusk, night, midnight), flags (on/off, or
+  holding a word like `aldric_resolve: "duty"`), quests, inventory, visited rooms and used
+  links. It autosaves into `ashenVow.save.v1` (`world`) on every
   change, so New Game asks before replacing a save.
 - `lockConfig.ts`: **the one place for lock rules.** `LOCK_TEXTS` maps every lock text in
   manor.json and the scene files to a condition (a flag, items, time of day, "opens from
@@ -173,7 +192,7 @@ named doors, and key items. Each node also has `mapRect`/`mapCenter` in its floo
   hovering a visited room shows its name. Link letters appear once found; secret ones only
   once used.
 - `DebugPanel.ts` (**F7**): teleport (with the route), time of day, flags, items,
-  Reconsecrate, Visit all.
+  Reconsecrate, Visit all, Replay prologue.
 - `ManorSession.ts`: ties it together and builds each room.
 
 ### Adding a finished room
@@ -189,3 +208,103 @@ The placeholder for that node is then replaced, and `npm test` checks that the s
 resolves, its id matches the node, its exits lead to real nodes, and its spawn and interact
 points are walkable.
 
+
+## The prologue: Ashford chapel square
+
+`src/game/story/story.ts` lists places outside the house graph. Today there is one:
+`chapel_square` (`assets/scenes/chapel_square/`). `ManorSession` treats it like a node.
+
+- **New Game** enters the square with no spawn point, so `prologue_chapel` plays: black,
+  three bell tolls, the caption, fade in, the conversation with its three-way choice
+  (`aldric_resolve` = `bold` / `doubt` / `duty`), the spotlight on the open grave, Aldric's
+  vow, the title card, the "New quest" toast for **The Ashen Vow**, then control.
+  The game saves once control is handed over, never during the cutscene.
+- **After the cutscene** Elira, Garron and Malachai stand on their marks and can be talked
+  to, the townsfolk say their line, and the chapel door, open grave and cart can be
+  examined. The chapel and town exits are locked (`ashford_chapel_closed`,
+  `ashford_town_closed` in `lockConfig.ts`, both TODO). The east road (`road_to_manor`, with
+  the quest marker) leads to E1. Taking it sets `party_left_ashford`: from then on the
+  companions are gone from the square and only Aldric walks. E1 has an exit back.
+- **Loading** a save made after the prologue goes straight to the saved location; the
+  prologue plays only while `prologue_done` is unset. Debug: F7 → **Replay prologue**
+  clears `prologue_done` and `party_left_ashford` and plays it again.
+
+## Cutscenes
+
+A cutscene is data only: `assets/cutscenes/<id>.json` (the id must match the file name).
+Every file is validated when the game loads (and by `npm test`). Any problem stops the
+game with the path of the bad field, e.g.
+`Invalid cutscene: cutscenes/prologue_chapel.json: script[12].who: unknown cast member "malachi"`.
+
+- `parseCutscene.ts`: validation, defaults, and cross-checks against the scene (spotlight
+  hotspots, quest marker exits; the tests also check that every mark is on the floor).
+- `CutscenePlayer.ts`: runs the script. It is pure logic with no DOM or canvas, so it can be
+  unit-tested. Commands block until done, except `move` with `wait: false`, `music`, and
+  `sfx` (unless it repeats with a gap). Instant commands run in the same frame.
+- `CutsceneDirector.ts`: plugs a player into an `ExplorationScene` and takes the player's
+  input while it runs. It draws the fade, spotlight, caption, title card and quest toast.
+  The dialogue box is `dialogue/DialogueView.ts`.
+
+**Input:** click / Enter / Space / gamepad A advances. A line that is still typing is
+completed first. Holding fast-forwards (typing ×4, everything timed ×2). ↑/↓, hover,
+Enter or click pick a choice. Esc → "Skip scene?" → Yes jumps to the end. Skipping applies
+every flag, the first option of an unanswered choice (or the one already picked), the quest
+and the final positions, exactly as watching would, so the end state is the same.
+
+### Writing a cutscene
+
+1. Put the named feet points in `assets/scenes/<folder>/stage_marks.json`:
+   `{ "altar": [320, 200], ... }`. The cutscene's own `marks` are merged in. A mark in both
+   files must agree.
+2. Write `assets/cutscenes/<id>.json`:
+
+```json
+{
+  "id": "my_scene",
+  "scene": "scenes/<folder>/scene.json",
+  "marks": { "door": [400, 230] },
+  "cast": {
+    "aldric": { "name": "Aldric", "title": "Lord of Ashford", "sprite": "sprites/aldric.png", "portrait": [8, 0, 24, 28] },
+    "crowd": { "name": "Townsfolk", "sprite": null, "portrait": null }
+  },
+  "script": [
+    { "cmd": "black" },
+    { "cmd": "place", "actor": "aldric", "at": "door", "face": "S" },
+    { "cmd": "fade_in", "seconds": 1 },
+    { "cmd": "say", "who": "aldric", "text": "We go at dusk." },
+    { "cmd": "control", "actor": "aldric" }
+  ],
+  "afterControl": { "talk": { "crowd": "God keep you, my lord." } }
+}
+```
+
+- `cast`: `sprite` is a hero sprite (matched by file name: aldric, elira, malachai, garron)
+  or null. `portrait` is `[x, y, w, h]`, cropped from the sprite and drawn at 2×.
+- `afterControl.talk`: what each cast member says when talked to after the cutscene.
+- The script must end with exactly one `control`, and `control` can't appear anywhere else.
+
+| command | fields (defaults) | blocks |
+|---|---|---|
+| `black` | | no |
+| `place` | `actor`, `at` (mark), `face` (`S`) | no |
+| `move` | `actor`, `to` (mark), `speed` px/s, `wait` (`true`) | if `wait` |
+| `fade_in` / `fade_out` | `seconds` | yes |
+| `caption` | `text`, `seconds` (hold; 0.4 s fades either side) | yes |
+| `say` | `who` (cast id), `text` (wraps to ≤ 3 lines) | until advanced |
+| `choice` | `who`, `options[] { text, set {flag: value}, then [commands] }` | until picked |
+| `spotlight` | `hotspot`, `seconds` | yes |
+| `sfx` | `id`, `repeat` (1), `gap` s (0), `loop` (`false`) | if `repeat` > 1 and `gap` > 0 |
+| `music` | `id`, `fade` s (0, crossfade) | no |
+| `title_card` | `text`, `seconds` (hold; 0.8 s fades either side) | yes |
+| `set_flag` | `flag`, `value` (`true`; or a word) | no |
+| `quest` | `id`, `title`, `objective`, `marker` (exit id or null) | 3 s (toast) |
+| `control` | `actor` (becomes the player) | ends the cutscene |
+
+A `move` follows the walk mask when the straight line is blocked. To play a cutscene on
+arrival, add a `StoryLocation` (scene, cutscene id, done flag) to `story.ts`.
+
+### Audio
+
+`AudioService` plays `assets/audio/**/<id>.ogg|mp3|wav` by id. There are no audio files
+yet: a missing id plays silence and is logged once (`console.info`). Dropping in
+`bell_toll.ogg`, `wind_night.ogg` and `prologue_theme.ogg` is enough to hear the prologue.
