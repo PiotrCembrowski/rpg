@@ -1,0 +1,610 @@
+{
+  "id": "ashford_inn",
+  "name": "The Lantern Inn",
+  "subtitle": "Ashford \u00b7 Night",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 304,
+    "originY": 136,
+    "tilesX": 14,
+    "tilesY": 12,
+    "wallHeight": 120,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "cask_0.8",
+      "sprite": "prop_cask_0.8.png",
+      "x": 293,
+      "y": 132,
+      "baseY": 160,
+      "foreground": false
+    },
+    {
+      "id": "cask_1.8",
+      "sprite": "prop_cask_1.8.png",
+      "x": 277,
+      "y": 140,
+      "baseY": 168,
+      "foreground": false
+    },
+    {
+      "id": "cask_2.8",
+      "sprite": "prop_cask_2.8.png",
+      "x": 261,
+      "y": 148,
+      "baseY": 176,
+      "foreground": false
+    },
+    {
+      "id": "npc_bram",
+      "sprite": "prop_npc_bram.png",
+      "x": 272,
+      "y": 127,
+      "baseY": 176,
+      "foreground": false
+    },
+    {
+      "id": "bar",
+      "sprite": "prop_bar.png",
+      "x": 256,
+      "y": 132,
+      "baseY": 205,
+      "foreground": false
+    },
+    {
+      "id": "chair_5.0_5.2",
+      "sprite": "prop_chair_5.0_5.2.png",
+      "x": 292,
+      "y": 189,
+      "baseY": 225,
+      "foreground": false
+    },
+    {
+      "id": "table_5.6_4.8",
+      "sprite": "prop_table_5.6_4.8.png",
+      "x": 294,
+      "y": 199,
+      "baseY": 241,
+      "foreground": false
+    },
+    {
+      "id": "table_items_a",
+      "sprite": "prop_table_items_a.png",
+      "x": 306,
+      "y": 201,
+      "baseY": 241,
+      "foreground": false
+    },
+    {
+      "id": "chair_7.2_5.2",
+      "sprite": "prop_chair_7.2_5.2.png",
+      "x": 328,
+      "y": 210,
+      "baseY": 243,
+      "foreground": false
+    },
+    {
+      "id": "npc_fen",
+      "sprite": "prop_npc_fen.png",
+      "x": 223,
+      "y": 196,
+      "baseY": 246,
+      "foreground": false
+    },
+    {
+      "id": "table_4.8_8.6",
+      "sprite": "prop_table_4.8_8.6.png",
+      "x": 220,
+      "y": 223,
+      "baseY": 265,
+      "foreground": false
+    },
+    {
+      "id": "table_items_c",
+      "sprite": "prop_table_items_c.png",
+      "x": 233,
+      "y": 225,
+      "baseY": 265,
+      "foreground": false
+    },
+    {
+      "id": "npc_ysolde",
+      "sprite": "prop_npc_ysolde.png",
+      "x": 266,
+      "y": 211,
+      "baseY": 260,
+      "foreground": false
+    },
+    {
+      "id": "chair_6.4_9.0",
+      "sprite": "prop_chair_6.4_9.0.png",
+      "x": 254,
+      "y": 234,
+      "baseY": 267,
+      "foreground": false
+    },
+    {
+      "id": "chair_8.0_8.0",
+      "sprite": "prop_chair_8.0_8.0.png",
+      "x": 296,
+      "y": 236,
+      "baseY": 272,
+      "foreground": false
+    },
+    {
+      "id": "stairs",
+      "sprite": "prop_stairs.png",
+      "x": 424,
+      "y": 129,
+      "baseY": 276,
+      "foreground": false
+    },
+    {
+      "id": "table_8.6_7.6",
+      "sprite": "prop_table_8.6_7.6.png",
+      "x": 297,
+      "y": 245,
+      "baseY": 288,
+      "foreground": false
+    },
+    {
+      "id": "table_items_b",
+      "sprite": "prop_table_items_b.png",
+      "x": 310,
+      "y": 248,
+      "baseY": 288,
+      "foreground": false
+    },
+    {
+      "id": "chair_9.2_9.2",
+      "sprite": "prop_chair_9.2_9.2.png",
+      "x": 296,
+      "y": 258,
+      "baseY": 291,
+      "foreground": false
+    },
+    {
+      "id": "npc_stranger",
+      "sprite": "prop_npc_stranger.png",
+      "x": 343,
+      "y": 266,
+      "baseY": 317,
+      "foreground": false
+    },
+    {
+      "id": "chandelier_7.0_6.6",
+      "sprite": "prop_chandelier_7.0_6.6.png",
+      "x": 290,
+      "y": 0,
+      "baseY": 9999,
+      "foreground": true
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "stairs",
+      "polygon": [
+        [
+          424,
+          195
+        ],
+        [
+          480,
+          167
+        ],
+        [
+          521,
+          188
+        ],
+        [
+          521,
+          248
+        ],
+        [
+          465,
+          276
+        ],
+        [
+          424,
+          255
+        ]
+      ],
+      "interactPoint": [
+        428,
+        272
+      ],
+      "examine": "Up to the guest rooms. Bram keeps one aired for the Order. Resting here mends the whole company."
+    },
+    {
+      "id": "hearth",
+      "polygon": [
+        [
+          387,
+          140
+        ],
+        [
+          396,
+          135
+        ],
+        [
+          435,
+          154
+        ],
+        [
+          435,
+          204
+        ],
+        [
+          425,
+          209
+        ],
+        [
+          387,
+          190
+        ]
+      ],
+      "interactPoint": [
+        390,
+        208
+      ],
+      "examine": "A good fire, the only one in Ashford that burns all night. The lantern over the door is lit from it."
+    },
+    {
+      "id": "bar",
+      "polygon": [
+        [
+          256,
+          168
+        ],
+        [
+          329,
+          131
+        ],
+        [
+          344,
+          138
+        ],
+        [
+          344,
+          168
+        ],
+        [
+          270,
+          205
+        ],
+        [
+          256,
+          198
+        ]
+      ],
+      "interactPoint": [
+        315,
+        192
+      ],
+      "examine": "Ale, cider, and a jug of something green Bram won't name. Nobody has paid for a drink in a week."
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_town",
+      "to": "ashford_town",
+      "polygon": [
+        [
+          216,
+          274
+        ],
+        [
+          251,
+          292
+        ],
+        [
+          241,
+          296
+        ],
+        [
+          206,
+          279
+        ]
+      ],
+      "spawnPoint": [
+        246,
+        276
+      ],
+      "label": "Out to Ashford",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        288,
+        153
+      ],
+      [
+        288,
+        152
+      ],
+      [
+        320,
+        202
+      ],
+      [
+        320,
+        201
+      ],
+      [
+        246,
+        226
+      ],
+      [
+        246,
+        225
+      ],
+      [
+        323,
+        249
+      ],
+      [
+        323,
+        248
+      ],
+      [
+        330,
+        133
+      ],
+      [
+        330,
+        132
+      ],
+      [
+        324,
+        136
+      ],
+      [
+        324,
+        135
+      ],
+      [
+        310,
+        138
+      ],
+      [
+        310,
+        137
+      ],
+      [
+        296,
+        136
+      ],
+      [
+        296,
+        135
+      ],
+      [
+        290,
+        133
+      ],
+      [
+        290,
+        132
+      ],
+      [
+        296,
+        130
+      ],
+      [
+        296,
+        129
+      ],
+      [
+        310,
+        128
+      ],
+      [
+        310,
+        127
+      ],
+      [
+        324,
+        130
+      ],
+      [
+        324,
+        129
+      ]
+    ],
+    "embers": [
+      [
+        415,
+        175
+      ],
+      [
+        417,
+        176
+      ],
+      [
+        419,
+        176
+      ],
+      [
+        411,
+        177
+      ],
+      [
+        415,
+        178
+      ],
+      [
+        408,
+        179
+      ],
+      [
+        413,
+        179
+      ],
+      [
+        417,
+        179
+      ],
+      [
+        408,
+        180
+      ],
+      [
+        418,
+        181
+      ],
+      [
+        419,
+        182
+      ],
+      [
+        410,
+        184
+      ],
+      [
+        411,
+        184
+      ],
+      [
+        414,
+        184
+      ],
+      [
+        415,
+        184
+      ],
+      [
+        420,
+        184
+      ],
+      [
+        417,
+        185
+      ],
+      [
+        421,
+        185
+      ],
+      [
+        409,
+        186
+      ],
+      [
+        416,
+        186
+      ],
+      [
+        410,
+        187
+      ],
+      [
+        427,
+        187
+      ],
+      [
+        408,
+        188
+      ],
+      [
+        419,
+        188
+      ],
+      [
+        420,
+        189
+      ],
+      [
+        425,
+        189
+      ],
+      [
+        428,
+        189
+      ],
+      [
+        416,
+        192
+      ],
+      [
+        427,
+        192
+      ],
+      [
+        429,
+        192
+      ],
+      [
+        426,
+        193
+      ],
+      [
+        429,
+        194
+      ],
+      [
+        429,
+        195
+      ],
+      [
+        427,
+        196
+      ],
+      [
+        428,
+        196
+      ],
+      [
+        429,
+        198
+      ],
+      [
+        430,
+        198
+      ]
+    ],
+    "glows": [
+      {
+        "x": 404,
+        "y": 200,
+        "radius": 36,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 289,
+        "y": 155,
+        "radius": 14,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 320,
+        "y": 205,
+        "radius": 14,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 246,
+        "y": 229,
+        "radius": 14,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 323,
+        "y": 251,
+        "radius": 14,
+        "color": "#E09A6A"
+      }
+    ]
+  }
+}

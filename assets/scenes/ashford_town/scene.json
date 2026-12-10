@@ -1,0 +1,3346 @@
+{
+ "id": "ashford_town",
+ "name": "Ashford",
+ "subtitle": "The town, at night",
+ "player": {
+  "hero": "aldric",
+  "facing": "S",
+  "start": [
+   806,
+   440
+  ]
+ },
+ "logicalSize": {
+  "w": 1504,
+  "h": 832
+ },
+ "layers": {
+  "background": "bg.png",
+  "walkMask": "walkmask.png",
+  "lightMap": "lightmap.png"
+ },
+ "iso": {
+  "tileW": 32,
+  "tileH": 16,
+  "originX": 560,
+  "originY": 64,
+  "tilesX": 58,
+  "tilesY": 34,
+  "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)",
+  "wallHeight": 0
+ },
+ "props": [
+  {
+   "id": "trees_00",
+   "sprite": "prop_trees_00.png",
+   "x": 533,
+   "y": 46,
+   "baseY": 80,
+   "foreground": false
+  },
+  {
+   "id": "trees_01",
+   "sprite": "prop_trees_01.png",
+   "x": 510,
+   "y": 52,
+   "baseY": 92,
+   "foreground": false
+  },
+  {
+   "id": "trees_02",
+   "sprite": "prop_trees_02.png",
+   "x": 551,
+   "y": 66,
+   "baseY": 103,
+   "foreground": false
+  },
+  {
+   "id": "trees_03",
+   "sprite": "prop_trees_03.png",
+   "x": 487,
+   "y": 72,
+   "baseY": 114,
+   "foreground": false
+  },
+  {
+   "id": "trees_04",
+   "sprite": "prop_trees_04.png",
+   "x": 451,
+   "y": 84,
+   "baseY": 126,
+   "foreground": false
+  },
+  {
+   "id": "trees_05",
+   "sprite": "prop_trees_05.png",
+   "x": 433,
+   "y": 95,
+   "baseY": 137,
+   "foreground": false
+  },
+  {
+   "id": "trees_06",
+   "sprite": "prop_trees_06.png",
+   "x": 450,
+   "y": 108,
+   "baseY": 149,
+   "foreground": false
+  },
+  {
+   "id": "trees_07",
+   "sprite": "prop_trees_07.png",
+   "x": 514,
+   "y": 118,
+   "baseY": 160,
+   "foreground": false
+  },
+  {
+   "id": "trees_08",
+   "sprite": "prop_trees_08.png",
+   "x": 547,
+   "y": 129,
+   "baseY": 171,
+   "foreground": false
+  },
+  {
+   "id": "trees_09",
+   "sprite": "prop_trees_09.png",
+   "x": 574,
+   "y": 141,
+   "baseY": 183,
+   "foreground": false
+  },
+  {
+   "id": "trees_10",
+   "sprite": "prop_trees_10.png",
+   "x": 381,
+   "y": 147,
+   "baseY": 188,
+   "foreground": false
+  },
+  {
+   "id": "trees_11",
+   "sprite": "prop_trees_11.png",
+   "x": 567,
+   "y": 155,
+   "baseY": 194,
+   "foreground": false
+  },
+  {
+   "id": "trees_12",
+   "sprite": "prop_trees_12.png",
+   "x": 738,
+   "y": 166,
+   "baseY": 200,
+   "foreground": false
+  },
+  {
+   "id": "trees_13",
+   "sprite": "prop_trees_13.png",
+   "x": 616,
+   "y": 164,
+   "baseY": 206,
+   "foreground": false
+  },
+  {
+   "id": "trees_14",
+   "sprite": "prop_trees_14.png",
+   "x": 649,
+   "y": 176,
+   "baseY": 217,
+   "foreground": false
+  },
+  {
+   "id": "trees_15",
+   "sprite": "prop_trees_15.png",
+   "x": 275,
+   "y": 177,
+   "baseY": 218,
+   "foreground": false
+  },
+  {
+   "id": "trees_16",
+   "sprite": "prop_trees_16.png",
+   "x": 636,
+   "y": 185,
+   "baseY": 228,
+   "foreground": false
+  },
+  {
+   "id": "trees_17",
+   "sprite": "prop_trees_17.png",
+   "x": 266,
+   "y": 188,
+   "baseY": 229,
+   "foreground": false
+  },
+  {
+   "id": "trees_18",
+   "sprite": "prop_trees_18.png",
+   "x": 309,
+   "y": 200,
+   "baseY": 240,
+   "foreground": false
+  },
+  {
+   "id": "trees_19",
+   "sprite": "prop_trees_19.png",
+   "x": 207,
+   "y": 212,
+   "baseY": 250,
+   "foreground": false
+  },
+  {
+   "id": "trees_20",
+   "sprite": "prop_trees_20.png",
+   "x": 185,
+   "y": 220,
+   "baseY": 261,
+   "foreground": false
+  },
+  {
+   "id": "lamp_10",
+   "sprite": "prop_lamp_10.png",
+   "x": 685,
+   "y": 233,
+   "baseY": 262,
+   "foreground": false
+  },
+  {
+   "id": "trees_21",
+   "sprite": "prop_trees_21.png",
+   "x": 163,
+   "y": 229,
+   "baseY": 272,
+   "foreground": false
+  },
+  {
+   "id": "lamp_0",
+   "sprite": "prop_lamp_0.png",
+   "x": 513,
+   "y": 251,
+   "baseY": 280,
+   "foreground": false
+  },
+  {
+   "id": "trees_22",
+   "sprite": "prop_trees_22.png",
+   "x": 140,
+   "y": 242,
+   "baseY": 283,
+   "foreground": false
+  },
+  {
+   "id": "trees_23",
+   "sprite": "prop_trees_23.png",
+   "x": 117,
+   "y": 251,
+   "baseY": 294,
+   "foreground": false
+  },
+  {
+   "id": "trees_24",
+   "sprite": "prop_trees_24.png",
+   "x": 84,
+   "y": 264,
+   "baseY": 304,
+   "foreground": false
+  },
+  {
+   "id": "trees_25",
+   "sprite": "prop_trees_25.png",
+   "x": 77,
+   "y": 272,
+   "baseY": 315,
+   "foreground": false
+  },
+  {
+   "id": "trees_26",
+   "sprite": "prop_trees_26.png",
+   "x": 620,
+   "y": 287,
+   "baseY": 322,
+   "foreground": false
+  },
+  {
+   "id": "trees_27",
+   "sprite": "prop_trees_27.png",
+   "x": 83,
+   "y": 284,
+   "baseY": 326,
+   "foreground": false
+  },
+  {
+   "id": "trees_28",
+   "sprite": "prop_trees_28.png",
+   "x": 27,
+   "y": 295,
+   "baseY": 337,
+   "foreground": false
+  },
+  {
+   "id": "trees_29",
+   "sprite": "prop_trees_29.png",
+   "x": 57,
+   "y": 306,
+   "baseY": 348,
+   "foreground": false
+  },
+  {
+   "id": "lamp_1",
+   "sprite": "prop_lamp_1.png",
+   "x": 643,
+   "y": 319,
+   "baseY": 348,
+   "foreground": false
+  },
+  {
+   "id": "trees_30",
+   "sprite": "prop_trees_30.png",
+   "x": 88,
+   "y": 317,
+   "baseY": 358,
+   "foreground": false
+  },
+  {
+   "id": "trees_31",
+   "sprite": "prop_trees_31.png",
+   "x": 92,
+   "y": 326,
+   "baseY": 369,
+   "foreground": false
+  },
+  {
+   "id": "trees_32",
+   "sprite": "prop_trees_32.png",
+   "x": 579,
+   "y": 336,
+   "baseY": 373,
+   "foreground": false
+  },
+  {
+   "id": "trees_33",
+   "sprite": "prop_trees_33.png",
+   "x": 124,
+   "y": 337,
+   "baseY": 380,
+   "foreground": false
+  },
+  {
+   "id": "trees_34",
+   "sprite": "prop_trees_34.png",
+   "x": 134,
+   "y": 348,
+   "baseY": 391,
+   "foreground": false
+  },
+  {
+   "id": "lamp_7",
+   "sprite": "prop_lamp_7.png",
+   "x": 654,
+   "y": 365,
+   "baseY": 394,
+   "foreground": false
+  },
+  {
+   "id": "trees_35",
+   "sprite": "prop_trees_35.png",
+   "x": 147,
+   "y": 360,
+   "baseY": 402,
+   "foreground": false
+  },
+  {
+   "id": "trees_36",
+   "sprite": "prop_trees_36.png",
+   "x": 183,
+   "y": 369,
+   "baseY": 412,
+   "foreground": false
+  },
+  {
+   "id": "town_hall",
+   "sprite": "prop_town_hall.png",
+   "x": 665,
+   "y": 227,
+   "baseY": 418,
+   "foreground": false
+  },
+  {
+   "id": "notice_board",
+   "sprite": "prop_notice_board.png",
+   "x": 765,
+   "y": 393,
+   "baseY": 418,
+   "foreground": false
+  },
+  {
+   "id": "well",
+   "sprite": "prop_well.png",
+   "x": 842,
+   "y": 380,
+   "baseY": 419,
+   "foreground": false
+  },
+  {
+   "id": "trees_37",
+   "sprite": "prop_trees_37.png",
+   "x": 210,
+   "y": 381,
+   "baseY": 423,
+   "foreground": false
+  },
+  {
+   "id": "cobb_house",
+   "sprite": "prop_cobb_house.png",
+   "x": 972,
+   "y": 322,
+   "baseY": 423,
+   "foreground": false
+  },
+  {
+   "id": "lamp_2",
+   "sprite": "prop_lamp_2.png",
+   "x": 805,
+   "y": 398,
+   "baseY": 427,
+   "foreground": false
+  },
+  {
+   "id": "trees_38",
+   "sprite": "prop_trees_38.png",
+   "x": 249,
+   "y": 392,
+   "baseY": 434,
+   "foreground": false
+  },
+  {
+   "id": "trees_39",
+   "sprite": "prop_trees_39.png",
+   "x": 244,
+   "y": 403,
+   "baseY": 445,
+   "foreground": false
+  },
+  {
+   "id": "bridge_rail",
+   "sprite": "prop_bridge_rail.png",
+   "x": 594,
+   "y": 404,
+   "baseY": 453,
+   "foreground": false
+  },
+  {
+   "id": "lamp_3",
+   "sprite": "prop_lamp_3.png",
+   "x": 854,
+   "y": 425,
+   "baseY": 454,
+   "foreground": false
+  },
+  {
+   "id": "trees_40",
+   "sprite": "prop_trees_40.png",
+   "x": 256,
+   "y": 414,
+   "baseY": 456,
+   "foreground": false
+  },
+  {
+   "id": "lamp_11",
+   "sprite": "prop_lamp_11.png",
+   "x": 1262,
+   "y": 427,
+   "baseY": 456,
+   "foreground": false
+  },
+  {
+   "id": "merchant_crates",
+   "sprite": "prop_merchant_crates.png",
+   "x": 864,
+   "y": 441,
+   "baseY": 459,
+   "foreground": false
+  },
+  {
+   "id": "hollin_house",
+   "sprite": "prop_hollin_house.png",
+   "x": 1046,
+   "y": 360,
+   "baseY": 462,
+   "foreground": false
+  },
+  {
+   "id": "trees_41",
+   "sprite": "prop_trees_41.png",
+   "x": 273,
+   "y": 424,
+   "baseY": 466,
+   "foreground": false
+  },
+  {
+   "id": "trees_42",
+   "sprite": "prop_trees_42.png",
+   "x": 300,
+   "y": 435,
+   "baseY": 477,
+   "foreground": false
+  },
+  {
+   "id": "merchant",
+   "sprite": "prop_merchant.png",
+   "x": 862,
+   "y": 379,
+   "baseY": 478,
+   "foreground": false
+  },
+  {
+   "id": "lamp_13",
+   "sprite": "prop_lamp_13.png",
+   "x": 1181,
+   "y": 457,
+   "baseY": 486,
+   "foreground": false
+  },
+  {
+   "id": "trees_43",
+   "sprite": "prop_trees_43.png",
+   "x": 345,
+   "y": 452,
+   "baseY": 488,
+   "foreground": false
+  },
+  {
+   "id": "trees_44",
+   "sprite": "prop_trees_44.png",
+   "x": 1265,
+   "y": 452,
+   "baseY": 488,
+   "foreground": false
+  },
+  {
+   "id": "hut",
+   "sprite": "prop_hut.png",
+   "x": 689,
+   "y": 415,
+   "baseY": 492,
+   "foreground": false
+  },
+  {
+   "id": "trees_45",
+   "sprite": "prop_trees_45.png",
+   "x": 345,
+   "y": 461,
+   "baseY": 499,
+   "foreground": false
+  },
+  {
+   "id": "bench_0",
+   "sprite": "prop_bench_0.png",
+   "x": 1248,
+   "y": 486,
+   "baseY": 506,
+   "foreground": false
+  },
+  {
+   "id": "lamp_12",
+   "sprite": "prop_lamp_12.png",
+   "x": 1139,
+   "y": 479,
+   "baseY": 508,
+   "foreground": false
+  },
+  {
+   "id": "trees_46",
+   "sprite": "prop_trees_46.png",
+   "x": 369,
+   "y": 475,
+   "baseY": 510,
+   "foreground": false
+  },
+  {
+   "id": "inn",
+   "sprite": "prop_inn.png",
+   "x": 937,
+   "y": 402,
+   "baseY": 518,
+   "foreground": false
+  },
+  {
+   "id": "bench_3",
+   "sprite": "prop_bench_3.png",
+   "x": 1315,
+   "y": 501,
+   "baseY": 522,
+   "foreground": false
+  },
+  {
+   "id": "trees_47",
+   "sprite": "prop_trees_47.png",
+   "x": 1190,
+   "y": 489,
+   "baseY": 526,
+   "foreground": false
+  },
+  {
+   "id": "inn_barrels",
+   "sprite": "prop_inn_barrels.png",
+   "x": 998,
+   "y": 514,
+   "baseY": 535,
+   "foreground": false
+  },
+  {
+   "id": "lamp_4",
+   "sprite": "prop_lamp_4.png",
+   "x": 1032,
+   "y": 509,
+   "baseY": 538,
+   "foreground": false
+  },
+  {
+   "id": "bench_2",
+   "sprite": "prop_bench_2.png",
+   "x": 1217,
+   "y": 519,
+   "baseY": 540,
+   "foreground": false
+  },
+  {
+   "id": "lamp_9",
+   "sprite": "prop_lamp_9.png",
+   "x": 576,
+   "y": 511,
+   "baseY": 540,
+   "foreground": false
+  },
+  {
+   "id": "fountain",
+   "sprite": "prop_fountain.png",
+   "x": 1246,
+   "y": 498,
+   "baseY": 540,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_0",
+   "sprite": "prop_yard_wall_0.png",
+   "x": 756,
+   "y": 524,
+   "baseY": 548,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_29",
+   "sprite": "prop_yard_wall_29.png",
+   "x": 740,
+   "y": 526,
+   "baseY": 548,
+   "foreground": false
+  },
+  {
+   "id": "trees_48",
+   "sprite": "prop_trees_48.png",
+   "x": 1387,
+   "y": 507,
+   "baseY": 550,
+   "foreground": false
+  },
+  {
+   "id": "chapel",
+   "sprite": "prop_chapel.png",
+   "x": 425,
+   "y": 440,
+   "baseY": 552,
+   "foreground": false
+  },
+  {
+   "id": "bench_1",
+   "sprite": "prop_bench_1.png",
+   "x": 1284,
+   "y": 534,
+   "baseY": 554,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_2",
+   "sprite": "prop_yard_wall_2.png",
+   "x": 772,
+   "y": 534,
+   "baseY": 556,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_31",
+   "sprite": "prop_yard_wall_31.png",
+   "x": 724,
+   "y": 534,
+   "baseY": 556,
+   "foreground": false
+  },
+  {
+   "id": "grave_0",
+   "sprite": "prop_grave_0.png",
+   "x": 759,
+   "y": 545,
+   "baseY": 559,
+   "foreground": false
+  },
+  {
+   "id": "lamp_8",
+   "sprite": "prop_lamp_8.png",
+   "x": 701,
+   "y": 532,
+   "baseY": 561,
+   "foreground": false
+  },
+  {
+   "id": "trees_49",
+   "sprite": "prop_trees_49.png",
+   "x": 1263,
+   "y": 526,
+   "baseY": 562,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_4",
+   "sprite": "prop_yard_wall_4.png",
+   "x": 788,
+   "y": 542,
+   "baseY": 564,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_33",
+   "sprite": "prop_yard_wall_33.png",
+   "x": 708,
+   "y": 542,
+   "baseY": 564,
+   "foreground": false
+  },
+  {
+   "id": "trees_50",
+   "sprite": "prop_trees_50.png",
+   "x": 966,
+   "y": 530,
+   "baseY": 568,
+   "foreground": false
+  },
+  {
+   "id": "grave_1",
+   "sprite": "prop_grave_1.png",
+   "x": 779,
+   "y": 555,
+   "baseY": 569,
+   "foreground": false
+  },
+  {
+   "id": "gate_pillar_0",
+   "sprite": "prop_gate_pillar_0.png",
+   "x": 694,
+   "y": 541,
+   "baseY": 571,
+   "foreground": false
+  },
+  {
+   "id": "grave_6",
+   "sprite": "prop_grave_6.png",
+   "x": 732,
+   "y": 558,
+   "baseY": 572,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_6",
+   "sprite": "prop_yard_wall_6.png",
+   "x": 804,
+   "y": 550,
+   "baseY": 572,
+   "foreground": false
+  },
+  {
+   "id": "grave_2",
+   "sprite": "prop_grave_2.png",
+   "x": 799,
+   "y": 565,
+   "baseY": 579,
+   "foreground": false
+  },
+  {
+   "id": "trees_51",
+   "sprite": "prop_trees_51.png",
+   "x": 519,
+   "y": 539,
+   "baseY": 580,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_8",
+   "sprite": "prop_yard_wall_8.png",
+   "x": 820,
+   "y": 558,
+   "baseY": 580,
+   "foreground": false
+  },
+  {
+   "id": "grave_7",
+   "sprite": "prop_grave_7.png",
+   "x": 751,
+   "y": 570,
+   "baseY": 582,
+   "foreground": false
+  },
+  {
+   "id": "lamp_5",
+   "sprite": "prop_lamp_5.png",
+   "x": 1117,
+   "y": 555,
+   "baseY": 584,
+   "foreground": false
+  },
+  {
+   "id": "gate_pillar_1",
+   "sprite": "prop_gate_pillar_1.png",
+   "x": 664,
+   "y": 556,
+   "baseY": 586,
+   "foreground": false
+  },
+  {
+   "id": "trees_52",
+   "sprite": "prop_trees_52.png",
+   "x": 582,
+   "y": 545,
+   "baseY": 588,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_10",
+   "sprite": "prop_yard_wall_10.png",
+   "x": 836,
+   "y": 566,
+   "baseY": 588,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_37",
+   "sprite": "prop_yard_wall_37.png",
+   "x": 660,
+   "y": 564,
+   "baseY": 588,
+   "foreground": false
+  },
+  {
+   "id": "grave_3",
+   "sprite": "prop_grave_3.png",
+   "x": 814,
+   "y": 563,
+   "baseY": 589,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_12",
+   "sprite": "prop_yard_wall_12.png",
+   "x": 852,
+   "y": 574,
+   "baseY": 596,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_39",
+   "sprite": "prop_yard_wall_39.png",
+   "x": 644,
+   "y": 574,
+   "baseY": 596,
+   "foreground": false
+  },
+  {
+   "id": "grave_14",
+   "sprite": "prop_grave_14.png",
+   "x": 681,
+   "y": 585,
+   "baseY": 597,
+   "foreground": false
+  },
+  {
+   "id": "trees_53",
+   "sprite": "prop_trees_53.png",
+   "x": 1280,
+   "y": 562,
+   "baseY": 600,
+   "foreground": false
+  },
+  {
+   "id": "grave_9",
+   "sprite": "prop_grave_9.png",
+   "x": 791,
+   "y": 590,
+   "baseY": 602,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_14",
+   "sprite": "prop_yard_wall_14.png",
+   "x": 868,
+   "y": 582,
+   "baseY": 604,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_41",
+   "sprite": "prop_yard_wall_41.png",
+   "x": 628,
+   "y": 582,
+   "baseY": 604,
+   "foreground": false
+  },
+  {
+   "id": "grave_15",
+   "sprite": "prop_grave_15.png",
+   "x": 702,
+   "y": 593,
+   "baseY": 607,
+   "foreground": false
+  },
+  {
+   "id": "grave_22",
+   "sprite": "prop_grave_22.png",
+   "x": 654,
+   "y": 599,
+   "baseY": 611,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_16",
+   "sprite": "prop_yard_wall_16.png",
+   "x": 884,
+   "y": 590,
+   "baseY": 612,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_43",
+   "sprite": "prop_yard_wall_43.png",
+   "x": 612,
+   "y": 590,
+   "baseY": 612,
+   "foreground": false
+  },
+  {
+   "id": "grave_16",
+   "sprite": "prop_grave_16.png",
+   "x": 721,
+   "y": 605,
+   "baseY": 617,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_45",
+   "sprite": "prop_yard_wall_45.png",
+   "x": 602,
+   "y": 598,
+   "baseY": 617,
+   "foreground": false
+  },
+  {
+   "id": "grave_4",
+   "sprite": "prop_grave_4.png",
+   "x": 874,
+   "y": 593,
+   "baseY": 619,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_18",
+   "sprite": "prop_yard_wall_18.png",
+   "x": 900,
+   "y": 598,
+   "baseY": 620,
+   "foreground": false
+  },
+  {
+   "id": "grave_23",
+   "sprite": "prop_grave_23.png",
+   "x": 675,
+   "y": 607,
+   "baseY": 621,
+   "foreground": false
+  },
+  {
+   "id": "grave_30",
+   "sprite": "prop_grave_30.png",
+   "x": 631,
+   "y": 609,
+   "baseY": 623,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_1",
+   "sprite": "prop_yard_wall_1.png",
+   "x": 602,
+   "y": 603,
+   "baseY": 625,
+   "foreground": false
+  },
+  {
+   "id": "grave_17",
+   "sprite": "prop_grave_17.png",
+   "x": 737,
+   "y": 601,
+   "baseY": 627,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_20",
+   "sprite": "prop_yard_wall_20.png",
+   "x": 916,
+   "y": 606,
+   "baseY": 628,
+   "foreground": false
+  },
+  {
+   "id": "grave_5",
+   "sprite": "prop_grave_5.png",
+   "x": 900,
+   "y": 617,
+   "baseY": 629,
+   "foreground": false
+  },
+  {
+   "id": "lamp_6",
+   "sprite": "prop_lamp_6.png",
+   "x": 1216,
+   "y": 601,
+   "baseY": 630,
+   "foreground": false
+  },
+  {
+   "id": "grave_24",
+   "sprite": "prop_grave_24.png",
+   "x": 694,
+   "y": 619,
+   "baseY": 631,
+   "foreground": false
+  },
+  {
+   "id": "grave_10",
+   "sprite": "prop_grave_10.png",
+   "x": 851,
+   "y": 620,
+   "baseY": 632,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_3",
+   "sprite": "prop_yard_wall_3.png",
+   "x": 618,
+   "y": 611,
+   "baseY": 633,
+   "foreground": false
+  },
+  {
+   "id": "trees_54",
+   "sprite": "prop_trees_54.png",
+   "x": 1084,
+   "y": 594,
+   "baseY": 636,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_22",
+   "sprite": "prop_yard_wall_22.png",
+   "x": 932,
+   "y": 614,
+   "baseY": 636,
+   "foreground": false
+  },
+  {
+   "id": "grave_25",
+   "sprite": "prop_grave_25.png",
+   "x": 714,
+   "y": 629,
+   "baseY": 641,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_5",
+   "sprite": "prop_yard_wall_5.png",
+   "x": 634,
+   "y": 619,
+   "baseY": 641,
+   "foreground": false
+  },
+  {
+   "id": "grave_11",
+   "sprite": "prop_grave_11.png",
+   "x": 872,
+   "y": 628,
+   "baseY": 642,
+   "foreground": false
+  },
+  {
+   "id": "grave_32",
+   "sprite": "prop_grave_32.png",
+   "x": 670,
+   "y": 631,
+   "baseY": 643,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_24",
+   "sprite": "prop_yard_wall_24.png",
+   "x": 948,
+   "y": 622,
+   "baseY": 644,
+   "foreground": false
+  },
+  {
+   "id": "trees_55",
+   "sprite": "prop_trees_55.png",
+   "x": 911,
+   "y": 611,
+   "baseY": 645,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_7",
+   "sprite": "prop_yard_wall_7.png",
+   "x": 650,
+   "y": 627,
+   "baseY": 649,
+   "foreground": false
+  },
+  {
+   "id": "grave_12",
+   "sprite": "prop_grave_12.png",
+   "x": 891,
+   "y": 640,
+   "baseY": 652,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_26",
+   "sprite": "prop_yard_wall_26.png",
+   "x": 964,
+   "y": 630,
+   "baseY": 652,
+   "foreground": false
+  },
+  {
+   "id": "grave_33",
+   "sprite": "prop_grave_33.png",
+   "x": 691,
+   "y": 639,
+   "baseY": 653,
+   "foreground": false
+  },
+  {
+   "id": "grave_18",
+   "sprite": "prop_grave_18.png",
+   "x": 801,
+   "y": 645,
+   "baseY": 657,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_9",
+   "sprite": "prop_yard_wall_9.png",
+   "x": 666,
+   "y": 635,
+   "baseY": 657,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_28",
+   "sprite": "prop_yard_wall_28.png",
+   "x": 964,
+   "y": 638,
+   "baseY": 660,
+   "foreground": false
+  },
+  {
+   "id": "grave_13",
+   "sprite": "prop_grave_13.png",
+   "x": 911,
+   "y": 650,
+   "baseY": 662,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_11",
+   "sprite": "prop_yard_wall_11.png",
+   "x": 682,
+   "y": 643,
+   "baseY": 665,
+   "foreground": false
+  },
+  {
+   "id": "grave_19",
+   "sprite": "prop_grave_19.png",
+   "x": 822,
+   "y": 653,
+   "baseY": 667,
+   "foreground": false
+  },
+  {
+   "id": "trees_56",
+   "sprite": "prop_trees_56.png",
+   "x": 986,
+   "y": 633,
+   "baseY": 668,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_30",
+   "sprite": "prop_yard_wall_30.png",
+   "x": 948,
+   "y": 646,
+   "baseY": 668,
+   "foreground": false
+  },
+  {
+   "id": "grave_26",
+   "sprite": "prop_grave_26.png",
+   "x": 774,
+   "y": 659,
+   "baseY": 671,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_13",
+   "sprite": "prop_yard_wall_13.png",
+   "x": 698,
+   "y": 651,
+   "baseY": 673,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_32",
+   "sprite": "prop_yard_wall_32.png",
+   "x": 932,
+   "y": 654,
+   "baseY": 676,
+   "foreground": false
+  },
+  {
+   "id": "grave_20",
+   "sprite": "prop_grave_20.png",
+   "x": 841,
+   "y": 665,
+   "baseY": 677,
+   "foreground": false
+  },
+  {
+   "id": "grave_27",
+   "sprite": "prop_grave_27.png",
+   "x": 790,
+   "y": 655,
+   "baseY": 681,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_15",
+   "sprite": "prop_yard_wall_15.png",
+   "x": 714,
+   "y": 659,
+   "baseY": 681,
+   "foreground": false
+  },
+  {
+   "id": "grave_34",
+   "sprite": "prop_grave_34.png",
+   "x": 751,
+   "y": 669,
+   "baseY": 683,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_34",
+   "sprite": "prop_yard_wall_34.png",
+   "x": 916,
+   "y": 662,
+   "baseY": 684,
+   "foreground": false
+  },
+  {
+   "id": "grave_21",
+   "sprite": "prop_grave_21.png",
+   "x": 857,
+   "y": 661,
+   "baseY": 687,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_17",
+   "sprite": "prop_yard_wall_17.png",
+   "x": 730,
+   "y": 667,
+   "baseY": 689,
+   "foreground": false
+  },
+  {
+   "id": "grave_28",
+   "sprite": "prop_grave_28.png",
+   "x": 814,
+   "y": 679,
+   "baseY": 691,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_35",
+   "sprite": "prop_yard_wall_35.png",
+   "x": 900,
+   "y": 670,
+   "baseY": 692,
+   "foreground": false
+  },
+  {
+   "id": "grave_35",
+   "sprite": "prop_grave_35.png",
+   "x": 766,
+   "y": 667,
+   "baseY": 693,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_19",
+   "sprite": "prop_yard_wall_19.png",
+   "x": 746,
+   "y": 675,
+   "baseY": 697,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_36",
+   "sprite": "prop_yard_wall_36.png",
+   "x": 884,
+   "y": 678,
+   "baseY": 700,
+   "foreground": false
+  },
+  {
+   "id": "grave_29",
+   "sprite": "prop_grave_29.png",
+   "x": 836,
+   "y": 689,
+   "baseY": 701,
+   "foreground": false
+  },
+  {
+   "id": "grave_36",
+   "sprite": "prop_grave_36.png",
+   "x": 792,
+   "y": 691,
+   "baseY": 703,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_21",
+   "sprite": "prop_yard_wall_21.png",
+   "x": 762,
+   "y": 683,
+   "baseY": 705,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_38",
+   "sprite": "prop_yard_wall_38.png",
+   "x": 868,
+   "y": 686,
+   "baseY": 708,
+   "foreground": false
+  },
+  {
+   "id": "grave_37",
+   "sprite": "prop_grave_37.png",
+   "x": 806,
+   "y": 687,
+   "baseY": 713,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_23",
+   "sprite": "prop_yard_wall_23.png",
+   "x": 778,
+   "y": 691,
+   "baseY": 713,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_40",
+   "sprite": "prop_yard_wall_40.png",
+   "x": 852,
+   "y": 694,
+   "baseY": 716,
+   "foreground": false
+  },
+  {
+   "id": "trees_57",
+   "sprite": "prop_trees_57.png",
+   "x": 982,
+   "y": 682,
+   "baseY": 720,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_25",
+   "sprite": "prop_yard_wall_25.png",
+   "x": 794,
+   "y": 699,
+   "baseY": 721,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_42",
+   "sprite": "prop_yard_wall_42.png",
+   "x": 836,
+   "y": 702,
+   "baseY": 724,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_27",
+   "sprite": "prop_yard_wall_27.png",
+   "x": 810,
+   "y": 707,
+   "baseY": 729,
+   "foreground": false
+  },
+  {
+   "id": "yard_wall_44",
+   "sprite": "prop_yard_wall_44.png",
+   "x": 826,
+   "y": 710,
+   "baseY": 729,
+   "foreground": false
+  },
+  {
+   "id": "trees_58",
+   "sprite": "prop_trees_58.png",
+   "x": 871,
+   "y": 690,
+   "baseY": 732,
+   "foreground": false
+  },
+  {
+   "id": "trees_59",
+   "sprite": "prop_trees_59.png",
+   "x": 958,
+   "y": 720,
+   "baseY": 756,
+   "foreground": false
+  },
+  {
+   "id": "wood_edge",
+   "sprite": "prop_wood_edge.png",
+   "x": 0,
+   "y": 308,
+   "baseY": 9999,
+   "foreground": true
+  }
+ ],
+ "hotspots": [
+  {
+   "id": "well",
+   "polygon": [
+    [
+     848,
+     389
+    ],
+    [
+     864,
+     381
+    ],
+    [
+     880,
+     389
+    ],
+    [
+     880,
+     411
+    ],
+    [
+     864,
+     419
+    ],
+    [
+     848,
+     411
+    ]
+   ],
+   "interactPoint": [
+    851,
+    424
+   ],
+   "examine": "The town well. Someone has chalked a cross on the lid, and then another, and another."
+  },
+  {
+   "id": "notice_board",
+   "polygon": [
+    [
+     766,
+     391
+    ],
+    [
+     786,
+     402
+    ],
+    [
+     786,
+     424
+    ],
+    [
+     766,
+     413
+    ]
+   ],
+   "interactPoint": [
+    763,
+    425
+   ],
+   "examine": "The reeve's notices. CURFEW AT DUSK. BAR YOUR DOORS. DO NOT ANSWER IF THE DEAD CALL YOUR NAME."
+  },
+  {
+   "id": "fountain",
+   "polygon": [
+    [
+     1246,
+     505
+    ],
+    [
+     1278,
+     489
+    ],
+    [
+     1310,
+     505
+    ],
+    [
+     1310,
+     525
+    ],
+    [
+     1278,
+     541
+    ],
+    [
+     1246,
+     525
+    ]
+   ],
+   "interactPoint": [
+    1256,
+    539
+   ],
+   "examine": "The fountain has been dry since the summer. Moss in the basin, and coins nobody has dared to take."
+  },
+  {
+   "id": "bridge",
+   "polygon": [
+    [
+     602,
+     433
+    ],
+    [
+     637,
+     416
+    ],
+    [
+     656,
+     425
+    ],
+    [
+     656,
+     435
+    ],
+    [
+     621,
+     453
+    ],
+    [
+     602,
+     443
+    ]
+   ],
+   "interactPoint": [
+    654,
+    420
+   ],
+   "examine": "Fresh scratches on the rail, deep ones, as if something climbed out of the creek."
+  },
+  {
+   "id": "open_graves",
+   "polygon": [
+    [
+     757,
+     592
+    ],
+    [
+     773,
+     584
+    ],
+    [
+     782,
+     588
+    ],
+    [
+     782,
+     594
+    ],
+    [
+     766,
+     602
+    ],
+    [
+     757,
+     598
+    ]
+   ],
+   "interactPoint": [
+    755,
+    603
+   ],
+   "examine": "Another grave dug out from below. The earth is thrown outwards, like Old Wenna's at the chapel."
+  },
+  {
+   "id": "black_mere",
+   "polygon": [
+    [
+     467,
+     190
+    ],
+    [
+     480,
+     184
+    ],
+    [
+     503,
+     184
+    ],
+    [
+     533,
+     191
+    ],
+    [
+     565,
+     203
+    ],
+    [
+     593,
+     218
+    ],
+    [
+     612,
+     234
+    ],
+    [
+     619,
+     247
+    ],
+    [
+     613,
+     257
+    ],
+    [
+     594,
+     260
+    ],
+    [
+     567,
+     256
+    ],
+    [
+     535,
+     247
+    ],
+    [
+     505,
+     233
+    ],
+    [
+     481,
+     217
+    ],
+    [
+     468,
+     202
+    ]
+   ],
+   "interactPoint": [
+    514,
+    252
+   ],
+   "examine": "Blackmere. The reeds lean in towards the shore, though there is no wind."
+  },
+  {
+   "id": "millers_pond",
+   "polygon": [
+    [
+     1098,
+     550
+    ],
+    [
+     1107,
+     546
+    ],
+    [
+     1126,
+     547
+    ],
+    [
+     1153,
+     555
+    ],
+    [
+     1182,
+     566
+    ],
+    [
+     1209,
+     581
+    ],
+    [
+     1229,
+     595
+    ],
+    [
+     1238,
+     607
+    ],
+    [
+     1235,
+     614
+    ],
+    [
+     1221,
+     616
+    ],
+    [
+     1197,
+     611
+    ],
+    [
+     1168,
+     601
+    ],
+    [
+     1140,
+     588
+    ],
+    [
+     1116,
+     573
+    ],
+    [
+     1101,
+     560
+    ]
+   ],
+   "interactPoint": [
+    1110,
+    586
+   ],
+   "examine": "Miller's Pond. The miller's boy swam here every summer. Tonight the water is too still."
+  }
+ ],
+ "exits": [
+  {
+   "id": "road_east",
+   "to": "E1",
+   "polygon": [
+    [
+     1242,
+     638
+    ],
+    [
+     1267,
+     651
+    ],
+    [
+     1227,
+     671
+    ],
+    [
+     1202,
+     658
+    ]
+   ],
+   "spawnPoint": [
+    1203,
+    638
+   ],
+   "label": "The road to Morlaine House",
+   "locked": null
+  },
+  {
+   "id": "road_west",
+   "to": "ashford_west_road",
+   "polygon": [
+    [
+     307,
+     178
+    ],
+    [
+     332,
+     190
+    ],
+    [
+     294,
+     209
+    ],
+    [
+     269,
+     197
+    ]
+   ],
+   "spawnPoint": [
+    328,
+    209
+   ],
+   "label": "The west road",
+   "locked": "The west road runs to Kettle Ford, and the ford is in flood. Not tonight."
+  },
+  {
+   "id": "road_north",
+   "to": "ashford_north_road",
+   "polygon": [
+    [
+     1472,
+     523
+    ],
+    [
+     1498,
+     536
+    ],
+    [
+     1458,
+     556
+    ],
+    [
+     1432,
+     543
+    ]
+   ],
+   "spawnPoint": [
+    1432,
+    524
+   ],
+   "label": "The north road",
+   "locked": "The north road climbs to the shepherds' huts. Morlaine House comes first."
+  },
+  {
+   "id": "to_chapel_square",
+   "to": "chapel_square",
+   "polygon": [
+    [
+     458,
+     545
+    ],
+    [
+     503,
+     568
+    ],
+    [
+     482,
+     578
+    ],
+    [
+     437,
+     556
+    ]
+   ],
+   "spawnPoint": [
+    520,
+    561
+   ],
+   "label": "Chapel square",
+   "locked": null
+  },
+  {
+   "id": "to_town_hall",
+   "to": "ashford_town_hall",
+   "polygon": [
+    [
+     725,
+     384
+    ],
+    [
+     744,
+     393
+    ],
+    [
+     736,
+     398
+    ],
+    [
+     717,
+     388
+    ]
+   ],
+   "spawnPoint": [
+    718,
+    397
+   ],
+   "label": "Ashford Town Hall",
+   "locked": null
+  },
+  {
+   "id": "to_cobb_house",
+   "to": "ashford_cobb_house",
+   "polygon": [
+    [
+     1003,
+     404
+    ],
+    [
+     1022,
+     414
+    ],
+    [
+     1014,
+     418
+    ],
+    [
+     994,
+     408
+    ]
+   ],
+   "spawnPoint": [
+    995,
+    418
+   ],
+   "label": "The Cobb house",
+   "locked": null
+  },
+  {
+   "id": "to_hollin_house",
+   "to": "ashford_hollin_house",
+   "polygon": [
+    [
+     1078,
+     442
+    ],
+    [
+     1097,
+     451
+    ],
+    [
+     1089,
+     456
+    ],
+    [
+     1070,
+     446
+    ]
+   ],
+   "spawnPoint": [
+    1070,
+    455
+   ],
+   "label": "The Hollin house",
+   "locked": null
+  },
+  {
+   "id": "to_merchant",
+   "to": "ashford_merchant",
+   "polygon": [
+    [
+     894,
+     459
+    ],
+    [
+     913,
+     468
+    ],
+    [
+     905,
+     472
+    ],
+    [
+     886,
+     463
+    ]
+   ],
+   "spawnPoint": [
+    886,
+    472
+   ],
+   "label": "Tamsin's Goods",
+   "locked": null
+  },
+  {
+   "id": "to_inn",
+   "to": "ashford_inn",
+   "polygon": [
+    [
+     971,
+     497
+    ],
+    [
+     990,
+     507
+    ],
+    [
+     982,
+     511
+    ],
+    [
+     962,
+     501
+    ]
+   ],
+   "spawnPoint": [
+    963,
+    510
+   ],
+   "label": "The Lantern Inn",
+   "locked": null
+  },
+  {
+   "id": "to_hut",
+   "to": "ashford_hut",
+   "polygon": [
+    [
+     784,
+     477
+    ],
+    [
+     793,
+     481
+    ],
+    [
+     774,
+     491
+    ],
+    [
+     765,
+     487
+    ]
+   ],
+   "spawnPoint": [
+    792,
+    490
+   ],
+   "label": "Old Mag's hut",
+   "locked": null
+  },
+  {
+   "id": "to_chapel",
+   "to": "ashford_chapel",
+   "polygon": [
+    [
+     548,
+     528
+    ],
+    [
+     556,
+     532
+    ],
+    [
+     537,
+     542
+    ],
+    [
+     528,
+     538
+    ]
+   ],
+   "spawnPoint": [
+    555,
+    542
+   ],
+   "label": "Ashford Chapel",
+   "locked": null
+  }
+ ],
+ "encounters": [
+  {
+   "id": "graveyard",
+   "table": "graveyard",
+   "polygon": [
+    [
+     758,
+     542
+    ],
+    [
+     979,
+     653
+    ],
+    [
+     829,
+     728
+    ],
+    [
+     608,
+     618
+    ]
+   ]
+  },
+  {
+   "id": "road_0",
+   "table": null,
+   "polygon": [
+    [
+     432,
+     280
+    ],
+    [
+     505,
+     316
+    ],
+    [
+     602,
+     363
+    ],
+    [
+     696,
+     409
+    ],
+    [
+     796,
+     458
+    ],
+    [
+     896,
+     507
+    ],
+    [
+     1007,
+     561
+    ],
+    [
+     1157,
+     635
+    ],
+    [
+     1281,
+     696
+    ],
+    [
+     1299,
+     686
+    ],
+    [
+     1299,
+     686
+    ],
+    [
+     1317,
+     677
+    ],
+    [
+     1193,
+     616
+    ],
+    [
+     1043,
+     542
+    ],
+    [
+     933,
+     488
+    ],
+    [
+     833,
+     439
+    ],
+    [
+     733,
+     391
+    ],
+    [
+     638,
+     345
+    ],
+    [
+     541,
+     297
+    ],
+    [
+     469,
+     262
+    ]
+   ]
+  },
+  {
+   "id": "road_1",
+   "table": null,
+   "polygon": [
+    [
+     201,
+     163
+    ],
+    [
+     259,
+     192
+    ],
+    [
+     329,
+     227
+    ],
+    [
+     383,
+     256
+    ],
+    [
+     433,
+     281
+    ],
+    [
+     477,
+     297
+    ],
+    [
+     523,
+     308
+    ],
+    [
+     575,
+     311
+    ],
+    [
+     625,
+     308
+    ],
+    [
+     668,
+     300
+    ],
+    [
+     705,
+     290
+    ],
+    [
+     747,
+     281
+    ],
+    [
+     788,
+     274
+    ],
+    [
+     826,
+     273
+    ],
+    [
+     864,
+     276
+    ],
+    [
+     903,
+     285
+    ],
+    [
+     942,
+     299
+    ],
+    [
+     974,
+     313
+    ],
+    [
+     1014,
+     333
+    ],
+    [
+     1068,
+     360
+    ],
+    [
+     1158,
+     405
+    ],
+    [
+     1343,
+     498
+    ],
+    [
+     1510,
+     581
+    ],
+    [
+     1528,
+     572
+    ],
+    [
+     1528,
+     572
+    ],
+    [
+     1546,
+     563
+    ],
+    [
+     1379,
+     479
+    ],
+    [
+     1194,
+     387
+    ],
+    [
+     1105,
+     342
+    ],
+    [
+     1050,
+     315
+    ],
+    [
+     1010,
+     294
+    ],
+    [
+     974,
+     279
+    ],
+    [
+     929,
+     263
+    ],
+    [
+     880,
+     251
+    ],
+    [
+     828,
+     247
+    ],
+    [
+     777,
+     249
+    ],
+    [
+     728,
+     257
+    ],
+    [
+     683,
+     267
+    ],
+    [
+     646,
+     276
+    ],
+    [
+     613,
+     283
+    ],
+    [
+     575,
+     285
+    ],
+    [
+     536,
+     283
+    ],
+    [
+     505,
+     275
+    ],
+    [
+     468,
+     261
+    ],
+    [
+     420,
+     238
+    ],
+    [
+     366,
+     209
+    ],
+    [
+     296,
+     174
+    ],
+    [
+     239,
+     145
+    ]
+   ]
+  },
+  {
+   "id": "road_2",
+   "table": null,
+   "polygon": [
+    [
+     664,
+     381
+    ],
+    [
+     652,
+     391
+    ],
+    [
+     637,
+     404
+    ],
+    [
+     621,
+     417
+    ],
+    [
+     605,
+     430
+    ],
+    [
+     593,
+     445
+    ],
+    [
+     585,
+     462
+    ],
+    [
+     584,
+     482
+    ],
+    [
+     589,
+     503
+    ],
+    [
+     602,
+     526
+    ],
+    [
+     622,
+     548
+    ],
+    [
+     651,
+     570
+    ],
+    [
+     675,
+     586
+    ],
+    [
+     696,
+     578
+    ],
+    [
+     696,
+     578
+    ],
+    [
+     717,
+     571
+    ],
+    [
+     694,
+     555
+    ],
+    [
+     668,
+     535
+    ],
+    [
+     651,
+     517
+    ],
+    [
+     640,
+     498
+    ],
+    [
+     636,
+     481
+    ],
+    [
+     637,
+     466
+    ],
+    [
+     643,
+     453
+    ],
+    [
+     652,
+     442
+    ],
+    [
+     666,
+     430
+    ],
+    [
+     681,
+     418
+    ],
+    [
+     697,
+     405
+    ],
+    [
+     709,
+     395
+    ]
+   ]
+  },
+  {
+   "id": "road_3",
+   "table": null,
+   "polygon": [
+    [
+     1046,
+     331
+    ],
+    [
+     961,
+     373
+    ],
+    [
+     865,
+     421
+    ],
+    [
+     815,
+     446
+    ],
+    [
+     852,
+     464
+    ],
+    [
+     902,
+     440
+    ],
+    [
+     997,
+     392
+    ],
+    [
+     1082,
+     349
+    ]
+   ]
+  },
+  {
+   "id": "road_4",
+   "table": null,
+   "polygon": [
+    [
+     929,
+     408
+    ],
+    [
+     999,
+     442
+    ],
+    [
+     1079,
+     483
+    ],
+    [
+     1121,
+     504
+    ],
+    [
+     1158,
+     485
+    ],
+    [
+     1116,
+     464
+    ],
+    [
+     1035,
+     424
+    ],
+    [
+     966,
+     389
+    ]
+   ]
+  },
+  {
+   "id": "road_5",
+   "table": null,
+   "polygon": [
+    [
+     1238,
+     427
+    ],
+    [
+     1182,
+     455
+    ],
+    [
+     1120,
+     485
+    ],
+    [
+     1098,
+     498
+    ],
+    [
+     1087,
+     504
+    ],
+    [
+     1067,
+     510
+    ],
+    [
+     1045,
+     514
+    ],
+    [
+     1024,
+     514
+    ],
+    [
+     1001,
+     511
+    ],
+    [
+     974,
+     504
+    ],
+    [
+     952,
+     496
+    ],
+    [
+     938,
+     507
+    ],
+    [
+     938,
+     507
+    ],
+    [
+     923,
+     518
+    ],
+    [
+     948,
+     526
+    ],
+    [
+     983,
+     535
+    ],
+    [
+     1018,
+     539
+    ],
+    [
+     1054,
+     539
+    ],
+    [
+     1088,
+     534
+    ],
+    [
+     1118,
+     525
+    ],
+    [
+     1136,
+     516
+    ],
+    [
+     1158,
+     503
+    ],
+    [
+     1218,
+     473
+    ],
+    [
+     1274,
+     445
+    ]
+   ]
+  },
+  {
+   "id": "road_6",
+   "table": null,
+   "polygon": [
+    [
+     603,
+     498
+    ],
+    [
+     594,
+     510
+    ],
+    [
+     577,
+     522
+    ],
+    [
+     550,
+     533
+    ],
+    [
+     544,
+     535
+    ],
+    [
+     560,
+     545
+    ],
+    [
+     566,
+     543
+    ],
+    [
+     595,
+     531
+    ],
+    [
+     615,
+     516
+    ],
+    [
+     626,
+     503
+    ]
+   ]
+  },
+  {
+   "id": "road_7",
+   "table": null,
+   "polygon": [
+    [
+     541,
+     537
+    ],
+    [
+     529,
+     548
+    ],
+    [
+     506,
+     558
+    ],
+    [
+     464,
+     563
+    ],
+    [
+     455,
+     564
+    ],
+    [
+     460,
+     576
+    ],
+    [
+     470,
+     575
+    ],
+    [
+     517,
+     569
+    ],
+    [
+     548,
+     556
+    ],
+    [
+     563,
+     543
+    ]
+   ]
+  },
+  {
+   "id": "road_8",
+   "table": null,
+   "polygon": [
+    [
+     786,
+     493
+    ],
+    [
+     806,
+     493
+    ],
+    [
+     831,
+     489
+    ],
+    [
+     853,
+     479
+    ],
+    [
+     858,
+     477
+    ],
+    [
+     841,
+     468
+    ],
+    [
+     837,
+     470
+    ],
+    [
+     818,
+     478
+    ],
+    [
+     801,
+     481
+    ],
+    [
+     785,
+     481
+    ]
+   ]
+  },
+  {
+   "id": "town",
+   "table": null,
+   "polygon": [
+    [
+     883,
+     232
+    ],
+    [
+     1290,
+     435
+    ],
+    [
+     1040,
+     560
+    ],
+    [
+     634,
+     357
+    ]
+   ]
+  },
+  {
+   "id": "park",
+   "table": null,
+   "polygon": [
+    [
+     1278,
+     460
+    ],
+    [
+     1408,
+     525
+    ],
+    [
+     1278,
+     590
+    ],
+    [
+     1149,
+     525
+    ]
+   ]
+  },
+  {
+   "id": "lake_0",
+   "table": "water",
+   "polygon": [
+    [
+     638,
+     270
+    ],
+    [
+     616,
+     276
+    ],
+    [
+     586,
+     276
+    ],
+    [
+     551,
+     270
+    ],
+    [
+     515,
+     259
+    ],
+    [
+     482,
+     244
+    ],
+    [
+     455,
+     226
+    ],
+    [
+     439,
+     209
+    ],
+    [
+     433,
+     192
+    ],
+    [
+     439,
+     179
+    ],
+    [
+     456,
+     170
+    ],
+    [
+     483,
+     167
+    ],
+    [
+     516,
+     170
+    ],
+    [
+     552,
+     178
+    ],
+    [
+     587,
+     191
+    ],
+    [
+     617,
+     208
+    ],
+    [
+     639,
+     226
+    ],
+    [
+     651,
+     243
+    ],
+    [
+     650,
+     258
+    ]
+   ]
+  },
+  {
+   "id": "lake_1",
+   "table": "water",
+   "polygon": [
+    [
+     1261,
+     627
+    ],
+    [
+     1241,
+     632
+    ],
+    [
+     1214,
+     631
+    ],
+    [
+     1182,
+     625
+    ],
+    [
+     1148,
+     614
+    ],
+    [
+     1116,
+     599
+    ],
+    [
+     1090,
+     582
+    ],
+    [
+     1073,
+     566
+    ],
+    [
+     1065,
+     550
+    ],
+    [
+     1069,
+     539
+    ],
+    [
+     1084,
+     531
+    ],
+    [
+     1107,
+     530
+    ],
+    [
+     1138,
+     533
+    ],
+    [
+     1171,
+     542
+    ],
+    [
+     1204,
+     555
+    ],
+    [
+     1233,
+     571
+    ],
+    [
+     1256,
+     588
+    ],
+    [
+     1268,
+     604
+    ],
+    [
+     1270,
+     618
+    ]
+   ]
+  },
+  {
+   "id": "creek",
+   "table": "water",
+   "polygon": [
+    [
+     130,
+     201
+    ],
+    [
+     178,
+     222
+    ],
+    [
+     244,
+     251
+    ],
+    [
+     292,
+     275
+    ],
+    [
+     322,
+     294
+    ],
+    [
+     352,
+     315
+    ],
+    [
+     392,
+     334
+    ],
+    [
+     434,
+     351
+    ],
+    [
+     469,
+     365
+    ],
+    [
+     494,
+     381
+    ],
+    [
+     518,
+     398
+    ],
+    [
+     545,
+     415
+    ],
+    [
+     573,
+     430
+    ],
+    [
+     595,
+     441
+    ],
+    [
+     605,
+     451
+    ],
+    [
+     611,
+     465
+    ],
+    [
+     628,
+     483
+    ],
+    [
+     657,
+     500
+    ],
+    [
+     691,
+     515
+    ],
+    [
+     727,
+     530
+    ],
+    [
+     766,
+     544
+    ],
+    [
+     803,
+     557
+    ],
+    [
+     836,
+     573
+    ],
+    [
+     869,
+     592
+    ],
+    [
+     907,
+     612
+    ],
+    [
+     946,
+     627
+    ],
+    [
+     985,
+     640
+    ],
+    [
+     1039,
+     662
+    ],
+    [
+     1123,
+     701
+    ],
+    [
+     1199,
+     738
+    ],
+    [
+     1215,
+     745
+    ],
+    [
+     1262,
+     720
+    ],
+    [
+     1246,
+     713
+    ],
+    [
+     1169,
+     677
+    ],
+    [
+     1085,
+     637
+    ],
+    [
+     1026,
+     613
+    ],
+    [
+     986,
+     599
+    ],
+    [
+     952,
+     587
+    ],
+    [
+     919,
+     569
+    ],
+    [
+     885,
+     550
+    ],
+    [
+     846,
+     531
+    ],
+    [
+     805,
+     516
+    ],
+    [
+     768,
+     503
+    ],
+    [
+     735,
+     490
+    ],
+    [
+     705,
+     476
+    ],
+    [
+     684,
+     464
+    ],
+    [
+     676,
+     454
+    ],
+    [
+     669,
+     439
+    ],
+    [
+     650,
+     421
+    ],
+    [
+     622,
+     406
+    ],
+    [
+     596,
+     393
+    ],
+    [
+     573,
+     378
+    ],
+    [
+     548,
+     361
+    ],
+    [
+     517,
+     342
+    ],
+    [
+     477,
+     324
+    ],
+    [
+     437,
+     308
+    ],
+    [
+     403,
+     292
+    ],
+    [
+     377,
+     274
+    ],
+    [
+     343,
+     252
+    ],
+    [
+     290,
+     226
+    ],
+    [
+     223,
+     196
+    ],
+    [
+     174,
+     175
+    ]
+   ]
+  },
+  {
+   "id": "north_wood",
+   "table": "forest",
+   "polygon": [
+    [
+     560,
+     69
+    ],
+    [
+     805,
+     191
+    ],
+    [
+     730,
+     226
+    ],
+    [
+     656,
+     234
+    ],
+    [
+     530,
+     175
+    ],
+    [
+     427,
+     135
+    ]
+   ]
+  },
+  {
+   "id": "south_wood",
+   "table": "forest",
+   "polygon": [
+    [
+     283,
+     207
+    ],
+    [
+     501,
+     318
+    ],
+    [
+     621,
+     379
+    ],
+    [
+     629,
+     402
+    ],
+    [
+     552,
+     444
+    ],
+    [
+     398,
+     522
+    ],
+    [
+     26,
+     336
+    ]
+   ]
+  },
+  {
+   "id": "outskirts",
+   "table": "outskirts",
+   "polygon": [
+    [
+     560,
+     48
+    ],
+    [
+     1520,
+     528
+    ],
+    [
+     944,
+     816
+    ],
+    [
+     -16,
+     336
+    ]
+   ]
+  }
+ ]
+}

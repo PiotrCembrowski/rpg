@@ -1,0 +1,446 @@
+{
+  "id": "ashford_cobb_house",
+  "name": "The Cobb House",
+  "subtitle": "Ashford \u00b7 Night",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 312,
+    "originY": 170,
+    "tilesX": 10,
+    "tilesY": 9,
+    "wallHeight": 104,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "npc_goodwife",
+      "sprite": "prop_npc_goodwife.png",
+      "x": 315,
+      "y": 160,
+      "baseY": 209,
+      "foreground": false
+    },
+    {
+      "id": "cradle",
+      "sprite": "prop_cradle.png",
+      "x": 278,
+      "y": 204,
+      "baseY": 225,
+      "foreground": false
+    },
+    {
+      "id": "bed_children",
+      "sprite": "prop_bed_children.png",
+      "x": 195,
+      "y": 200,
+      "baseY": 246,
+      "foreground": false
+    },
+    {
+      "id": "npc_pip",
+      "sprite": "prop_npc_pip.png",
+      "x": 271,
+      "y": 206,
+      "baseY": 244,
+      "foreground": false
+    },
+    {
+      "id": "chair_5.6_3.4",
+      "sprite": "prop_chair_5.6_3.4.png",
+      "x": 339,
+      "y": 214,
+      "baseY": 250,
+      "foreground": false
+    },
+    {
+      "id": "bed_parents",
+      "sprite": "prop_bed_parents.png",
+      "x": 385,
+      "y": 213,
+      "baseY": 266,
+      "foreground": false
+    },
+    {
+      "id": "table_4.2_4.2",
+      "sprite": "prop_table_4.2_4.2.png",
+      "x": 291,
+      "y": 217,
+      "baseY": 265,
+      "foreground": false
+    },
+    {
+      "id": "chair_4.5_5.8",
+      "sprite": "prop_chair_4.5_5.8.png",
+      "x": 283,
+      "y": 227,
+      "baseY": 260,
+      "foreground": false
+    },
+    {
+      "id": "table_items",
+      "sprite": "prop_table_items.png",
+      "x": 305,
+      "y": 223,
+      "baseY": 265,
+      "foreground": false
+    },
+    {
+      "id": "flour_crate",
+      "sprite": "prop_flour_crate.png",
+      "x": 372,
+      "y": 258,
+      "baseY": 283,
+      "foreground": false
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "cradle",
+      "polygon": [
+        [
+          280,
+          208
+        ],
+        [
+          289,
+          203
+        ],
+        [
+          304,
+          210
+        ],
+        [
+          304,
+          220
+        ],
+        [
+          294,
+          225
+        ],
+        [
+          280,
+          218
+        ]
+      ],
+      "interactPoint": [
+        276,
+        226
+      ],
+      "examine": "An empty cradle, still rocking. No one is near it."
+    },
+    {
+      "id": "bed_parents",
+      "polygon": [
+        [
+          385,
+          232
+        ],
+        [
+          424,
+          213
+        ],
+        [
+          446,
+          224
+        ],
+        [
+          446,
+          246
+        ],
+        [
+          408,
+          266
+        ],
+        [
+          385,
+          254
+        ]
+      ],
+      "interactPoint": [
+        369,
+        256
+      ],
+      "examine": "Jory Cobb's side of the bed is soaked through, and smells of the mere."
+    },
+    {
+      "id": "window",
+      "polygon": [
+        [
+          260,
+          161
+        ],
+        [
+          240,
+          172
+        ],
+        [
+          240,
+          128
+        ],
+        [
+          260,
+          117
+        ]
+      ],
+      "interactPoint": [
+        273,
+        211
+      ],
+      "examine": "Wet handprints on the outside of the glass. They are low down, about the height of a kneeling man."
+    },
+    {
+      "id": "pot",
+      "polygon": [
+        [
+          360,
+          180
+        ],
+        [
+          369,
+          175
+        ],
+        [
+          385,
+          183
+        ],
+        [
+          385,
+          213
+        ],
+        [
+          376,
+          218
+        ],
+        [
+          360,
+          210
+        ]
+      ],
+      "interactPoint": [
+        353,
+        221
+      ],
+      "examine": "Eel stew. Nobody has eaten it."
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_town",
+      "to": "ashford_town",
+      "polygon": [
+        [
+          240,
+          268
+        ],
+        [
+          275,
+          286
+        ],
+        [
+          265,
+          290
+        ],
+        [
+          230,
+          273
+        ]
+      ],
+      "spawnPoint": [
+        270,
+        270
+      ],
+      "label": "Out to Ashford",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        336,
+        228
+      ],
+      [
+        336,
+        227
+      ]
+    ],
+    "embers": [
+      [
+        385,
+        188
+      ],
+      [
+        377,
+        190
+      ],
+      [
+        380,
+        190
+      ],
+      [
+        382,
+        190
+      ],
+      [
+        386,
+        190
+      ],
+      [
+        376,
+        191
+      ],
+      [
+        379,
+        191
+      ],
+      [
+        381,
+        191
+      ],
+      [
+        377,
+        192
+      ],
+      [
+        378,
+        192
+      ],
+      [
+        379,
+        192
+      ],
+      [
+        381,
+        192
+      ],
+      [
+        381,
+        193
+      ],
+      [
+        375,
+        194
+      ],
+      [
+        385,
+        195
+      ],
+      [
+        387,
+        195
+      ],
+      [
+        375,
+        196
+      ],
+      [
+        384,
+        196
+      ],
+      [
+        386,
+        196
+      ],
+      [
+        375,
+        197
+      ],
+      [
+        382,
+        197
+      ],
+      [
+        387,
+        198
+      ],
+      [
+        377,
+        199
+      ],
+      [
+        378,
+        199
+      ],
+      [
+        383,
+        199
+      ],
+      [
+        384,
+        199
+      ],
+      [
+        375,
+        200
+      ],
+      [
+        383,
+        200
+      ],
+      [
+        377,
+        201
+      ],
+      [
+        386,
+        201
+      ],
+      [
+        381,
+        202
+      ],
+      [
+        391,
+        202
+      ],
+      [
+        380,
+        203
+      ],
+      [
+        383,
+        204
+      ],
+      [
+        386,
+        205
+      ],
+      [
+        387,
+        206
+      ],
+      [
+        392,
+        209
+      ],
+      [
+        392,
+        210
+      ]
+    ],
+    "glows": [
+      {
+        "x": 369,
+        "y": 213,
+        "radius": 36,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 336,
+        "y": 230,
+        "radius": 14,
+        "color": "#E09A6A"
+      }
+    ]
+  }
+}

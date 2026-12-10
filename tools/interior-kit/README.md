@@ -7,7 +7,11 @@ Requirements: Python 3.10+, `pip install pillow numpy`.
 ```
 python3 rooms2.py foyer    out/scenes/foyer
 python3 rooms2.py library  out/scenes/library
+python3 ashford.py all     ../../assets/scenes      # Ashford's seven buildings (ashford_<room>/)
 ```
+
+`ashford.py` also draws the townsfolk (`person()`: flat colours, 1 px outline, light from the
+left, like the hero sprites; props named `npc_<who>`) and writes the `lights` data itself.
 
 Each run writes `bg.png`, `prop_*.png` (cut-outs for depth sorting), `walkmask.png`, `lightmap.png` and `scene.json`.
 

@@ -1,0 +1,373 @@
+{
+  "id": "ashford_chapel",
+  "name": "Ashford Chapel",
+  "subtitle": "Ashford \u00b7 Night",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 352,
+    "originY": 150,
+    "tilesX": 10,
+    "tilesY": 14,
+    "wallHeight": 140,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "candelabra_2.0_1.6",
+      "sprite": "prop_candelabra_2.0_1.6.png",
+      "x": 353,
+      "y": 134,
+      "baseY": 182,
+      "foreground": false
+    },
+    {
+      "id": "altar",
+      "sprite": "prop_altar.png",
+      "x": 379,
+      "y": 149,
+      "baseY": 209,
+      "foreground": false
+    },
+    {
+      "id": "pew_w_4.0",
+      "sprite": "prop_pew_w_4.0.png",
+      "x": 294,
+      "y": 171,
+      "baseY": 220,
+      "foreground": false
+    },
+    {
+      "id": "pew_w_5.6",
+      "sprite": "prop_pew_w_5.6.png",
+      "x": 269,
+      "y": 184,
+      "baseY": 232,
+      "foreground": false
+    },
+    {
+      "id": "candelabra_8.0_1.6",
+      "sprite": "prop_candelabra_8.0_1.6.png",
+      "x": 449,
+      "y": 182,
+      "baseY": 230,
+      "foreground": false
+    },
+    {
+      "id": "pew_w_7.2",
+      "sprite": "prop_pew_w_7.2.png",
+      "x": 243,
+      "y": 197,
+      "baseY": 245,
+      "foreground": false
+    },
+    {
+      "id": "pew_e_4.0",
+      "sprite": "prop_pew_e_4.0.png",
+      "x": 371,
+      "y": 210,
+      "baseY": 258,
+      "foreground": false
+    },
+    {
+      "id": "pew_w_8.8",
+      "sprite": "prop_pew_w_8.8.png",
+      "x": 218,
+      "y": 210,
+      "baseY": 258,
+      "foreground": false
+    },
+    {
+      "id": "npc_hobb",
+      "sprite": "prop_npc_hobb.png",
+      "x": 208,
+      "y": 206,
+      "baseY": 256,
+      "foreground": false
+    },
+    {
+      "id": "pew_e_5.6",
+      "sprite": "prop_pew_e_5.6.png",
+      "x": 346,
+      "y": 222,
+      "baseY": 271,
+      "foreground": false
+    },
+    {
+      "id": "pew_e_7.2",
+      "sprite": "prop_pew_e_7.2.png",
+      "x": 320,
+      "y": 235,
+      "baseY": 284,
+      "foreground": false
+    },
+    {
+      "id": "pew_e_8.8",
+      "sprite": "prop_pew_e_8.8.png",
+      "x": 294,
+      "y": 248,
+      "baseY": 296,
+      "foreground": false
+    },
+    {
+      "id": "font",
+      "sprite": "prop_font.png",
+      "x": 280,
+      "y": 274,
+      "baseY": 311,
+      "foreground": false
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "altar",
+      "polygon": [
+        [
+          380,
+          157
+        ],
+        [
+          396,
+          149
+        ],
+        [
+          441,
+          171
+        ],
+        [
+          441,
+          201
+        ],
+        [
+          425,
+          209
+        ],
+        [
+          380,
+          187
+        ]
+      ],
+      "interactPoint": [
+        379,
+        216
+      ],
+      "examine": "The altar. Father Malachai blessed it again before he left. Kneeling here, the company's wounds close."
+    },
+    {
+      "id": "font",
+      "polygon": [
+        [
+          284,
+          283
+        ],
+        [
+          297,
+          276
+        ],
+        [
+          310,
+          283
+        ],
+        [
+          310,
+          305
+        ],
+        [
+          297,
+          311
+        ],
+        [
+          284,
+          305
+        ]
+      ],
+      "interactPoint": [
+        265,
+        305
+      ],
+      "examine": "The font has been filled to the brim. Hobb fills it every evening. By morning it is always half empty."
+    },
+    {
+      "id": "windows",
+      "polygon": [
+        [
+          268,
+          151
+        ],
+        [
+          249,
+          161
+        ],
+        [
+          249,
+          91
+        ],
+        [
+          268,
+          81
+        ]
+      ],
+      "interactPoint": [
+        281,
+        194
+      ],
+      "examine": "Red glass: Saint Edra holding back the flood with her hands. The lead is old and the water in the picture looks almost real."
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_square",
+      "to": "chapel_square",
+      "polygon": [
+        [
+          200,
+          288
+        ],
+        [
+          235,
+          306
+        ],
+        [
+          225,
+          310
+        ],
+        [
+          190,
+          293
+        ]
+      ],
+      "spawnPoint": [
+        230,
+        290
+      ],
+      "label": "Out to the chapel square",
+      "locked": null
+    },
+    {
+      "id": "to_town",
+      "to": "ashford_town",
+      "polygon": [
+        [
+          178,
+          242
+        ],
+        [
+          188,
+          247
+        ],
+        [
+          164,
+          259
+        ],
+        [
+          154,
+          254
+        ]
+      ],
+      "spawnPoint": [
+        186,
+        258
+      ],
+      "label": "Side door to Ashford",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        353,
+        135
+      ],
+      [
+        353,
+        134
+      ],
+      [
+        358,
+        135
+      ],
+      [
+        358,
+        134
+      ],
+      [
+        363,
+        135
+      ],
+      [
+        363,
+        134
+      ],
+      [
+        395,
+        150
+      ],
+      [
+        395,
+        149
+      ],
+      [
+        430,
+        168
+      ],
+      [
+        430,
+        167
+      ],
+      [
+        449,
+        183
+      ],
+      [
+        449,
+        182
+      ],
+      [
+        454,
+        183
+      ],
+      [
+        454,
+        182
+      ],
+      [
+        459,
+        183
+      ],
+      [
+        459,
+        182
+      ]
+    ],
+    "embers": [],
+    "glows": [
+      {
+        "x": 358,
+        "y": 138,
+        "radius": 14,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 413,
+        "y": 162,
+        "radius": 14,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 454,
+        "y": 186,
+        "radius": 14,
+        "color": "#E09A6A"
+      }
+    ]
+  }
+}

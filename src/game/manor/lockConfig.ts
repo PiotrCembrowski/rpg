@@ -56,8 +56,8 @@ export const CONDITIONS = {
     todo: 'TODO(puzzle): opening is automatic from the Family Crypt side for now.',
   },
   minstrels_drop: { kind: 'oneWay', from: 'U1' },
-  ashford_chapel_closed: { kind: 'never', todo: 'TODO(story): the chapel interior is a later scene.' },
-  ashford_town_closed: { kind: 'never', todo: 'TODO(story): Ashford town is a later scene.' },
+  ashford_ford_flooded: { kind: 'never', todo: 'TODO(story): the west road to Kettle Ford is a later scene.' },
+  ashford_north_road: { kind: 'never', todo: "TODO(story): the north road to the shepherds' huts is a later scene." },
   gate_key: { kind: 'items', items: ['gate_key'] },
   brass_key: { kind: 'items', items: ['brass_key'] },
   star_chart: { kind: 'items', items: ['star_chart'] },
@@ -77,9 +77,9 @@ export const LOCK_TEXTS: Readonly<Record<string, ConditionId>> = {
   'Bolted from below': 'trapdoor_unbolted',
   'Opened from the crypt side': 'crypt_tunnel_open',
   'One-way drop into the ballroom': 'minstrels_drop',
-  // Ashford chapel square (prologue): the story points down the east road.
-  'Not now. Morlaine House first.': 'ashford_chapel_closed',
-  'Your people need you at Morlaine House.': 'ashford_town_closed',
+  // Ashford town: the roads that lead off the map.
+  'The west road runs to Kettle Ford, and the ford is in flood. Not tonight.': 'ashford_ford_flooded',
+  "The north road climbs to the shepherds' huts. Morlaine House comes first.": 'ashford_north_road',
 };
 
 /**

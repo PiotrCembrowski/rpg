@@ -243,7 +243,7 @@
   "exits": [
     {
       "id": "to_chapel",
-      "to": "G_chapel_interior",
+      "to": "ashford_chapel",
       "polygon": [
         [
           380,
@@ -267,7 +267,7 @@
         232
       ],
       "label": "Ashford Chapel",
-      "locked": "Not now. Morlaine House first."
+      "locked": null
     },
     {
       "id": "road_to_manor",
@@ -322,8 +322,8 @@
         238,
         292
       ],
-      "label": "Ashford town (placeholder)",
-      "locked": "Your people need you at Morlaine House."
+      "label": "Ashford town",
+      "locked": null
     }
   ]
 }

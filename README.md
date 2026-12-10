@@ -46,6 +46,8 @@ Keys in exploration scenes: **M** opens the map. Debug: **F7** opens the house d
 ```
 assets/                      art + data (file names in JSON are relative to the JSON's folder)
   sprites/heroes/            aldric/elira/malachai/garron.png, heroes_sheet.png, heroes.json
+  sprites/enemies/           drowned/skeleton/wraith.png (40×64, like the heroes)
+  battle/                    battle backdrops: forest, lakeshore, graveyard, outskirts (640×360)
   ui/title_bg.png
   scenes/<folder>/           one folder per exploration scene: scene.json + its PNGs
   manor/                     manor.json (the house graph) and maps/<floor>.png
@@ -53,7 +55,11 @@ assets/                      art + data (file names in JSON are relative to the 
   audio/                     sound effects and music by id (empty for now: see "Audio")
 docs/reference/              reference renders for visual checks
 tools/interior-kit/          Python generator for the manor interiors (see its README),
-                             plus lights.py, which writes the flicker data into scene.json
+                             plus lights.py, which writes the flicker data into scene.json,
+                             and ashford.py, Ashford's seven building interiors
+tools/town-kit/              town.py + townkit.py: the Ashford town map (scrolling, 1504×832)
+tools/enemy-kit/             enemies.py: the three enemy sprites
+tools/battle-kit/            backdrops.py: the four battle backdrops
 src/
   engine/                    framework-free plumbing: integer scaling, display, input
                              (keys, held directions, gamepad), scenes, loop
@@ -63,7 +69,9 @@ src/
     exploration/             the exploration scene system (see below)
     manor/                   Morlaine House: graph, game state, locks, placeholder rooms,
                              room behaviours, map screen, debug panel (see below)
-    story/                   places outside the house (Ashford's chapel square), New Game
+    story/                   places outside the house (Ashford: chapel square, town,
+                             buildings and their people), New Game
+    battle/                  random encounters, battle rules and the battle screen
     cutscene/                cutscene validation, player and director (see "Cutscenes")
     dialogue/                dialogue box: wrapping, typewriter, view
     audio/                   AudioService: sfx and crossfaded music by id
@@ -221,13 +229,71 @@ points are walkable.
   The game saves once control is handed over, never during the cutscene.
 - **After the cutscene** Elira, Garron and Malachai stand on their marks and can be talked
   to, the townsfolk say their line, and the chapel door, open grave and cart can be
-  examined. The chapel and town exits are locked (`ashford_chapel_closed`,
-  `ashford_town_closed` in `lockConfig.ts`, both TODO). The east road (`road_to_manor`, with
-  the quest marker) leads to E1. Taking it sets `party_left_ashford`: from then on the
+  examined. The chapel door leads into Ashford Chapel and the west lane into the town (see
+  below). The east road (`road_to_manor`, with the quest marker) leads to E1. Taking it sets `party_left_ashford`: from then on the
   companions are gone from the square and only Aldric walks. E1 has an exit back.
 - **Loading** a save made after the prologue goes straight to the saved location; the
   prologue plays only while `prologue_done` is unset. Debug: F7 → **Replay prologue**
   clears `prologue_done` and `party_left_ashford` and plays it again.
+
+## Ashford: the town and its buildings
+
+`src/game/story/ashford.ts` adds the town and every building on it as story locations:
+
+| location | scene | inside |
+| --- | --- | --- |
+| `ashford_town` | `scenes/ashford_town/` (1504×832, scrolls) | the town map, with woods, two lakes, the creek and graveyard |
+| `ashford_town_hall` | Ashford Town Hall | Reeve Harlan Voss, Edwy the clerk |
+| `ashford_cobb_house` | The Cobb House | Mother Cobb, Pip |
+| `ashford_hollin_house` | The Hollin House | Oswin Hollin |
+| `ashford_merchant` | Tamsin's Goods | Tamsin |
+| `ashford_inn` | The Lantern Inn | Bram, Fen, Ysolde, a hooded stranger. **Rest** on the stairs |
+| `ashford_hut` | Old Mag's Hut | Old Mag (she says how to beat ghosts) |
+| `ashford_chapel` | Ashford Chapel | Hobb the sexton. **Pray** at the altar |
+
+- Each building's door on the town map leads in; the front edge of each room leads back out.
+  The chapel's front leads to the chapel square, its side door to the town.
+- People are props named `npc_<who>`; `people` in `ashford.ts` gives each one's line.
+- `rest` names hotspots with a rest button (**Rest**, **Pray**); it heals the whole company.
+- The town's west and north roads are shut (`ashford_ford_flooded`, `ashford_north_road`,
+  TODO). Its east road leads to E1, like the square's, and also counts as the company leaving.
+
+### Random encounters
+
+Nothing is shown on the map: fights start out of nowhere, as in Pokémon. `scene.json` may
+list `encounters`: polygons with a table id, first match wins, and `table: null` marks safe
+ground. The town lists the lamplit streets and the park as safe, then the water (`water`:
+the drowned), the graveyard (`graveyard`), the woods (`forest`) and, last, the whole map
+(`outskirts`). Skeletons and wraiths are the forest, graveyard and outskirts tables.
+
+`battle/encounters.ts`: every 16 px walked rolls the zone's rate (forest and water 6 %, the
+graveyard 7 %, outskirts 3.5 %). After arriving somewhere, and after each fight, the first
+160 px are always quiet.
+
+### Battles
+
+The fight opens over the map: three white flashes, black blinds, then the battle screen
+fades in (`battle/BattleScreen.ts`, an overlay over the exploration scene, so afterwards
+the hero carries on from the same spot). The dead stand on the left, the whole company of
+four on the right, on the table's backdrop.
+
+- **Turns**: each round everyone acts once, fastest first (`battle/battle.ts`).
+- **Commands**: Attack (choose a foe), the hero's skill, Defend (half damage until their next
+  turn), Flee (quicker companies get away more easily). Arrows or the mouse; holding Enter
+  hurries the action along.
+- **Skills**: Aldric **Oath Strike** (holy blow, strength and faith), Elira **Volley** (every
+  foe), Malachai **Prayer** (heals everyone, raises the fallen), Garron **Hold the Line** (the
+  company takes half damage until his next turn). Each rests for a few turns after use.
+- **Numbers** (`battle/combatants.ts`): max HP = 20 + hp × 6, attack = 4 + strength × 2;
+  defence and faith come straight from `heroes.json`. Faith blunts the wraiths' cold.
+- **The dead**: the **Drowned** (tough and slow, soft to blunt and holy blows), the
+  **Skeleton** (shrugs off arrows, breaks under blunt and holy blows), the **Wraith** (quick,
+  half damage from weapons, double from holy blows; Malachai's staff is holy).
+- **Afterwards**: hit points carry over (`partyHp` in the save; a hero not listed is at full
+  health); the fallen get up with 1 HP after a win. If the company falls, it wakes before the
+  altar in Ashford Chapel at full health.
+- Debug (dev builds): `__ashenVow.manor.rng = () => 0.01` makes the next step past the quiet
+  stretch start a fight.
 
 ## Cutscenes
 

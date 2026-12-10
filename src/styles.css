@@ -506,6 +506,208 @@ body {
   pointer-events: none;
 }
 
+/* ---- Battle -------------------------------------------------------------- */
+
+.battle-screen {
+  cursor: default;
+  touch-action: none;
+}
+
+.battle-screen.is-intro > *,
+.battle-screen.is-leaving > * {
+  visibility: hidden;
+}
+
+.battle-log {
+  left: 50%;
+  top: calc(var(--px) * 8);
+  transform: translateX(-50%);
+  min-width: calc(var(--px) * 220);
+  max-width: calc(var(--px) * 420);
+  padding: calc(var(--px) * 4) calc(var(--px) * 8);
+  text-align: center;
+}
+
+.battle-log p {
+  font-size: calc(var(--px) * 8);
+  line-height: calc(var(--px) * 10);
+  color: #ddd5c4;
+}
+
+.battle-bar {
+  position: absolute;
+  left: calc(var(--px) * 6);
+  right: calc(var(--px) * 6);
+  bottom: calc(var(--px) * 6);
+  height: calc(var(--px) * 62);
+}
+
+.battle-bar .game-box {
+  top: 0;
+  bottom: 0;
+  pointer-events: auto;
+}
+
+.battle-commands {
+  left: 0;
+  width: calc(var(--px) * 236);
+  padding: calc(var(--px) * 4) calc(var(--px) * 7);
+}
+
+.battle-who {
+  font-family: var(--font-title);
+  font-size: calc(var(--px) * 12);
+  line-height: calc(var(--px) * 12);
+  color: var(--title);
+  min-height: calc(var(--px) * 12);
+}
+
+.battle-menu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--px) * 3);
+  margin-top: calc(var(--px) * 4);
+}
+
+.battle-command {
+  font: inherit;
+  font-size: calc(var(--px) * 7);
+  line-height: calc(var(--px) * 8);
+  padding: calc(var(--px) * 1) calc(var(--px) * 4);
+  text-align: left;
+  color: var(--idle);
+  background: rgba(10, 9, 8, 0.84);
+  border: var(--px) solid #4a4128;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.battle-command.is-selected {
+  color: var(--selected);
+  border-color: var(--gold);
+}
+
+.battle-command:disabled {
+  color: #5a5448;
+  cursor: default;
+}
+
+.battle-bar:not(.is-choosing) .battle-menu {
+  visibility: hidden;
+}
+
+.battle-help {
+  margin-top: calc(var(--px) * 3);
+  font-size: calc(var(--px) * 6);
+  line-height: calc(var(--px) * 7);
+  color: var(--idle);
+}
+
+.battle-party {
+  right: 0;
+  width: calc(var(--px) * 384);
+  padding: calc(var(--px) * 4) calc(var(--px) * 8);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--px) * 3) calc(var(--px) * 12);
+  align-content: center;
+}
+
+.battle-member {
+  display: grid;
+  grid-template-columns: calc(var(--px) * 46) 1fr calc(var(--px) * 34);
+  align-items: center;
+  gap: calc(var(--px) * 4);
+  font-size: calc(var(--px) * 7);
+  line-height: calc(var(--px) * 10);
+  color: #ddd5c4;
+}
+
+.battle-member.is-turn .battle-name {
+  color: var(--selected);
+}
+
+.battle-member.is-down {
+  color: #6e3a32;
+}
+
+.battle-hp {
+  position: relative;
+  height: calc(var(--px) * 4);
+  background: #1a1410;
+  box-shadow: 0 0 0 var(--px) #3e352a;
+}
+
+.battle-hp-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--hp, 1) * 100%);
+  background: #6e9a4a;
+  transition: width 0.3s linear;
+}
+
+.battle-hp-fill.is-low {
+  background: #b5473a;
+}
+
+.battle-hp-text {
+  text-align: right;
+  font-size: calc(var(--px) * 6);
+}
+
+.battle-floats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.battle-float {
+  position: absolute;
+  left: calc(var(--px) * var(--x));
+  top: calc(var(--px) * var(--y));
+  transform: translateX(-50%);
+  font-size: calc(var(--px) * 10);
+  line-height: calc(var(--px) * 10);
+  color: #f0ece0;
+  text-shadow:
+    var(--px) 0 0 #0e0c0b,
+    calc(var(--px) * -1) 0 0 #0e0c0b,
+    0 var(--px) 0 #0e0c0b,
+    0 calc(var(--px) * -1) 0 #0e0c0b;
+  animation: battle-float 1s steps(10) both;
+}
+
+.battle-float.is-crit {
+  color: #f0d080;
+  font-size: calc(var(--px) * 13);
+}
+
+.battle-float.is-heal {
+  color: #9ada7a;
+}
+
+@keyframes battle-float {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, calc(var(--px) * -18));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-float {
+    animation: none;
+  }
+}
+
 /* ---- Debug panel (F7) ---------------------------------------------------- */
 
 .debug-panel {

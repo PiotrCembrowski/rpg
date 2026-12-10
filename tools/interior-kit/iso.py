@@ -154,7 +154,7 @@ class Room:
         for (pos,r,st,t) in s.lights:
             dd=np.sqrt(((xs-pos[0])/r)**2+((ys-pos[1])/(r*0.6))**2); v=st*np.clip(1-dd,0,1)**1.3
             L+=v
-            tv={'warm':[0.32,0.1,-0.16],'cool':[-0.08,0.02,0.16],'red':[0.4,-0.1,-0.1],'gold':[0.25,0.15,-0.1]}[t]
+            tv={'warm':[0.32,0.1,-0.16],'cool':[-0.08,0.02,0.16],'red':[0.4,-0.1,-0.1],'gold':[0.25,0.15,-0.1],'green':[-0.12,0.22,-0.08]}[t]
             tint+=v[...,None]*np.array(tv)
         # moon shafts from windows: project window onto floor (light travels toward +gx,+gy)
         for (wall,u,w) in s.shafts:

@@ -70,4 +70,6 @@ export interface RoomHost {
   propTalk?(propId: string): TalkLine | null;
   /** Exit that carries the current quest's objective marker. */
   objectiveExit?(): string | null;
+  /** The hero walked `distance` px and stands at `at` (random encounters roll here). */
+  walked?(at: Point, distance: number): void;
 }

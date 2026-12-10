@@ -1,0 +1,213 @@
+{
+  "id": "ashford_hut",
+  "name": "Old Mag's Hut",
+  "subtitle": "Ashford \u00b7 Night",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 320,
+    "originY": 196,
+    "tilesX": 8,
+    "tilesY": 8,
+    "wallHeight": 96,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "work_table",
+      "sprite": "prop_work_table.png",
+      "x": 238,
+      "y": 229,
+      "baseY": 262,
+      "foreground": false
+    },
+    {
+      "id": "cauldron",
+      "sprite": "prop_cauldron.png",
+      "x": 312,
+      "y": 230,
+      "baseY": 261,
+      "foreground": false
+    },
+    {
+      "id": "straw_bed",
+      "sprite": "prop_straw_bed.png",
+      "x": 364,
+      "y": 239,
+      "baseY": 276,
+      "foreground": false
+    },
+    {
+      "id": "npc_mag",
+      "sprite": "prop_npc_mag.png",
+      "x": 317,
+      "y": 229,
+      "baseY": 276,
+      "foreground": false
+    },
+    {
+      "id": "herbs",
+      "sprite": "prop_herbs.png",
+      "x": 307,
+      "y": 127,
+      "baseY": 9999,
+      "foreground": true
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "cauldron",
+      "polygon": [
+        [
+          304,
+          228
+        ],
+        [
+          323,
+          218
+        ],
+        [
+          342,
+          228
+        ],
+        [
+          342,
+          252
+        ],
+        [
+          323,
+          261
+        ],
+        [
+          304,
+          252
+        ]
+      ],
+      "interactPoint": [
+        300,
+        263
+      ],
+      "examine": "It smells of mint and something underneath the mint. Old Mag says it is for the dead, not the living."
+    },
+    {
+      "id": "skulls",
+      "polygon": [
+        [
+          329,
+          134
+        ],
+        [
+          371,
+          155
+        ],
+        [
+          371,
+          141
+        ],
+        [
+          329,
+          120
+        ]
+      ],
+      "interactPoint": [
+        320,
+        221
+      ],
+      "examine": "Three skulls on the shelf, each with a coin in its teeth. \"To pay the ferry,\" says Mag. \"They stay put that way.\""
+    },
+    {
+      "id": "herbs",
+      "polygon": [
+        [
+          304,
+          133
+        ],
+        [
+          310,
+          130
+        ],
+        [
+          396,
+          173
+        ],
+        [
+          396,
+          193
+        ],
+        [
+          390,
+          196
+        ],
+        [
+          304,
+          153
+        ]
+      ],
+      "interactPoint": [
+        316,
+        232
+      ],
+      "examine": "Wolfsbane, rue, yarrow, and a bundle of hair tied with red thread."
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_town",
+      "to": "ashford_town",
+      "polygon": [
+        [
+          248,
+          278
+        ],
+        [
+          283,
+          296
+        ],
+        [
+          273,
+          300
+        ],
+        [
+          238,
+          283
+        ]
+      ],
+      "spawnPoint": [
+        278,
+        280
+      ],
+      "label": "Out to Ashford",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        254,
+        230
+      ],
+      [
+        254,
+        229
+      ]
+    ],
+    "embers": [],
+    "glows": [
+      {
+        "x": 254,
+        "y": 232,
+        "radius": 14,
+        "color": "#E09A6A"
+      }
+    ]
+  }
+}
