@@ -14,7 +14,7 @@ const ZONES: SceneEncounterZone[] = [
   { id: 'woods', table: 'always', polygon: square(0, 0, 400, 400) },
 ];
 const ALWAYS: Record<string, EncounterTable> = {
-  always: { id: 'always', rate: 1, backdrop: 'battle/forest.png', groups: [{ enemies: ['skeleton'], weight: 1 }] },
+  always: { id: 'always', rate: 1, stage: 'forest', groups: [{ enemies: ['skeleton'], weight: 1 }] },
 };
 
 describe('encounter zones', () => {

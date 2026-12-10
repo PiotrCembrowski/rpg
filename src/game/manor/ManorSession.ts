@@ -25,6 +25,7 @@ import { Battle, type Outcome } from '../battle/battle';
 import { BattleScreen } from '../battle/BattleScreen';
 import { ENEMIES, heroBattleDef, type EnemyId } from '../battle/combatants';
 import { EncounterTracker, pickGroup, type EncounterTable } from '../battle/encounters';
+import { LAYERS, STAGES, stageLayerPaths, type LayerName } from '../battle/stage';
 import type { HeroId } from '../heroes/heroTypes';
 import { DEFEAT_HOTSPOT, DEFEAT_LOCATION, DEFEAT_TEXT, REST_TEXT } from '../story/ashford';
 
@@ -253,13 +254,21 @@ export class ManorSession {
     scene.halt();
     try {
       const kinds = [...new Set(group)];
-      const [backdrop, ...sprites] = await Promise.all([this.image(table.backdrop), ...kinds.map((k) => this.image(ENEMIES[k].sprite))]);
+      const paths = stageLayerPaths(table.stage);
+      const [layers, sprites] = await Promise.all([
+        Promise.all(LAYERS.map((l) => this.image(paths[l]))),
+        Promise.all(kinds.map((k) => this.image(ENEMIES[k].sprite))),
+      ]);
       if (this.scene !== scene) return null;
       const battle = new Battle(group, this.partyHp(), () => this.rng());
       const screen = new BattleScreen(
         this.game,
         battle,
-        { backdrop: backdrop!, enemies: new Map(kinds.map((k, i) => [k, sprites[i]!])) },
+        {
+          stage: STAGES[table.stage],
+          layers: Object.fromEntries(LAYERS.map((l, i) => [l, layers[i]!])) as Record<LayerName, HTMLImageElement>,
+          enemies: new Map(kinds.map((k, i) => [k, sprites[i]!])),
+        },
         scene.snapshot(),
         openingLine(group),
         (outcome, hp) => void this.endBattle(scene, outcome, hp),

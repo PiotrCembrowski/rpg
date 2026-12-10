@@ -47,7 +47,7 @@ Keys in exploration scenes: **M** opens the map. Debug: **F7** opens the house d
 assets/                      art + data (file names in JSON are relative to the JSON's folder)
   sprites/heroes/            aldric/elira/malachai/garron.png, heroes_sheet.png, heroes.json
   sprites/enemies/           drowned/skeleton/wraith.png (40×64, like the heroes)
-  battle/                    battle backdrops: forest, lakeshore, graveyard, outskirts (640×360)
+  battle/                    battle stages: forest, lakeshore, graveyard, outskirts, five 320×180 parallax layers each
   ui/title_bg.png
   scenes/<folder>/           one folder per exploration scene: scene.json + its PNGs
   manor/                     manor.json (the house graph) and maps/<floor>.png
@@ -59,7 +59,7 @@ tools/interior-kit/          Python generator for the manor interiors (see its R
                              and ashford.py, Ashford's seven building interiors
 tools/town-kit/              town.py + townkit.py: the Ashford town map (scrolling, 1504×832)
 tools/enemy-kit/             enemies.py: the three enemy sprites
-tools/battle-kit/            backdrops.py: the four battle backdrops
+tools/battle-kit/            stages.py: the four layered battle stages (assets/battle/<stage>/)
 src/
   engine/                    framework-free plumbing: integer scaling, display, input
                              (keys, held directions, gamepad), scenes, loop
@@ -272,19 +272,48 @@ graveyard 7 %, outskirts 3.5 %). After arriving somewhere, and after each fight,
 
 ### Battles
 
-The fight opens over the map: three white flashes, black blinds, then the battle screen
-fades in (`battle/BattleScreen.ts`, an overlay over the exploration scene, so afterwards
-the hero carries on from the same spot). The dead stand on the left, the whole company of
-four on the right, on the table's backdrop.
+The fight screen is drawn on a 320×180 pixel grid shown at 2× (the HUD and text sit on the
+finer 640×360 grid above it). Everything is in `battle/`:
 
-- **Turns**: each round everyone acts once, fastest first (`battle/battle.ts`).
+- **Opening** (`BattleScreen.ts`): the map flashes, breaks into ever larger blocks and is
+  wiped away by diagonal bands; the stage pans in, the dead stand as black shapes with
+  glinting eyes until the moonlight finds them, and the company runs in from the right.
+  It is an overlay over the exploration scene, so afterwards the hero carries on from the
+  same spot.
+- **Stages** (`stage.ts`, art by `tools/battle-kit/stages.py`): forest, lakeshore, graveyard,
+  outskirts, each five parallax layers (sky, far, mid, ground, front) under
+  `assets/battle/<stage>/`. The camera drifts toward the action (±16 px) and each layer
+  follows at its own depth. Stage life: twinkling stars, fog banks, fireflies, falling
+  leaves, will-o'-wisps, bats, rippling water and moon glints, a dithered vignette. Encounter
+  tables name their `stage`.
+- **Fighters** (`fx/sprites.ts`): each sprite is lit for its stage once per fight (night
+  tint, a 1 px moonlit rim on the side facing the moon, a darker far edge). The art is never
+  resampled: animation shifts whole rows by whole pixels (breathing, leaning into a dash,
+  kneeling when down, the drowned swaying, the wraith's tail in the wind).
+- **Actions** (`choreo.ts`): an `act` event and the hits, heals and falls after it are one
+  action, staged by style: melee dashes with afterimages and a sword arc; Elira's arrows;
+  Malachai's bolt of light; **Oath Strike** (a leap and a pillar of light), **Volley**
+  (arrows rain on every foe), **Prayer** (rising motes), **Hold the Line** (a shimmering
+  dome while it holds); the skeleton's Shield Bash, the drowned dragging a hero into black
+  water, the wraith's cold claws and the frost wave of Grave Chill. Hits land on the beat
+  with hit-stop, a white flash, knockback, screen shake, sparks by damage kind (`fx/
+  particles.ts`) and bouncing numbers with CRITICAL / WEAK / RESIST tags. The dead crumble
+  to dust from the head down; fallen heroes kneel, grey.
+- **HUD** (`hud.ts`, text in the bitmap font `fx/pixelFont.ts`): party cards with
+  portraits, HP bars with a white drain trail and the skill's readiness; the command menu
+  over the head of the hero whose turn it is; the turn order (`Battle.upcoming`); target
+  brackets with the foe's HP and whether the blow is WEAK or RESISTed; skill names in a
+  banner. A hidden live region reads the narration, menu and targets to screen readers.
+- **Reduced motion** (`?still` or the system setting): no shake or screen flashes, fewer
+  particles, no ambient movement, shorter animations.
+- **Turns**: each round everyone acts once, fastest first (`battle.ts`).
 - **Commands**: Attack (choose a foe), the hero's skill, Defend (half damage until their next
-  turn), Flee (quicker companies get away more easily). Arrows or the mouse; holding Enter
-  hurries the action along.
+  turn), Flee (quicker companies get away more easily). Arrows or the mouse (click a foe to
+  attack it, right-click to go back); holding Enter hurries the action along.
 - **Skills**: Aldric **Oath Strike** (holy blow, strength and faith), Elira **Volley** (every
   foe), Malachai **Prayer** (heals everyone, raises the fallen), Garron **Hold the Line** (the
   company takes half damage until his next turn). Each rests for a few turns after use.
-- **Numbers** (`battle/combatants.ts`): max HP = 20 + hp × 6, attack = 4 + strength × 2;
+- **Numbers** (`combatants.ts`): max HP = 20 + hp × 6, attack = 4 + strength × 2;
   defence and faith come straight from `heroes.json`. Faith blunts the wraiths' cold.
 - **The dead**: the **Drowned** (tough and slow, soft to blunt and holy blows), the
   **Skeleton** (shrugs off arrows, breaks under blunt and holy blows), the **Wraith** (quick,
@@ -292,8 +321,12 @@ four on the right, on the table's backdrop.
 - **Afterwards**: hit points carry over (`partyHp` in the save; a hero not listed is at full
   health); the fallen get up with 1 HP after a win. If the company falls, it wakes before the
   altar in Ashford Chapel at full health.
+- **Sounds** called (silent until the files exist): `battle_start`, `dash`, `leap`, `bow`,
+  `holy_cast`, `prayer`, `shield`, `splash`, `slash`, `pierce`, `blunt`, `holy`, `cold`,
+  `heal`, `fall`, `victory`, `defeat`, `menu_move`, `menu_ok`, `menu_back`, `menu_no`.
 - Debug (dev builds): `__ashenVow.manor.rng = () => 0.01` makes the next step past the quiet
-  stretch start a fight.
+  stretch start a fight; `__ashenVow.manor.startBattle({ id: 'x', rate: 1, stage: 'lakeshore',
+  groups: [] }, ['drowned', 'drowned'])` starts one at once.
 
 ## Cutscenes
 

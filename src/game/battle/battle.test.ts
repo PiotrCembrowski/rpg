@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GameState, parseGameState } from '../manor/GameState';
 import { Battle, baseDamage, fleeChance, GUARD_FACTOR, type BattleEvent } from './battle';
-import { beatLength } from './BattleScreen';
 import { ENEMIES, heroBattleDef } from './combatants';
 
 /** Always returns the same value (0.5: no crit, mid variance, first targets). */
@@ -207,9 +206,25 @@ describe('Battle', () => {
     }
   });
 
-  it('every event holds the screen for a moment (the end waits for the player)', () => {
-    expect(beatLength({ kind: 'say', text: '' })).toBeGreaterThan(0.5);
-    expect(beatLength({ kind: 'end', outcome: 'victory', text: '' })).toBe(0);
+  it('acts say what they are and whom they target', () => {
+    const b = new Battle(['skeleton', 'skeleton'], {}, fixed());
+    while (b.next()!.side !== 'party');
+    const hero = b.current!;
+    const [act] = b.command({ kind: 'attack', target: 'skeleton_2' });
+    expect(act).toMatchObject({ kind: 'act', actor: hero.key, move: 'attack', targets: ['skeleton_2'] });
+  });
+
+  it('forecasts the turn order: the rest of the round, then by speed', () => {
+    const b = new Battle(['wraith', 'drowned'], {}, fixed());
+    const first = b.next()!;
+    const next = b.upcoming(10);
+    expect(next).toHaveLength(10);
+    expect(next).not.toContain(undefined);
+    // This round: everyone but the one acting, fastest first.
+    expect(next.slice(0, 5).map((f) => f.key).sort()).toEqual(b.all.filter((f) => f !== first).map((f) => f.key).sort());
+    expect(next.slice(0, 5).every((f, i, a) => i === 0 || a[i - 1]!.speed >= f.speed)).toBe(true);
+    // The round after starts with the fastest of all.
+    expect(next[5]!.speed).toBe(Math.max(...b.all.map((f) => f.speed)));
   });
 });
 

@@ -1,14 +1,15 @@
 import { pointInPolygon } from '../exploration/geometry';
 import type { Point, SceneEncounterZone } from '../exploration/sceneTypes';
 import type { EnemyId } from './combatants';
+import type { StageId } from './stage';
 
 /** Which dead walk where: groups to pick from (by weight), and how often they strike. */
 export interface EncounterTable {
   readonly id: string;
   /** Chance of a fight per step walked in this zone. */
   readonly rate: number;
-  /** Battle backdrop under assets/battle/. */
-  readonly backdrop: string;
+  /** The battle stage (layers under assets/battle/<stage>/). */
+  readonly stage: StageId;
   readonly groups: ReadonlyArray<{ readonly enemies: readonly EnemyId[]; readonly weight: number }>;
 }
 
@@ -26,7 +27,7 @@ export const ENCOUNTER_TABLES: Readonly<Record<string, EncounterTable>> = {
   water: {
     id: 'water',
     rate: 0.06,
-    backdrop: 'battle/lakeshore.png',
+    stage: 'lakeshore',
     groups: [
       { enemies: ['drowned'], weight: 3 },
       { enemies: ['drowned', 'drowned'], weight: 4 },
@@ -36,7 +37,7 @@ export const ENCOUNTER_TABLES: Readonly<Record<string, EncounterTable>> = {
   forest: {
     id: 'forest',
     rate: 0.06,
-    backdrop: 'battle/forest.png',
+    stage: 'forest',
     groups: [
       { enemies: ['skeleton', 'skeleton'], weight: 3 },
       { enemies: ['wraith'], weight: 2 },
@@ -48,7 +49,7 @@ export const ENCOUNTER_TABLES: Readonly<Record<string, EncounterTable>> = {
   graveyard: {
     id: 'graveyard',
     rate: 0.07,
-    backdrop: 'battle/graveyard.png',
+    stage: 'graveyard',
     groups: [
       { enemies: ['skeleton', 'skeleton', 'skeleton'], weight: 2 },
       { enemies: ['skeleton', 'wraith', 'skeleton'], weight: 3 },
@@ -59,7 +60,7 @@ export const ENCOUNTER_TABLES: Readonly<Record<string, EncounterTable>> = {
   outskirts: {
     id: 'outskirts',
     rate: 0.035,
-    backdrop: 'battle/outskirts.png',
+    stage: 'outskirts',
     groups: [
       { enemies: ['skeleton'], weight: 3 },
       { enemies: ['wraith'], weight: 2 },

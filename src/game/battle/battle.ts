@@ -1,5 +1,5 @@
 import { HERO_IDS, type HeroId } from '../heroes/heroTypes';
-import { ENEMIES, heroBattleDef, type DamageKind, type EnemyDef, type EnemyId, type SkillDef } from './combatants';
+import { ENEMIES, heroBattleDef, type DamageKind, type EnemyDef, type EnemyId, type SkillDef, type SkillId } from './combatants';
 
 /** Someone in the fight. `key` is unique: a hero id, or e.g. "skeleton_1". */
 export interface Fighter {
@@ -31,9 +31,12 @@ export type Command =
 
 export type Outcome = 'victory' | 'defeat' | 'fled';
 
+/** What an `act` event is, so the screen can play the right animation. */
+export type Move = 'attack' | 'special' | 'defend' | 'flee' | SkillId;
+
 export type BattleEvent =
-  /** `actor` lunges (attack / skill) or steps up (defend, flee, prayer). */
-  | { readonly kind: 'act'; readonly actor: string; readonly text: string }
+  /** `actor` starts a move against `targets` (empty for defend / flee / party-wide skills). */
+  | { readonly kind: 'act'; readonly actor: string; readonly move: Move; readonly targets: readonly string[]; readonly text: string }
   | { readonly kind: 'hit'; readonly actor: string; readonly target: string; readonly amount: number; readonly crit: boolean; readonly effect: 'weak' | 'resist' | null }
   | { readonly kind: 'heal'; readonly target: string; readonly amount: number }
   | { readonly kind: 'fall'; readonly target: string; readonly text: string }
@@ -182,6 +185,23 @@ export class Battle {
     this.queue = order.map((o) => o.f);
   }
 
+  /** Who holds the line (Garron, until his next turn), if anyone. */
+  get line(): string | null {
+    return this.lineHolder;
+  }
+
+  /**
+   * The next `n` fighters to act after the current one: the rest of this
+   * round, then the rounds after by speed (the dice are rolled later, so
+   * this is a forecast: near-equal speeds may swap).
+   */
+  upcoming(n: number): Fighter[] {
+    const out = this.queue.filter((f) => f.hp > 0).slice(0, n);
+    const order = this.all.filter((f) => f.hp > 0).sort((a, b) => b.speed - a.speed || (a.side === 'party' ? -1 : 1) - (b.side === 'party' ? -1 : 1));
+    while (out.length < n && order.length) out.push(...order.slice(0, n - out.length));
+    return out;
+  }
+
   /** Can the current hero use their skill now? */
   canUseSkill(f: Fighter | null = this.turn): boolean {
     return !!f?.skill && f.cooldown === 0;
@@ -195,7 +215,7 @@ export class Battle {
     switch (cmd.kind) {
       case 'attack': {
         const t = this.targetOrFirst(cmd.target);
-        events.push({ kind: 'act', actor: f.key, text: `${f.name} attacks ${t.name}.` });
+        events.push({ kind: 'act', actor: f.key, move: 'attack', targets: [t.key], text: `${f.name} attacks ${t.name}.` });
         this.strike(f, t, f.attack, f.weapon, false, events);
         break;
       }
@@ -206,10 +226,10 @@ export class Battle {
         break;
       case 'defend':
         f.guarding = true;
-        events.push({ kind: 'act', actor: f.key, text: `${f.name} braces.` });
+        events.push({ kind: 'act', actor: f.key, move: 'defend', targets: [], text: `${f.name} braces.` });
         break;
       case 'flee': {
-        events.push({ kind: 'act', actor: f.key, text: 'The company tries to break away…' });
+        events.push({ kind: 'act', actor: f.key, move: 'flee', targets: [], text: 'The company tries to break away…' });
         if (this.rng() < fleeChance(this.living('party'), this.living('enemy'))) {
           this.result = 'fled';
           events.push({ kind: 'end', outcome: 'fled', text: 'The company got away.' });
@@ -232,10 +252,10 @@ export class Battle {
     const t = this.rng() < 0.3 ? weakest : targets[Math.floor(this.rng() * targets.length)]!;
     const events: BattleEvent[] = [];
     if (this.rng() < e.specialChance) {
-      events.push({ kind: 'act', actor: f.key, text: `${f.name}: ${e.special.name}!` });
+      events.push({ kind: 'act', actor: f.key, move: 'special', targets: [t.key], text: `${f.name}: ${e.special.name}!` });
       this.strike(f, t, f.attack * e.special.power, e.special.kind, e.special.ignoresDefense, events);
     } else {
-      events.push({ kind: 'act', actor: f.key, text: `${f.name} ${e.blow.verb} ${t.name}.` });
+      events.push({ kind: 'act', actor: f.key, move: 'attack', targets: [t.key], text: `${f.name} ${e.blow.verb} ${t.name}.` });
       this.strike(f, t, f.attack, e.blow.kind, false, events);
     }
     return this.finish(events);
@@ -246,16 +266,16 @@ export class Battle {
     switch (skill.id) {
       case 'oath_strike': {
         const t = this.targetOrFirst(target);
-        events.push({ kind: 'act', actor: f.key, text: `${f.name}: Oath Strike!` });
+        events.push({ kind: 'act', actor: f.key, move: 'oath_strike', targets: [t.key], text: `${f.name}: Oath Strike!` });
         this.strike(f, t, f.attack * 0.6 + f.faith * 2, 'holy', false, events);
         break;
       }
       case 'volley':
-        events.push({ kind: 'act', actor: f.key, text: `${f.name}: Volley!` });
+        events.push({ kind: 'act', actor: f.key, move: 'volley', targets: this.living('enemy').map((t) => t.key), text: `${f.name}: Volley!` });
         for (const t of this.living('enemy')) this.strike(f, t, f.attack * 0.6, 'pierce', false, events);
         break;
       case 'prayer': {
-        events.push({ kind: 'act', actor: f.key, text: `${f.name} prays over the company.` });
+        events.push({ kind: 'act', actor: f.key, move: 'prayer', targets: this.party.map((t) => t.key), text: `${f.name} prays over the company.` });
         const amount = 8 + f.faith * 3;
         for (const t of this.party) {
           if (t.hp <= 0 && t !== f) {
@@ -272,7 +292,7 @@ export class Battle {
       }
       case 'hold_the_line':
         this.lineHolder = f.key;
-        events.push({ kind: 'act', actor: f.key, text: `${f.name} plants his spear: Hold the line!` });
+        events.push({ kind: 'act', actor: f.key, move: 'hold_the_line', targets: this.party.map((t) => t.key), text: `${f.name} plants his spear: Hold the line!` });
         break;
       default:
         throw new Error(`Unknown skill ${skill.id}`);

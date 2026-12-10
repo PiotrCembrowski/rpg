@@ -6,9 +6,11 @@ export type DamageKind = 'slash' | 'pierce' | 'blunt' | 'holy' | 'cold';
 
 export type EnemyId = 'drowned' | 'skeleton' | 'wraith';
 
+export type SkillId = 'oath_strike' | 'volley' | 'prayer' | 'hold_the_line';
+
 /** A hero's one battle skill. */
 export interface SkillDef {
-  readonly id: string;
+  readonly id: SkillId;
   readonly name: string;
   /** Shown under the command menu. */
   readonly help: string;
