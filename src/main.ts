@@ -121,7 +121,7 @@ boot().catch((err: unknown) => {
   if (stage) {
     const msg = document.createElement('p');
     msg.className = 'boot-error';
-    msg.textContent = 'The Ashen Vow failed to start. See the console for details.';
+    msg.textContent = 'The Light and Dark failed to start. See the console for details.';
     stage.append(msg);
   }
 });

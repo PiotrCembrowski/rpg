@@ -39,8 +39,8 @@ export class TitleScene implements Scene {
     const root = el('div', { className: 'scene low-res title-scene' });
     root.append(
       el('h1', { className: 'game-title' }, [
-        el('span', { text: 'The Ashen' }),
-        el('span', { text: 'Vow' }),
+        el('span', { text: 'The Light' }),
+        el('span', { text: 'and Dark' }),
       ]),
       el('p', { className: 'tagline', text: 'STEEL · SACRIFICE · FAITH' }),
       el('p', { className: 'version', text: `v${g.version}` }),

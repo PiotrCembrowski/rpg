@@ -75,7 +75,7 @@ describe('GameState: word flags and quests', () => {
 
   it('quests are added once and listed while active', () => {
     const s = new GameState({ node: 'chapel_square' });
-    const q = { id: 'q_ashen_vow', title: 'The Ashen Vow', objective: 'Go east.', marker: 'road_to_manor' };
+    const q = { id: 'q_ashen_vow', title: 'The Light and Dark', objective: 'Go east.', marker: 'road_to_manor' };
     expect(s.addQuest(q)).toBe(true);
     expect(s.addQuest(q)).toBe(false);
     expect(s.activeQuests).toEqual([{ ...q, status: 'active' }]);

@@ -1,4 +1,4 @@
-# The Ashen Vow
+# The Light and Dark
 
 Pixel-art RPG. TypeScript + plain Canvas 2D, built with Vite, tested with Vitest. No game engine.
 
@@ -217,7 +217,7 @@ points are walkable.
 - **New Game** enters the square with no spawn point, so `prologue_chapel` plays: black,
   three bell tolls, the caption, fade in, the conversation with its three-way choice
   (`aldric_resolve` = `bold` / `doubt` / `duty`), the spotlight on the open grave, Aldric's
-  vow, the title card, the "New quest" toast for **The Ashen Vow**, then control.
+  vow, the title card, the "New quest" toast for **The Light and Dark**, then control.
   The game saves once control is handed over, never during the cutscene.
 - **After the cutscene** Elira, Garron and Malachai stand on their marks and can be talked
   to, the townsfolk say their line, and the chapel door, open grave and cart can be
