@@ -1,10 +1,9 @@
 import { Particles } from './fx/particles';
-import type { Lighting } from './fx/sprites';
 
 /**
  * The battle stage: a 320×180 night scene in five parallax layers
- * (assets/battle/<stage>/, painted by tools/battle-kit/stages.py), drawn at
- * 2× into the 640×360 frame. The camera sways a few pixels during the
+ * (assets/battle/stages/<stage>/, painted by tools/battle-kit/stages.py), drawn
+ * at 2× behind the 640×360 battle. The camera sways a few pixels during the
  * fight, and each layer follows it at its own depth. On top: the stage's
  * own life (fireflies, falling leaves, fog, will-o'-wisps, bats, water
  * shimmer, twinkling stars) and a dithered vignette.
@@ -30,14 +29,12 @@ export function layerX(layer: LayerName, cam: number): number {
   return -layerPad(layer) - Math.round(cam * PARALLAX[layer]);
 }
 
-export type StageId = 'forest' | 'lakeshore' | 'graveyard' | 'outskirts';
+export type StageId = 'forest' | 'lakeshore' | 'outskirts';
 
 export interface StageDef {
   readonly id: StageId;
-  /** The moon in the sky (stage pixels), for rim light and reflections. */
+  /** The moon in the sky (stage pixels), for its glints on water. */
   readonly moon: readonly [number, number];
-  readonly ambient: readonly [number, number, number];
-  readonly rim: readonly [number, number, number];
   readonly fog: string;
   readonly fireflies: number;
   readonly leaves: number;
@@ -53,8 +50,6 @@ export const STAGES: Readonly<Record<StageId, StageDef>> = {
   forest: {
     id: 'forest',
     moon: [70, 30],
-    ambient: [198, 208, 228],
-    rim: [196, 218, 244],
     fog: '#3c5068',
     fireflies: 16,
     leaves: 7,
@@ -66,8 +61,6 @@ export const STAGES: Readonly<Record<StageId, StageDef>> = {
   lakeshore: {
     id: 'lakeshore',
     moon: [160, 34],
-    ambient: [182, 196, 230],
-    rim: [204, 222, 255],
     fog: '#34466a',
     fireflies: 0,
     leaves: 0,
@@ -76,24 +69,9 @@ export const STAGES: Readonly<Record<StageId, StageDef>> = {
     water: [103, 124],
     dust: ['#6a5e46', '#4a4030', '#2e281e'],
   },
-  graveyard: {
-    id: 'graveyard',
-    moon: [54, 32],
-    ambient: [196, 186, 216],
-    rim: [214, 204, 244],
-    fog: '#4a4262',
-    fireflies: 0,
-    leaves: 0,
-    wisps: 3,
-    bats: true,
-    water: null,
-    dust: ['#5e6252', '#3e4236', '#262820'],
-  },
   outskirts: {
     id: 'outskirts',
     moon: [250, 28],
-    ambient: [196, 206, 226],
-    rim: [216, 224, 252],
     fog: '#3a4864',
     fireflies: 9,
     leaves: 3,
@@ -110,12 +88,7 @@ export function isStageId(id: string): id is StageId {
 
 /** Image paths (under assets/) of a stage's layers. */
 export function stageLayerPaths(id: StageId): Record<LayerName, string> {
-  return Object.fromEntries(LAYERS.map((l) => [l, `battle/${id}/${l}.png`])) as Record<LayerName, string>;
-}
-
-/** Light for a fighter standing at x: the rim faces the moon. */
-export function lightingAt(def: StageDef, x: number): Lighting {
-  return { ambient: def.ambient, rim: def.rim, moonSide: def.moon[0] < x ? -1 : 1 };
+  return Object.fromEntries(LAYERS.map((l) => [l, `battle/stages/${id}/${l}.png`])) as Record<LayerName, string>;
 }
 
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -349,8 +322,8 @@ export class Stage {
     for (const f of this.flies) if (!f.front) this.drawFly(ctx, f, cam);
   }
 
-  /** In front of the fighters: near leaves and fireflies, low fog, front layer, vignette. */
-  drawFront(ctx: CanvasRenderingContext2D, cam: number): void {
+  /** In front of the fighters: near leaves and fireflies, low fog, front layer, and (optionally) the vignette. */
+  drawFront(ctx: CanvasRenderingContext2D, cam: number, withVignette = true): void {
     for (const f of this.flies) if (f.front) this.drawFly(ctx, f, cam);
     for (const l of this.leaves) {
       ctx.fillStyle = l.color;
@@ -361,7 +334,7 @@ export class Stage {
     }
     this.drawFog(ctx, this.fogNear, Math.round(-this.t * 5 + cam * 1.2), STAGE_H - 26, 0.32);
     ctx.drawImage(this.layers.front as CanvasImageSource, layerX('front', cam), 0);
-    ctx.drawImage(this.shade, 0, 0);
+    if (withVignette) ctx.drawImage(this.shade, 0, 0);
   }
 
   private drawFog(ctx: CanvasRenderingContext2D, strip: HTMLCanvasElement, offset: number, y: number, alpha: number): void {

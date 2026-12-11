@@ -1,0 +1,484 @@
+import math
+from engine import Fig, W, H
+
+def u(a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]; n = math.hypot(dx, dy) or 1; return dx / n, dy / n
+
+def blade(f, base, tip, w0, mat='steel', notches=(), tone=0., fuller=True):
+    ux, uy = u(base, tip); qx, qy = -uy, ux
+    pts = [(base[0] + qx * w0, base[1] + qy * w0), (tip[0] + qx * .6, tip[1] + qy * .6), tip,
+           (tip[0] - qx * .6, tip[1] - qy * .6), (base[0] - qx * w0, base[1] - qy * w0)]
+    f.poly(pts, mat, bulge=1.2, tone=tone)
+    if fuller:
+        f.line([base, (base[0] + (tip[0] - base[0]) * .7, base[1] + (tip[1] - base[1]) * .7)], mat, flat=1, edge=False)
+    for t in notches:   # chips in the edge
+        x = base[0] + (tip[0] - base[0]) * t + qx * w0; y = base[1] + (tip[1] - base[1]) * t + qy * w0
+        f.pix([(round(x), round(y))], mat, flat=0, edge=False)
+
+
+# =====================================================================  HEROES (face left)
+def aldric(strike=False):
+    f = Fig(seed=11)
+    # cape, torn hem
+    if not strike:
+        f.poly([(50, 42), (62, 42), (74, 60), (84, 86), (86, 104), (82, 100), (79, 108), (75, 101), (71, 110), (67, 100), (62, 104), (58, 84), (54, 60)], 'oxblood', tone=-.12, bulge=5)
+    else:
+        f.poly([(50, 42), (62, 42), (82, 50), (100, 60), (106, 74), (100, 72), (102, 82), (95, 76), (92, 86), (86, 76), (78, 80), (66, 62)], 'oxblood', tone=-.12, bulge=5)
+    # back leg
+    if not strike:
+        f.limb((58, 70), (68, 95), 5, 4, 'bsteel', tone=-.15)
+        f.limb((68, 95), (76, 118), 4, 3, 'bsteel', tone=-.15)
+        f.poly([(70, 116), (80, 116), (86, 124), (68, 124)], 'bsteel', tone=-.2)
+    else:
+        f.limb((58, 70), (74, 94), 5, 4, 'bsteel', tone=-.15)
+        f.limb((74, 94), (88, 116), 4, 3, 'bsteel', tone=-.15)
+        f.poly([(82, 115), (92, 115), (98, 124), (80, 124)], 'bsteel', tone=-.2)
+    # back arm (mostly hidden)
+    if not strike:
+        f.limb((60, 46), (50, 56), 4, 3, 'bsteel', tone=-.2)
+        f.limb((50, 56), (38, 47), 3, 3, 'bsteel', tone=-.2)
+    else:
+        f.limb((60, 46), (44, 58), 4, 3, 'bsteel', tone=-.2)
+        f.limb((44, 58), (28, 62), 3, 3, 'bsteel', tone=-.2)
+    f.ell((54, 38, 68, 50), 'bsteel', tone=-.1, bulge=4)
+    # mail skirt, cuirass, tabard
+    f.poly([(40, 60), (60, 60), (64, 78), (38, 78)], 'mail', bulge=3)
+    f.poly([(40, 44), (60, 42), (63, 58), (60, 66), (42, 66), (38, 56)], 'bsteel', bulge=5)
+    f.poly([(43, 47), (57, 46), (59, 78), (57, 86), (55, 80), (52, 88), (49, 80), (46, 86), (44, 78)], 'oxblood', bulge=4)
+    f.line([(50, 52), (50, 70)], 'gold', flat=2, edge=False); f.line([(45, 57), (55, 57)], 'gold', flat=2, edge=False)
+    f.pix([(50, 61), (50, 62), (46, 57)], 'oxblood', flat=1, edge=False)          # worn-off gilt
+    f.line([(53, 66), (56, 76)], 'blood', flat=2, edge=False); f.pix([(55, 72), (52, 74), (56, 79)], 'blood', flat=1, edge=False)
+    f.poly([(39, 63), (61, 62), (61, 66), (39, 67)], 'leather', bulge=1.5)
+    f.pix([(48, 64), (49, 64), (48, 65), (49, 65)], 'gold', flat=3, edge=False)
+    # front leg
+    if not strike:
+        f.limb((46, 70), (38, 94), 5.5, 4, 'steel')
+        f.limb((38, 94), (34, 117), 4, 3, 'steel')
+        f.ell((32, 88, 43, 99), 'steel', bulge=3)
+        f.poly([(22, 117), (38, 116), (40, 124), (18, 124)], 'steel', bulge=2)
+    else:
+        f.limb((46, 70), (28, 88), 5.5, 4, 'steel')
+        f.limb((28, 88), (24, 116), 4, 3, 'steel')
+        f.ell((22, 82, 33, 93), 'steel', bulge=3)
+        f.poly([(10, 117), (28, 116), (30, 124), (6, 124)], 'steel', bulge=2)
+    # sword (behind front arm in guard pose)
+    if not strike:
+        g = (30, 40); tip = (-12, 14)
+        blade(f, g, tip, 2.2, 'steel', notches=(.35, .62))
+        ux, uy = u(g, tip); qx, qy = -uy, ux
+        f.line([(g[0] + qx * 7, g[1] + qy * 7), (g[0] - qx * 7, g[1] - qy * 7)], 'bsteel', w=2)
+        f.line([(g[0] - ux * 1, g[1] - uy * 1), (g[0] - ux * 10, g[1] - uy * 10)], 'leather', w=2)
+        f.ell((g[0] - ux * 12 - 2, g[1] - uy * 12 - 2, g[0] - ux * 12 + 2, g[1] - uy * 12 + 2), 'bsteel')
+    # front arm, pauldron, gauntlets
+    if not strike:
+        f.limb((44, 46), (38, 54), 4, 3.5, 'steel')
+        f.limb((38, 54), (34, 45), 3.5, 3, 'steel')
+        f.poly([(30, 40), (38, 40), (39, 48), (31, 49)], 'bsteel', bulge=2)
+    else:
+        f.limb((44, 46), (34, 58), 4, 3.5, 'steel')
+        f.limb((34, 58), (22, 62), 3.5, 3, 'steel')
+    f.ell((36, 38, 50, 50), 'steel', bulge=5)
+    f.line([(37, 46), (49, 47)], 'steel', flat=1, edge=False); f.line([(38, 49), (48, 50)], 'steel', flat=1, edge=False)
+    # gorget + bevor, closed sallet: no face, only a slit
+    f.poly([(44, 37), (57, 36), (59, 44), (43, 44)], 'mail', bulge=2)
+    f.poly([(39, 30), (52, 29), (55, 38), (50, 44), (42, 42), (39, 36)], 'steel', bulge=3)
+    f.line([(40, 35), (51, 34)], 'steel', flat=1, edge=False); f.line([(41, 39), (50, 39)], 'steel', flat=1, edge=False)
+    f.poly([(40, 31), (40, 24), (44, 19), (51, 17), (57, 18), (61, 22), (63, 28), (64, 34), (60, 34), (56, 31), (40, 32)], 'bsteel', bulge=4)
+    f.line([(40, 27), (50, 27)], 'bsteel', flat=0, edge=False)                    # eye slit
+    f.pix([(42, 27)], 'bsteel', emit='#C8C0A8', edge=False)                        # a glint behind it
+    f.pix([(48, 19), (53, 18), (58, 22), (45, 24)], 'bsteel', flat=0, edge=False)  # dents
+    f.line([(47, 17), (60, 21)], 'steel', flat=3, edge=False)
+    # strike: arms and sword driven down
+    if strike:
+        g = (18, 62); tip = (-14, 104)
+        blade(f, g, tip, 2.4, 'steel', notches=(.4,))
+        ux, uy = u(g, tip); qx, qy = -uy, ux
+        f.line([(g[0] + qx * 7, g[1] + qy * 7), (g[0] - qx * 7, g[1] - qy * 7)], 'bsteel', w=2)
+        f.line([(g[0] - ux * 1, g[1] - uy * 1), (g[0] - ux * 9, g[1] - uy * 9)], 'leather', w=2)
+        f.poly([(16, 56), (24, 56), (25, 65), (17, 66)], 'bsteel', bulge=2)
+    return f.render()
+
+
+def elira():
+    f = Fig(seed=23)
+    # cloak behind, ragged
+    f.poly([(48, 40), (58, 40), (68, 64), (74, 96), (70, 94), (68, 104), (64, 96), (60, 102), (57, 92), (54, 64)], 'moss', tone=-.15, bulge=5)
+    # quiver
+    f.poly([(56, 38), (62, 36), (72, 64), (66, 67)], 'leather', tone=-.1, bulge=2)
+    for x, y in ((56, 34), (58, 32), (60, 33), (62, 31)):
+        f.line([(x + 1, y + 4), (x, y)], 'wood', flat=3, edge=False); f.pix([(x, y - 1), (x - 1, y)], 'linen', flat=4)
+    # back leg
+    f.limb((54, 72), (62, 96), 4, 3, 'leather', tone=-.2)
+    f.limb((62, 96), (68, 118), 3, 2.5, 'leather', tone=-.25)
+    f.poly([(64, 112), (72, 112), (76, 124), (63, 124)], 'leather', tone=-.3, bulge=2)
+    # draw arm elbow (behind head)
+    f.limb((56, 44), (64, 34), 3, 2.5, 'leather', tone=-.1)
+    # torso: jerkin + belt
+    f.poly([(44, 44), (56, 43), (58, 58), (56, 74), (44, 74), (42, 58)], 'leather', bulge=4)
+    f.line([(50, 46), (49, 70)], 'leather', flat=1, edge=False)
+    for y in range(48, 68, 4): f.pix([(48, y), (51, y + 1)], 'gold', flat=1, edge=False)
+    f.poly([(42, 66), (57, 65), (57, 69), (42, 70)], 'leather', flat=1, bulge=1)
+    f.poly([(43, 70), (56, 70), (58, 82), (54, 86), (50, 80), (46, 86), (42, 80)], 'moss', bulge=3)
+    # front leg
+    f.limb((47, 72), (40, 96), 4, 3, 'leather', tone=-.1)
+    f.limb((40, 96), (34, 118), 3, 2.5, 'leather', tone=-.1)
+    f.poly([(28, 113), (38, 112), (40, 124), (24, 124)], 'leather', tone=-.15, bulge=2)
+    f.line([(30, 112), (39, 112)], 'leather', flat=0, edge=False)
+    # bow: longbow at full draw, bulging away from her
+    pts = []
+    for i in range(0, 77):
+        t = i / 76; y = 6 + i; x = 12 - 7 * math.sin(math.pi * t) + 3 * (abs(t - .5) * 2) ** 3
+        pts.append((x, y))
+    f.line(pts, 'wood', w=2, bulge=1)
+    f.line([(pts[0][0], pts[0][1]), (46, 40), (pts[-1][0], pts[-1][1])], 'linen', w=1, flat=3)
+    # arrow
+    f.line([(46, 40), (-2, 42)], 'wood', w=1, flat=3)
+    f.poly([(-8, 42), (-2, 40), (-1, 42), (-2, 44)], 'steel', bulge=1)
+    f.pix([(45, 39), (47, 39), (45, 41), (47, 41)], 'linen', flat=2)
+    # mantle / hood (back half)
+    f.poly([(42, 38), (58, 37), (60, 46), (40, 48)], 'moss', bulge=3)
+    # front (bow) arm extended
+    f.limb((46, 44), (30, 43), 3, 2.5, 'leather')
+    f.limb((30, 43), (16, 42), 2.5, 2, 'leather')
+    f.poly([(22, 40), (30, 40), (30, 45), (22, 45)], 'leather', flat=1, bulge=1)      # bracer
+    f.ell((10, 39, 17, 46), 'skin', bulge=2)
+    # draw hand at the cheek
+    f.limb((64, 34), (48, 39), 2.5, 2, 'leather')
+    f.ell((44, 36, 50, 42), 'skin', bulge=2, tone=-.05)
+    # head: hood up, face a pale sliver in shadow
+    f.poly([(40, 26), (46, 20), (54, 20), (60, 26), (60, 38), (54, 42), (42, 40)], 'moss', bulge=4)
+    f.poly([(39, 28), (47, 27), (48, 38), (44, 40), (40, 37), (38, 33)], 'skin', tone=-.2, bulge=2)
+    f.poly([(39, 27), (48, 25), (49, 30), (41, 31)], 'moss', tone=-.25, bulge=1.5)       # hood brim shadow
+    f.pix([(40, 32), (41, 32)], 'skin', flat=0, edge=False); f.pix([(40, 32)], 'linen', flat=4, edge=False)
+    f.line([(40, 36), (43, 37)], 'skin', flat=1, edge=False)
+    f.line([(48, 30), (52, 44)], 'hair', w=2, tone=-.1)                                  # dark braid escaping
+    f.pix([(45, 34), (46, 35)], 'blood', flat=2, edge=False)                              # cut on the cheek
+    return f.render()
+
+
+def malachai():
+    f = Fig(seed=37)
+    # cassock, long and ragged at the hem
+    f.poly([(42, 42), (56, 41), (62, 70), (70, 104), (72, 122), (68, 118), (64, 124), (58, 118), (52, 124), (46, 118), (40, 124), (34, 118), (28, 122), (32, 100), (38, 70)], 'cassock', bulge=6)
+    for x0, x1 in ((46, 40), (52, 52), (58, 64)):
+        f.line([(x0, 72), (x1, 118)], 'cassock', flat=0, edge=False)
+    f.poly([(24, 118), (34, 117), (36, 124), (22, 124)], 'leather', tone=-.2, bulge=1.5)
+    # back arm with breviary and rosary
+    f.limb((56, 46), (58, 60), 3.5, 3, 'cassock', tone=-.1)
+    f.limb((58, 60), (50, 62), 3, 2.5, 'cassock', tone=-.1)
+    f.poly([(44, 56), (52, 55), (53, 66), (45, 67)], 'oxblood', bulge=2)
+    f.line([(48, 58), (48, 64)], 'gold', flat=2, edge=False); f.line([(46, 60), (50, 60)], 'gold', flat=2, edge=False)
+    f.ell((50, 60, 55, 65), 'oldskin', bulge=2)
+    for i, (x, y) in enumerate([(51, 66), (51, 69), (52, 72), (53, 75), (52, 78)]):
+        f.pix([(x, y)], 'bone', flat=4)
+    f.line([(52, 78), (52, 82)], 'gold', flat=3); f.line([(51, 80), (53, 80)], 'gold', flat=3)
+    # stole + cincture
+    f.poly([(44, 42), (47, 42), (44, 82), (41, 82)], 'stole', bulge=1.5)
+    f.poly([(51, 42), (54, 42), (55, 82), (52, 82)], 'stole', bulge=1.5, tone=-.1)
+    f.line([(41, 82), (44, 82)], 'gold', flat=3); f.line([(52, 82), (55, 82)], 'gold', flat=3)
+    f.poly([(40, 66), (58, 65), (58, 68), (40, 69)], 'cassock', flat=1, bulge=1)
+    # front arm thrust forward, crucifix raised
+    f.limb((46, 46), (34, 44), 3.5, 3, 'cassock')
+    f.limb((34, 44), (20, 38), 3, 2.5, 'cassock')
+    f.ell((15, 34, 22, 41), 'oldskin', bulge=2)
+    f.line([(18, 12), (18, 38)], 'gold', w=2, bulge=1)
+    f.line([(12, 19), (24, 19)], 'gold', w=2, bulge=1)
+    f.pix([(17, 21), (18, 22), (19, 21), (18, 24)], 'bsteel', flat=2, edge=False)          # tiny corpus
+    f.pix([(18, 14), (18, 19), (13, 19), (23, 19)], 'gold', emit='#FFE6A8', edge=False)
+    f.glow(18, 20, 22, '#E8B860', .9)
+    # collar + head: gaunt, bald, grey fringe, sunken eyes
+    f.poly([(43, 36), (55, 35), (57, 43), (42, 43)], 'cassock', bulge=2)
+    f.pix([(45, 38), (46, 38), (45, 39), (46, 39)], 'linen', flat=4)
+    f.poly([(42, 22), (47, 18), (54, 19), (57, 25), (56, 34), (52, 38), (45, 38), (41, 33), (40, 27)], 'oldskin', bulge=4, tone=.14)
+    f.poly([(51, 22), (57, 25), (57, 33), (53, 31)], 'grey', bulge=2)                     # grey fringe
+    f.line([(42, 22), (47, 19)], 'grey', flat=3, edge=False)
+    f.pix([(41, 27), (42, 27), (43, 27)], 'oldskin', flat=0, edge=False)                    # brow shadow
+    f.pix([(42, 28)], 'oldskin', flat=0, edge=False); f.pix([(42, 28)], 'linen', flat=3, edge=False)
+    f.line([(44, 31), (46, 35)], 'oldskin', flat=1, edge=False)                              # hollow cheek
+    f.line([(41, 34), (44, 35)], 'oldskin', flat=0, edge=False)                              # mouth, mid-prayer
+    f.pix([(40, 30)], 'oldskin', flat=3)                                                    # nose
+    return f.render()
+
+
+def garron():
+    f = Fig(seed=41)
+    # back leg
+    f.limb((58, 76), (68, 98), 5, 4, 'gambe', tone=-.2)
+    f.limb((68, 98), (74, 118), 4, 3, 'leather', tone=-.25)
+    f.poly([(68, 114), (78, 114), (82, 124), (66, 124)], 'leather', tone=-.3, bulge=2)
+    # spear (levelled, under the shield rim)
+    f.line([(86, 60), (4, 48)], 'wood', w=2, bulge=1)
+    f.poly([(-12, 46), (-2, 44), (4, 47), (-2, 50)], 'steel', bulge=1.2)
+    f.line([(4, 45), (4, 50)], 'bsteel', w=1)
+    f.pix([(-6, 46)], 'blood', flat=2, edge=False); f.pix([(-3, 48), (0, 47)], 'blood', flat=1, edge=False)
+    # back arm gripping shaft
+    f.limb((60, 48), (66, 60), 4.5, 4, 'mail', tone=-.15)
+    f.ell((62, 55, 70, 63), 'skin', tone=-.15, bulge=2)
+    # torso: big, mail over gambeson
+    f.poly([(40, 44), (60, 42), (66, 58), (64, 78), (40, 78), (36, 60)], 'mail', bulge=6)
+    f.poly([(38, 72), (64, 72), (68, 88), (36, 88)], 'gambe', bulge=3)
+    for x in (42, 48, 54, 60): f.line([(x, 73), (x - 1, 87)], 'gambe', flat=1, edge=False)
+    f.poly([(38, 70), (65, 69), (65, 73), (38, 74)], 'leather', bulge=1.5)
+    # front leg, crouched
+    f.limb((46, 80), (36, 98), 5.5, 4.5, 'gambe', tone=-.05)
+    f.limb((36, 98), (32, 117), 4, 3.5, 'leather')
+    f.poly([(22, 113), (36, 112), (38, 124), (18, 124)], 'leather', tone=-.1, bulge=2)
+    # head: kettle helm, beard, face shadowed by the brim
+    f.poly([(42, 34), (58, 33), (60, 46), (40, 46)], 'mail', bulge=3)
+    f.poly([(40, 26), (54, 24), (56, 38), (50, 44), (42, 42), (38, 34)], 'skin', tone=-.22, bulge=3)
+    f.poly([(38, 34), (46, 36), (52, 44), (46, 48), (40, 45), (36, 38)], 'rustcl', tone=-.1, bulge=2)   # rust-red beard
+    f.pix([(40, 30), (41, 30)], 'skin', flat=0, edge=False); f.pix([(40, 30)], 'linen', flat=3, edge=False)
+    f.line([(39, 28), (43, 28)], 'skin', flat=0, edge=False)
+    f.poly([(42, 24), (42, 18), (46, 14), (54, 14), (58, 18), (59, 24)], 'bsteel', bulge=4)
+    f.poly([(35, 26), (42, 23), (59, 23), (65, 25), (63, 28), (37, 29)], 'bsteel', bulge=1.5, tone=.06)
+    f.line([(50, 14), (50, 23)], 'bsteel', flat=3, edge=False)
+    f.pix([(44, 21), (56, 21), (38, 27), (61, 26)], 'rust', flat=3, edge=False)
+    f.pix([(47, 16), (53, 19)], 'rust', flat=1, edge=False)
+    # front arm + shield (battered, painted device mostly flaked off)
+    f.limb((44, 48), (34, 62), 5, 4, 'mail')
+    f.ell((6, 40, 42, 84), 'wood', bulge=6, tone=.05)
+    f.poly([(10, 58), (38, 56), (39, 64), (10, 66)], 'rustcl', bulge=1, tone=.05)
+    f.poly([(21, 44), (27, 44), (28, 80), (22, 80)], 'rustcl', bulge=1, tone=.05)
+    for x, y in ((14, 50), (30, 70), (17, 72), (34, 50), (12, 62)):
+        f.pix([(x, y), (x + 1, y), (x, y + 1)], 'wood', flat=1, edge=False)                 # flaked paint / gouges
+    f.line([(12, 48), (20, 56)], 'wood', flat=0, edge=False); f.line([(30, 74), (36, 66)], 'wood', flat=0, edge=False)
+    f.ell((19, 56, 29, 66), 'rust', bulge=3)
+    import numpy as np
+    from PIL import Image, ImageDraw
+    m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).ellipse((6 + 16, 40, 42 + 16, 84), outline=255, width=2)
+    f.add(np.array(m) > 127, 'rust', bulge=1)
+    return f.render()
+
+
+# =====================================================================  UNDEAD (face right)
+def skeleton(seed=5):
+    f = Fig(seed=seed)
+    bone = 'bone'
+    # torn shroud strip hanging off the back
+    f.poly([(50, 38), (56, 38), (50, 60), (46, 76), (42, 70), (40, 82), (38, 66), (44, 50)], 'rags', tone=-.15, bulge=2)
+    # far leg (back, to the left)
+    f.limb((45, 70), (38, 92), 1.7, 1.4, bone, tone=-.22, bulge=1.5)
+    f.ell((35, 89, 41, 95), bone, tone=-.22, bulge=1.5)
+    f.limb((38, 92), (29, 116), 1.4, 1.1, bone, tone=-.25, bulge=1.5)
+    f.line([(26, 119), (29, 116), (37, 122)], bone, w=2, tone=-.3)
+    # far arm reaching for the heroes, claw spread
+    f.limb((57, 42), (67, 48), 1.5, 1.3, bone, tone=-.18, bulge=1.5)
+    f.ell((65, 45, 70, 50), bone, tone=-.18, bulge=1.5)
+    f.limb((67, 48), (77, 41), 1.3, 1.1, bone, tone=-.18, bulge=1.5)
+    for dx, dy in ((6, -6), (8, -3), (8, 0), (6, 3)):
+        f.line([(77, 41), (77 + dx * .55, 41 + dy * .55 - 1), (77 + dx, 41 + dy)], bone, tone=-.12)
+    # thorax: dark hollow behind the ribs
+    f.poly([(48, 62), (50, 52), (55, 43), (60, 42), (66, 48), (67, 56), (63, 62), (55, 65)], bone, flat=0, bulge=1)
+    # spine
+    sp = [(47, 68), (47, 61), (49, 53), (53, 46), (58, 40)]
+    f.line(sp, bone, w=2, bulge=1, tone=-.05)
+    for x, y in sp[1:]: f.pix([(x - 1, y), (x - 1, y + 2)], bone, flat=1, edge=False)
+    # ribs, curving down and forward
+    for i in range(6):
+        t = i / 5
+        sx = 57 - t * 9; sy = 42 + t * 18
+        ln = 11 - abs(i - 2) * 1.2 - (2.5 if i == 5 else 0)
+        f.line([(sx, sy), (sx + ln * .5, sy + 1), (sx + ln * .85, sy + 3), (sx + ln, sy + 5.5)], bone, w=1, tone=.08)
+    f.line([(65, 45), (65, 51), (62, 56)], bone, w=1, tone=.05)                 # sternum
+    f.line([(56, 41), (63, 43)], bone, w=1, tone=.1)                            # clavicle
+    # scrap of rusted mail on the shoulder
+    f.poly([(51, 37), (59, 37), (61, 42), (57, 48), (55, 45), (53, 49), (50, 44)], 'rmail', bulge=2)
+    # pelvis with dark holes
+    f.poly([(40, 64), (51, 62), (55, 67), (52, 74), (43, 74), (39, 69)], bone, bulge=2)
+    f.ell((44, 66, 48, 70), bone, flat=0, edge=False); f.pix([(50, 69), (51, 70)], bone, flat=0, edge=False)
+    # rotten tabard rag in front of the hips
+    f.poly([(45, 71), (55, 70), (57, 86), (54, 81), (52, 94), (49, 83), (46, 90)], 'rustcl', tone=-.05, bulge=2)
+    # near leg (front, to the right)
+    f.limb((49, 71), (61, 90), 1.9, 1.5, bone, bulge=1.5)
+    f.ell((58, 87, 65, 94), bone, bulge=1.5)
+    f.limb((61, 90), (64, 116), 1.5, 1.2, bone, bulge=1.5)
+    f.line([(61, 119), (64, 116), (73, 122)], bone, w=2)
+    f.pix([(62, 101), (63, 106)], bone, flat=0, edge=False)
+    # near arm trailing a rusted, notched sword low behind
+    f.limb((58, 43), (53, 55), 1.7, 1.4, bone, bulge=1.5)
+    f.ell((50, 53, 56, 59), bone, bulge=1.5)
+    f.limb((53, 56), (46, 64), 1.4, 1.2, bone, bulge=1.5)
+    blade(f, (44, 66), (8, 101), 3.0, 'rust', notches=(.22, .38, .55, .74), fuller=False, tone=.12)
+    f.line([(40, 62), (48, 70)], 'rust', w=2)
+    f.line([(46, 64), (49, 61)], 'leather', w=2)
+    f.ell((44, 61, 50, 67), bone, bulge=1.5)
+    # skull: smaller, jaw slack, empty sockets with dying embers
+    f.line([(58, 40), (60, 33)], bone, w=2, bulge=1)
+    f.poly([(55, 23), (58, 18), (64, 17), (68, 19), (70, 24), (70, 29), (66, 31), (58, 31), (55, 27)], bone, bulge=3.5, tone=.06)
+    f.poly([(59, 32), (67, 33), (71, 36), (69, 39), (61, 37)], bone, bulge=1.5, tone=-.08)
+    f.poly([(64, 31), (71, 30), (71, 35), (65, 34)], bone, flat=0, edge=False)
+    for x in (65, 67, 69): f.pix([(x, 31)], 'teeth', flat=5, edge=False); f.pix([(x + 1, 34)], 'teeth', flat=4, edge=False)
+    f.ell((64, 21, 68, 25), bone, flat=0, edge=False)
+    f.pix([(59, 22), (60, 22), (59, 23)], bone, flat=0, edge=False)
+    f.pix([(70, 27)], bone, flat=0, edge=False)
+    f.line([(58, 19), (61, 22), (60, 25)], bone, flat=1, edge=False)
+    f.pix([(66, 23)], bone, emit='#FF8040', edge=False); f.pix([(65, 23)], bone, emit='#A0240F', edge=False)
+    f.glow(66, 23, 6, '#FF5020', .6)
+    return f.render()
+
+
+def wraith():
+    f = Fig(seed=61, oy=-4)
+    # long tattered shroud body, floating
+    f.poly([(36, 30), (54, 26), (64, 46), (66, 80), (62, 104), (58, 98), (56, 118), (51, 104), (47, 124), (44, 104), (38, 120), (36, 100), (30, 112), (30, 90), (28, 60)], 'shroud', bulge=7, alpha=.95)
+    for x0, x1 in ((40, 38), (47, 48), (55, 58)):
+        f.line([(x0, 40), (x1, 108)], 'shroud', flat=0, edge=False, alpha=.95)
+    # far arm, reaching low
+    f.limb((52, 44), (66, 62), 3, 2, 'shroud', tone=-.1)
+    f.limb((66, 62), (80, 66), 2, 1.4, 'shroud', tone=-.1)
+    for dx, dy in ((10, -3), (12, 0), (11, 4), (8, 7)):
+        f.line([(80, 66), (80 + dx * .5, 66 + dy * .5 - 1), (80 + dx, 66 + dy)], 'ghost', tone=-.15)
+    f.glow(84, 66, 12, '#7FB8E0', .45)
+    # hood, long and forward, void inside
+    f.poly([(36, 14), (46, 4), (58, 4), (68, 12), (74, 24), (72, 36), (62, 40), (48, 40), (38, 30)], 'shroud', bulge=5)
+    f.poly([(56, 14), (66, 14), (72, 24), (70, 34), (60, 36), (54, 26)], 'shroud', flat=0, edge=False)
+    # the face: a pale drawn skull far back in the hood
+    f.poly([(58, 18), (65, 17), (69, 23), (68, 31), (63, 34), (59, 30), (57, 24)], 'ghost', bulge=3, tone=-.18)
+    f.pix([(61, 21), (62, 21), (66, 21), (67, 21), (61, 22), (66, 22)], 'ghost', flat=0, edge=False)
+    f.pix([(62, 22), (67, 22)], 'ghost', emit='#E6F4FF', edge=False)
+    f.pix([(61, 23), (66, 23)], 'ghost', emit='#6FA8D8', edge=False)
+    f.line([(61, 28), (67, 28)], 'ghost', flat=0, edge=False); f.pix([(62, 29), (64, 29), (66, 29)], 'ghost', flat=4, edge=False)
+    f.line([(60, 31), (64, 37)], 'ghost', flat=1, edge=False)
+    f.glow(64, 22, 14, '#9FD0F4', .8)
+    # near arm: long sleeve, skeletal hand with long fingers reaching at the heroes
+    f.limb((50, 42), (64, 40), 4, 3, 'shroud')
+    f.limb((64, 40), (80, 34), 3, 2.5, 'shroud')
+    f.poly([(76, 30), (84, 31), (82, 40), (74, 40)], 'shroud', tone=.05, bulge=2)
+    f.ell((80, 31, 87, 38), 'ghost', bulge=2, tone=-.1)
+    for dx, dy, ln in ((1, -1.2, 13), (1, -.5, 16), (1, .1, 17), (1, .7, 14), (.4, 1, 9)):
+        n = math.hypot(dx, dy); ex, ey = 84 + dx / n * ln, 35 + dy / n * ln
+        mx, my = 84 + dx / n * ln * .55, 35 + dy / n * ln * .55 - 1
+        f.line([(84, 35), (mx, my), (ex, ey + 1.5)], 'ghost', tone=-.05)
+    f.glow(92, 34, 16, '#7FB8E0', .55)
+    im, lights = f.render()
+    import numpy as np
+    from engine import BAY
+    a = np.array(im).astype(float)
+    yy = np.arange(H)[:, None]
+    fade = np.clip((yy - 84) / 36, 0, 1)
+    keep = BAY >= fade * 1.05
+    a[..., 3] = np.where(keep, a[..., 3], 0)
+    a[..., 3] = np.where(yy > 60, a[..., 3] * .9, a[..., 3])
+    from PIL import Image
+    return Image.fromarray(a.astype(np.uint8)), lights
+
+
+def ghoul():
+    f = Fig(seed=73, ox=12)
+    # far leg
+    f.limb((42, 80), (32, 98), 4, 3, 'rot', tone=-.28)
+    f.limb((32, 98), (26, 118), 2.6, 2, 'rot', tone=-.28)
+    f.poly([(20, 117), (30, 116), (36, 124), (18, 124)], 'rot', tone=-.32, bulge=2)
+    # far arm hanging almost to the ground, long claws
+    f.limb((58, 40), (62, 68), 2.8, 2.2, 'rot', tone=-.28)
+    f.ell((59, 65, 65, 71), 'rot', tone=-.28, bulge=1.5)
+    f.limb((62, 68), (68, 94), 2.2, 1.8, 'rot', tone=-.28)
+    for dx in (-3, -1, 1, 3):
+        f.line([(68, 94), (68 + dx * .5, 100), (68 + dx * 1.2 + 1, 106)], 'bruise', tone=-.05)
+    # hunched torso: high bony back, sunken chest, bloated belly
+    f.poly([(40, 82), (37, 66), (40, 50), (47, 38), (55, 32), (64, 33), (70, 39), (68, 47), (64, 55), (62, 66), (58, 76), (48, 84)], 'rot', bulge=6)
+    f.poly([(50, 58), (61, 56), (63, 67), (57, 77), (48, 78), (46, 66)], 'bloat', bulge=5, tex=1.4)
+    for y in (40, 44, 48): f.line([(58, y), (64, y + 2), (68, y + 6)], 'rot', flat=1, edge=False)       # ribs under skin
+    for x, y in ((40, 46), (44, 39), (49, 34), (55, 31)): f.pix([(x, y)], 'rot', flat=5, edge=False); f.pix([(x + 1, y + 1)], 'rot', flat=1, edge=False)
+    f.line([(42, 44), (50, 40), (54, 48)], 'rot', flat=1, edge=False)                                  # shoulder blade
+    f.line([(48, 62), (54, 70), (52, 78)], 'bruise', flat=1, edge=False); f.line([(58, 60), (60, 72)], 'bruise', flat=1, edge=False)
+    f.ell((54, 64, 58, 67), 'bruise', flat=2, edge=False); f.ell((44, 70, 49, 73), 'bruise', flat=1, edge=False)
+    # soaked rags clinging to the hips
+    f.poly([(44, 36), (52, 33), (46, 52), (42, 70), (44, 84), (40, 80), (38, 92), (36, 82), (33, 88), (34, 70), (37, 52)], 'rags', bulge=3)
+    f.poly([(40, 76), (58, 76), (57, 84), (54, 82), (52, 92), (49, 84), (45, 90), (41, 84)], 'rags', bulge=2, tone=-.08)
+    # near leg, bent
+    f.limb((48, 82), (58, 100), 4.5, 3.2, 'rot', tone=-.08)
+    f.ell((54, 96, 62, 104), 'rot', tone=-.05, bulge=2)
+    f.limb((58, 100), (55, 118), 3, 2.2, 'rot', tone=-.08)
+    f.poly([(50, 116), (60, 115), (68, 124), (48, 124)], 'rot', tone=-.12, bulge=2)
+    # head thrust forward and low under the shoulders, jaw unhinged
+    f.limb((64, 36), (72, 42), 4, 3, 'rot', tone=-.05)
+    f.poly([(68, 36), (74, 32), (81, 33), (85, 38), (85, 45), (80, 48), (72, 48), (68, 43)], 'rot', bulge=3.5, tone=.06)
+    f.poly([(72, 47), (82, 47), (86, 56), (83, 61), (76, 59), (72, 53)], 'rot', bulge=2, tone=-.05)
+    f.poly([(76, 45), (86, 44), (86, 55), (80, 56), (75, 49)], 'blood', flat=0, edge=False)
+    for x in (77, 79, 81, 83, 85): f.line([(x, 45), (x, 46 + (x % 2))], 'teeth', flat=4, edge=False)
+    for x in (79, 82, 84): f.line([(x, 56), (x, 54 - (x % 2))], 'teeth', flat=3, edge=False)
+    f.pix([(80, 37), (81, 37), (82, 38), (79, 38)], 'rot', flat=0, edge=False)
+    f.pix([(81, 38)], 'teeth', emit='#E2E2C8', edge=False); f.pix([(80, 38)], 'teeth', emit='#8C8C76', edge=False)
+    # wet hair hanging over the skull
+    for x in range(66, 82, 2):
+        ln = 10 + (x * 7) % 8
+        f.line([(x, 33), (x + 1 + (x % 3), 33 + ln * .5), (x + (x % 4), 33 + ln)], 'hair', tone=-.05)
+    # near arm reaching for the heroes, hooked claws
+    f.limb((66, 40), (76, 56), 3, 2.4, 'rot')
+    f.ell((73, 53, 79, 59), 'rot', bulge=1.5)
+    f.limb((76, 56), (90, 60), 2.4, 2, 'rot')
+    f.ell((88, 57, 95, 64), 'rot', bulge=2)
+    for dx, dy in ((7, -5), (8, -2), (8, 1), (6, 4)):
+        f.line([(93, 60), (93 + dx * .6, 60 + dy * .6 - 1), (93 + dx, 60 + dy + 1)], 'bruise', tone=.2)
+    # water drips
+    for (x, y) in ((64, 76), (88, 66), (40, 90), (78, 62), (54, 100), (70, 92)):
+        f.pix([(x, y), (x, y + 2)], 'ghost', flat=4, edge=False)
+    return f.render()
+
+
+def drowned():
+    """A drowned corpse risen from the lake: bloated, waterlogged, lake weed for hair,
+    a rusted manacle and chain still on one wrist. Faces right, reaching for the heroes."""
+    f = Fig(seed=91, ox=12)
+    # far leg
+    f.limb((44, 80), (40, 99), 4.2, 3.2, 'drowned', tone=-.3)
+    f.ell((36, 95, 44, 103), 'drowned', tone=-.3, bulge=2)
+    f.limb((40, 99), (37, 118), 3.2, 2.4, 'drowned', tone=-.3)
+    f.poly([(30, 117), (40, 116), (45, 124), (28, 124)], 'drowned', tone=-.34, bulge=2)
+    # far arm reaching low, manacle and chain hanging from the wrist
+    f.limb((54, 42), (64, 54), 3.4, 2.8, 'drowned', tone=-.26)
+    f.ell((61, 51, 67, 57), 'drowned', tone=-.26, bulge=1.5)
+    f.limb((64, 54), (78, 58), 2.8, 2.2, 'drowned', tone=-.26)
+    f.ell((76, 54, 83, 61), 'drowned', tone=-.24, bulge=2)
+    for dx, dy in ((6, -3), (7, 0), (7, 3), (5, 5)):
+        f.line([(81, 58), (81 + dx * .6, 58 + dy * .6), (81 + dx, 58 + dy + 1)], 'drowned', tone=-.12)
+    f.poly([(70, 54), (75, 54), (75, 61), (70, 61)], 'rust', bulge=1.5, tone=.05)
+    for i, (x, y) in enumerate([(72, 63), (71, 66), (71, 69), (72, 72), (73, 75), (73, 78), (72, 81)]):
+        f.pix([(x, y), (x, y + 1)] if i % 2 else [(x - 1, y), (x + 1, y), (x, y + 1)], 'rust', flat=2 if i % 2 else 1, edge=False)
+    # bloated torso, slightly stooped
+    f.poly([(40, 82), (37, 66), (39, 50), (45, 38), (54, 32), (63, 34), (68, 42), (67, 56), (64, 68), (60, 78), (50, 84)], 'drowned', bulge=7)
+    f.ell((44, 56, 66, 80), 'drowned', bulge=7, tone=.04)                                   # swollen belly
+    for (x, y) in ((50, 62), (58, 70), (47, 72)): f.ell((x, y, x + 3, y + 2), 'bruise', flat=1, edge=False)
+    # sodden shirt torn open, clinging, ragged hem
+    f.poly([(44, 36), (54, 31), (58, 34), (50, 50), (46, 66), (48, 78), (44, 86), (42, 80), (39, 88), (38, 76), (37, 60), (40, 46)], 'linen', tone=-.28, bulge=3)
+    f.poly([(60, 34), (66, 38), (67, 48), (63, 46), (60, 40)], 'linen', tone=-.3, bulge=2)
+    # breeches
+    f.poly([(40, 78), (60, 76), (61, 86), (57, 84), (55, 92), (51, 85), (47, 91), (43, 85), (39, 88)], 'rags', bulge=2)
+    # near leg
+    f.limb((52, 84), (58, 101), 4.6, 3.4, 'drowned', tone=-.1)
+    f.ell((54, 97, 62, 105), 'drowned', tone=-.08, bulge=2)
+    f.limb((58, 101), (57, 118), 3.4, 2.6, 'drowned', tone=-.1)
+    f.poly([(52, 117), (61, 116), (70, 124), (50, 124)], 'drowned', tone=-.14, bulge=2)
+    # head, heavy and tipped forward
+    f.limb((60, 34), (66, 30), 4, 3.4, 'drowned', tone=-.04)
+    f.poly([(60, 18), (66, 13), (74, 13), (79, 18), (80, 26), (77, 33), (70, 36), (63, 33), (59, 26)], 'drowned', bulge=4, tone=.1)
+    f.poly([(72, 29), (79, 28), (78, 34), (73, 35)], 'drowned', flat=0, edge=False)              # slack open mouth
+    f.pix([(74, 29), (76, 29)], 'teeth', flat=3, edge=False)
+    f.ell((70, 19, 74, 23), 'drowned', flat=0, edge=False); f.ell((76, 19, 79, 23), 'drowned', flat=0, edge=False)
+    f.pix([(72, 21)], 'drowned', emit='#CFEFE2', edge=False); f.pix([(77, 21)], 'drowned', emit='#7FB8A8', edge=False)
+    f.glow(74, 21, 6, '#8FD8C0', .45)
+    # lake weed hair hanging in ropes over the face and shoulders
+    for x in range(57, 72, 2):
+        ln = 14 + (x * 5) % 13 + (8 if x < 62 else 0)
+        f.line([(x + 2, 13), (x - 1 + (x % 3), 13 + ln * .5), (x - 3 + (x % 4), 13 + ln)], 'weed', tone=.06)
+    f.poly([(60, 16), (66, 11), (74, 11), (78, 15), (70, 15), (64, 18), (61, 22)], 'weed', bulge=2, tone=.04)
+    f.line([(56, 28), (52, 40), (54, 52)], 'weed', w=2, tone=-.05)
+    f.line([(48, 36), (45, 50), (47, 60)], 'weed', tone=-.08)
+    # near arm reaching for the heroes, fingers splayed
+    f.limb((62, 38), (72, 46), 3.4, 2.8, 'drowned', tone=.02)
+    f.ell((69, 43, 75, 49), 'drowned', bulge=1.5)
+    f.limb((72, 46), (86, 44), 2.8, 2.3, 'drowned', tone=.02)
+    f.ell((84, 40, 91, 47), 'drowned', bulge=2)
+    for dx, dy in ((8, -5), (9, -2), (9, 1), (7, 4)):
+        f.line([(89, 43), (89 + dx * .6, 43 + dy * .6 - 1), (89 + dx, 43 + dy + 1)], 'drowned', tone=.16)
+    f.line([(66, 44), (70, 52), (68, 58)], 'weed', tone=-.05)
+    # water running off
+    for (x, y) in ((66, 72), (91, 50), (42, 92), (80, 64), (56, 106), (62, 90), (86, 48), (38, 70)):
+        f.pix([(x, y), (x, y + 2)], 'ghost', flat=4, edge=False)
+    return f.render()
+
+
+ALL = {'aldric': aldric, 'elira': elira, 'malachai': malachai, 'garron': garron,
+       'skeleton': skeleton, 'wraith': wraith, 'ghoul': ghoul, 'drowned': drowned}
+EXTRA = {'aldric_strike': lambda: aldric(strike=True)}

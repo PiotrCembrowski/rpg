@@ -14,7 +14,7 @@ const ZONES: SceneEncounterZone[] = [
   { id: 'woods', table: 'always', polygon: square(0, 0, 400, 400) },
 ];
 const ALWAYS: Record<string, EncounterTable> = {
-  always: { id: 'always', rate: 1, stage: 'forest', groups: [{ enemies: ['skeleton'], weight: 1 }] },
+  always: { id: 'always', rate: 1, arena: 'forest', groups: [{ enemies: ['skeleton'], weight: 1 }] },
 };
 
 describe('encounter zones', () => {
@@ -60,9 +60,10 @@ describe('encounter zones', () => {
     expect(pickGroup(table, () => 0.999)).toEqual(['drowned', 'drowned', 'drowned']);
   });
 
-  it('the water holds only the drowned; woods, graveyard and outskirts hold skeletons and wraiths', () => {
+  it('the water holds only the drowned; woods and outskirts skeletons and wraiths; ghouls dig in the graveyard', () => {
     const kinds = (id: string) => new Set(ENCOUNTER_TABLES[id]!.groups.flatMap((g) => g.enemies));
     expect([...kinds('water')]).toEqual(['drowned']);
-    for (const id of ['forest', 'graveyard', 'outskirts']) expect([...kinds(id)].sort()).toEqual(['skeleton', 'wraith']);
+    for (const id of ['forest', 'outskirts']) expect([...kinds(id)].sort()).toEqual(['skeleton', 'wraith']);
+    expect([...kinds('graveyard')].sort()).toEqual(['ghoul', 'skeleton', 'wraith']);
   });
 });

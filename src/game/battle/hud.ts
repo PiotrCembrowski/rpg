@@ -1,359 +1,323 @@
-import { drawText, textWidth, type TextStyle } from './fx/pixelFont';
+import { el } from '../ui/dom';
 
 /**
- * The battle HUD, drawn on the 640×360 grid over the 2× stage: party cards
- * along the bottom, the command menu over the hero whose turn it is, the
- * turn order, target brackets and banners. Plain drawing functions over
- * small view models; BattleScreen owns the state.
+ * The battle interface, in the DOM over the canvas so text stays crisp at
+ * the output resolution (Pixelify Sans; banners in Jacquard 24). Sizes are
+ * the 1920×1080 design values in `--u` units (one 1080p pixel = a third of
+ * a logical pixel), so the layout scales with the integer game scale. World
+ * positions come in logical pixels and are multiplied by 3.
  */
 
-export const INK = '#06050a';
-export const TEXT = '#ece4d0';
-export const DIM = '#8a8296';
-export const GOLD = '#e8c870';
-export const GOLD_TOP = '#fff2b8';
+export const U = 3; // 1080p pixels per logical pixel
 
-export const SHADOW: TextStyle = { color: TEXT, shadow: INK };
-
-/** Tiny icons: `#` ink, `+` highlight, `-` shade; anything else is clear. */
-const ICONS = {
-  sword: ['......+', '.....+#', '....+#.', '.#.+#..', '..##...', '.-#-...', '#..#...'],
-  star: ['...+...', '...#...', '.+###+.', '#######', '.-###-.', '.#.-.#.', '#.....#'],
-  shield: ['+#####+', '#+###-#', '#+###-#', '#+###-#', '.#+#-#.', '..#-#..', '...#...'],
-  boot: ['..+##..', '..+#-..', '..+#-..', '..+#-..', '.+##-..', '+####--', '#######'],
-  heart: ['.##.##.', '#+####-', '#+####-', '.#####.', '..###..', '...#...', '.......'],
-  line: ['+.....+', '#.+#+.#', '#.###.#', '#.###.#', '.#.#.#.', '..#-#..', '...#...'],
-  cursor: ['#....', '##...', '#+#..', '#++#.', '#+#..', '##...', '#....'],
-  down: ['#####', '.###.', '..#..'],
-} as const;
-export type IconName = keyof typeof ICONS;
-
-export function drawIcon(ctx: CanvasRenderingContext2D, name: IconName, x: number, y: number, color: string, light = '#ffffff', shade = INK, scale = 1): void {
-  const rows = ICONS[name];
-  rows.forEach((r, j) => {
-    for (let i = 0; i < r.length; i++) {
-      const c = r[i];
-      if (c === '#') ctx.fillStyle = color;
-      else if (c === '+') ctx.fillStyle = light;
-      else if (c === '-') ctx.fillStyle = shade;
-      else continue;
-      ctx.fillRect(x + i * scale, y + j * scale, scale, scale);
-    }
-  });
-}
-
-/** A dark glass panel with a bevelled one-pixel frame. */
-export function drawPanel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, accent: string | null = null, alpha = 0.9): void {
-  x = Math.round(x);
-  y = Math.round(y);
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = '#0b0a11';
-  ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-  ctx.globalAlpha = 1;
-  // Faint inner gradient: a lighter band along the top.
-  ctx.fillStyle = 'rgba(120, 110, 160, 0.08)';
-  ctx.fillRect(x + 2, y + 2, w - 4, Math.min(8, h - 4));
-  ctx.fillStyle = accent ?? '#34303f';
-  ctx.fillRect(x + 1, y, w - 2, 1);
-  ctx.fillRect(x + 1, y + h - 1, w - 2, 1);
-  ctx.fillRect(x, y + 1, 1, h - 2);
-  ctx.fillRect(x + w - 1, y + 1, 1, h - 2);
-  ctx.fillStyle = accent ? 'rgba(255, 240, 200, 0.35)' : '#4a4458';
-  ctx.fillRect(x + 2, y + 1, w - 4, 1);
-  ctx.fillStyle = INK;
-  ctx.fillRect(x + 2, y + h - 2, w - 4, 1);
-}
-
-export function hpColors(frac: number): [string, string] {
-  if (frac <= 0.25) return ['#e0503c', '#ff8c6a'];
-  if (frac <= 0.5) return ['#d8b440', '#f8e27a'];
-  return ['#58b860', '#98e890'];
-}
-
-/** A bar with a white trail where HP was just lost (`trail` ≥ `value`). */
-export function drawBar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, value: number, trail: number, max: number, colors?: [string, string]): void {
-  ctx.fillStyle = INK;
-  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
-  ctx.fillStyle = '#211c2a';
-  ctx.fillRect(x, y, w, h);
-  const fw = max > 0 ? Math.round((w * Math.max(0, value)) / max) : 0;
-  const tw = max > 0 ? Math.round((w * Math.max(0, trail)) / max) : 0;
-  if (tw > fw) {
-    ctx.fillStyle = '#f4ead6';
-    ctx.fillRect(x + fw, y, tw - fw, h);
-  }
-  const [base, top] = colors ?? hpColors(value / Math.max(1, max));
-  ctx.fillStyle = base;
-  ctx.fillRect(x, y, fw, h);
-  ctx.fillStyle = top;
-  ctx.fillRect(x, y, fw, 1);
-  if (h > 3) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-    ctx.fillRect(x, y + h - 1, fw, 1);
-  }
-}
-
-export interface Portrait {
-  readonly image: CanvasImageSource;
-  readonly sx: number;
-  readonly sy: number;
-  readonly w: number;
-  readonly h: number;
-}
-
-export interface CardView {
+export interface CardInfo {
+  readonly key: string;
   readonly name: string;
-  readonly accent: string;
-  readonly portrait: Portrait;
+  readonly portrait: string;
+  readonly faith: number;
   readonly hp: number;
-  readonly trail: number;
   readonly maxHp: number;
   readonly active: boolean;
   readonly down: boolean;
   readonly guarding: boolean;
   readonly line: boolean;
-  readonly skill: string;
-  readonly cooldown: number;
-  /** 0..1: raised when it is this hero's turn. */
-  readonly lift: number;
-  /** 0..1: flashes when hurt or healed. */
-  readonly flash: number;
-  readonly flashColor: string;
+  /** Skill readiness pips: `filled` of `total`; the pip colour and the label. */
+  readonly pips: { readonly total: number; readonly filled: number; readonly color: string; readonly label: string; readonly narrow: boolean };
 }
 
-export const CARD_W = 150;
-export const CARD_H = 46;
-export const CARD_Y = 308;
-
-export function cardX(i: number): number {
-  return 8 + i * (CARD_W + 6);
-}
-
-export function drawCard(ctx: CanvasRenderingContext2D, i: number, c: CardView, t: number): void {
-  const x = cardX(i);
-  const y = CARD_Y - Math.round(c.lift * 5);
-  drawPanel(ctx, x, y, CARD_W, CARD_H, c.active ? c.accent : null);
-  if (c.active) {
-    ctx.fillStyle = c.accent;
-    ctx.fillRect(x + 1, y + 1, 2, CARD_H - 2);
-  }
-  // Portrait in a frame.
-  ctx.fillStyle = INK;
-  ctx.fillRect(x + 6, y + 8, 28, 32);
-  ctx.fillStyle = c.down ? '#2a2630' : '#1c1a28';
-  ctx.fillRect(x + 7, y + 9, 26, 30);
-  ctx.fillStyle = c.accent;
-  ctx.globalAlpha = 0.25;
-  ctx.fillRect(x + 7, y + 25, 26, 14);
-  ctx.globalAlpha = 1;
-  const p = c.portrait;
-  ctx.drawImage(p.image, p.sx, p.sy, p.w, p.h, x + 8, y + 10, p.w, p.h);
-  ctx.fillStyle = c.active ? c.accent : '#3a3448';
-  ctx.fillRect(x + 6, y + 8, 28, 1);
-  ctx.fillRect(x + 6, y + 39, 28, 1);
-  ctx.fillRect(x + 6, y + 8, 1, 32);
-  ctx.fillRect(x + 33, y + 8, 1, 32);
-
-  drawText(ctx, c.name.toUpperCase(), x + 40, y + 6, { color: c.down ? DIM : c.active ? GOLD : TEXT, shadow: INK, top: c.active ? GOLD_TOP : undefined });
-  // Status icons at the top right.
-  let ix = x + CARD_W - 12;
-  if (c.guarding && !c.down) {
-    drawIcon(ctx, 'shield', ix, y + 5, '#9ab0d8', '#e8f0ff', '#4a5a80');
-    ix -= 10;
-  }
-  if (c.line && !c.down) drawIcon(ctx, 'line', ix, y + 5, '#c8a060', '#fff0c0', '#6a5030');
-
-  drawText(ctx, 'HP', x + 40, y + 19, { color: DIM, shadow: INK });
-  drawBar(ctx, x + 52, y + 21, CARD_W - 60, 4, c.hp, c.trail, c.maxHp);
-  const nums = `${Math.max(0, Math.round(c.hp))}/${c.maxHp}`;
-  drawText(ctx, nums, x + CARD_W - 8, y + 29, { color: c.hp / c.maxHp <= 0.25 ? '#ff9a7a' : TEXT, shadow: INK }, 'right');
-
-  // Skill readiness: a lit gem, or the turns left.
-  const ready = c.cooldown === 0 && !c.down;
-  const gx = x + 40;
-  const gy = y + 32;
-  const pulse = ready && Math.sin(t * 4) > 0;
-  ctx.fillStyle = INK;
-  ctx.fillRect(gx, gy + 1, 5, 3);
-  ctx.fillRect(gx + 1, gy, 3, 5);
-  ctx.fillStyle = ready ? (pulse ? '#fff2b8' : c.accent) : '#3a3448';
-  ctx.fillRect(gx + 1, gy + 1, 3, 3);
-  ctx.fillRect(gx + 2, gy, 1, 5);
-  drawText(ctx, ready || c.down ? c.skill : `${c.skill} ${c.cooldown}`, gx + 8, gy - 1, { color: ready ? '#cfc6b4' : '#5e586a', shadow: INK });
-
-  if (c.flash > 0) {
-    ctx.globalAlpha = c.flash * 0.5;
-    ctx.fillStyle = c.flashColor;
-    ctx.fillRect(x + 1, y + 1, CARD_W - 2, CARD_H - 2);
-    ctx.globalAlpha = 1;
-  }
-  if (c.down) {
-    ctx.globalAlpha = 0.45;
-    ctx.fillStyle = INK;
-    ctx.fillRect(x + 1, y + 1, CARD_W - 2, CARD_H - 2);
-    ctx.globalAlpha = 1;
-    drawText(ctx, 'DOWN', x + CARD_W - 8, y + 6, { color: '#e05a48', shadow: INK }, 'right');
-  }
-}
-
-export interface MenuItem {
+export interface MenuRow {
   readonly label: string;
-  readonly icon: IconName;
-  readonly disabled: boolean;
   readonly note: string;
+  readonly disabled: boolean;
+  readonly help: string;
 }
 
-export const MENU_W = 112;
-const MENU_ROW = 15;
+export interface TurnEntry {
+  readonly key: string;
+  readonly portrait: string;
+  readonly enemy: boolean;
+}
 
-export interface Rect {
+export interface TargetInfo {
+  /** Target box in logical pixels. */
   readonly x: number;
   readonly y: number;
   readonly w: number;
   readonly h: number;
+  readonly name: string;
+  readonly chips: ReadonlyArray<{ readonly text: string; readonly weak: boolean }>;
+  readonly hp: number;
+  readonly maxHp: number;
 }
 
-/** Menu above a hero's head (anchor = the point above the head, 640 grid). Returns the item rectangles. */
-export function drawMenu(ctx: CanvasRenderingContext2D, ax: number, ay: number, title: string, accent: string, items: readonly MenuItem[], index: number, t: number, appear: number): Rect[] {
-  const h = 16 + items.length * MENU_ROW + 4;
-  const x = Math.round(Math.max(6, Math.min(640 - MENU_W - 6, ax - MENU_W / 2)));
-  const y = Math.round(ay - h - 8 + (1 - appear) * 6);
-  ctx.globalAlpha = Math.min(1, appear * 1.5);
-  drawPanel(ctx, x, y, MENU_W, h, accent);
-  // Tail pointing at the hero.
-  const tx = Math.round(Math.max(x + 8, Math.min(x + MENU_W - 8, ax)));
-  ctx.fillStyle = accent;
-  ctx.fillRect(tx - 4, y + h - 1, 9, 1);
-  ctx.fillStyle = '#0b0a11';
-  ctx.fillRect(tx - 3, y + h - 1, 7, 1);
-  ctx.fillRect(tx - 2, y + h, 5, 1);
-  ctx.fillRect(tx - 1, y + h + 1, 3, 1);
-  ctx.fillStyle = accent;
-  ctx.fillRect(tx - 4, y + h - 1, 1, 1);
-  ctx.fillRect(tx + 4, y + h - 1, 1, 1);
-  ctx.fillRect(tx - 3, y + h, 1, 1);
-  ctx.fillRect(tx + 3, y + h, 1, 1);
-  ctx.fillRect(tx - 2, y + h + 1, 1, 1);
-  ctx.fillRect(tx + 2, y + h + 1, 1, 1);
-  ctx.fillRect(tx - 1, y + h + 2, 3, 1);
+const u = (n: number) => `calc(${n} * var(--u))`;
 
-  drawText(ctx, title.toUpperCase(), x + 8, y + 5, { color: accent, shadow: INK });
-  ctx.fillStyle = '#2a2634';
-  ctx.fillRect(x + 6, y + 15, MENU_W - 12, 1);
-  const rects: Rect[] = [];
-  items.forEach((it, i) => {
-    const ry = y + 18 + i * MENU_ROW;
-    rects.push({ x, y: ry - 1, w: MENU_W, h: MENU_ROW });
-    const sel = i === index;
-    if (sel) {
-      ctx.fillStyle = 'rgba(232, 200, 112, 0.16)';
-      ctx.fillRect(x + 3, ry - 1, MENU_W - 6, MENU_ROW - 2);
-      ctx.fillStyle = 'rgba(232, 200, 112, 0.5)';
-      ctx.fillRect(x + 3, ry + MENU_ROW - 3, MENU_W - 6, 1);
-      const bob = Math.round(Math.sin(t * 10) * 1.2);
-      drawIcon(ctx, 'cursor', x - 3 + bob, ry + 2, GOLD, GOLD_TOP, '#8a6a30');
+interface CardEls {
+  readonly root: HTMLElement;
+  readonly fill: HTMLElement;
+  readonly lost: HTMLElement;
+  readonly nums: HTMLElement;
+  readonly pips: HTMLElement;
+  readonly pipLabel: HTMLElement;
+  readonly status: HTMLElement;
+  hp: number;
+}
+
+export class BattleHud {
+  readonly root: HTMLElement;
+  private readonly turnStrip: HTMLElement;
+  private readonly turnPanel: HTMLElement;
+  private turnKeys: string[] = [];
+  private readonly log: HTMLElement;
+  private readonly banner: HTMLElement;
+  private readonly bannerText: HTMLElement;
+  private bannerTimer = 0;
+  private readonly menu: HTMLElement;
+  private readonly menuName: HTMLElement;
+  private readonly menuSub: HTMLElement;
+  private readonly menuList: HTMLElement;
+  private readonly desc: HTMLElement;
+  private rows: HTMLButtonElement[] = [];
+  private rowHelp: string[] = [];
+  private readonly target: HTMLElement;
+  private readonly targetName: HTMLElement;
+  private readonly targetChips: HTMLElement;
+  private readonly targetFill: HTMLElement;
+  private readonly cards = new Map<string, CardEls>();
+  private readonly floats: HTMLElement;
+  private readonly result: HTMLElement;
+  private readonly resultTitle: HTMLElement;
+  private readonly resultLine: HTMLElement;
+  private scaleKey = '';
+
+  constructor(
+    parent: HTMLElement,
+    party: readonly CardInfo[],
+    private readonly onRow: (i: number) => void,
+    private readonly onHover: (i: number) => void,
+  ) {
+    this.root = el('div', { className: 'bt-hud', attrs: { 'aria-hidden': 'false' } });
+
+    this.turnStrip = el('div', { className: 'bt-turn-strip' });
+    this.turnPanel = el('div', { className: 'bt-turns', attrs: { 'aria-hidden': 'true' } }, [el('span', { className: 'bt-turn-label', text: 'TURN' }), el('div', { className: 'bt-turn-window' }, [this.turnStrip])]);
+
+    this.log = el('p', { className: 'bt-log', attrs: { 'aria-hidden': 'true' } });
+
+    this.bannerText = el('span');
+    this.banner = el('div', { className: 'bt-banner', attrs: { 'aria-hidden': 'true' } }, [this.bannerText]);
+
+    this.menuName = el('span', { className: 'bt-menu-name' });
+    this.menuSub = el('span', { className: 'bt-menu-sub' });
+    this.menuList = el('div', { className: 'bt-menu-list', attrs: { role: 'menu' } });
+    this.desc = el('p', { className: 'bt-desc' });
+    this.menu = el('div', { className: 'bt-menu' }, [el('div', { className: 'bt-menu-panel' }, [el('div', { className: 'bt-menu-head' }, [this.menuName, this.menuSub]), this.menuList]), this.desc]);
+
+    this.targetName = el('span', { className: 'bt-target-name' });
+    this.targetChips = el('span', { className: 'bt-target-chips' });
+    this.targetFill = el('span', { className: 'bt-target-fill' });
+    const label = el('div', { className: 'bt-target-label' }, [this.targetName, this.targetChips, el('span', { className: 'bt-target-bar' }, [this.targetFill])]);
+    const corners = ['tl', 'tr', 'bl', 'br'].map((c) => el('span', { className: `bt-corner bt-${c}` }));
+    this.target = el('div', { className: 'bt-target', attrs: { 'aria-hidden': 'true' } }, [label, ...corners]);
+
+    const cardRow = el('div', { className: 'bt-cards', attrs: { 'aria-hidden': 'true' } });
+    for (const c of party) {
+      const fill = el('span', { className: 'bt-hp-fill' });
+      const lost = el('span', { className: 'bt-hp-lost' });
+      const nums = el('span', { className: 'bt-hp-nums' });
+      const pips = el('span', { className: 'bt-pips' });
+      const pipLabel = el('span', { className: 'bt-pip-label' });
+      const status = el('span', { className: 'bt-status' });
+      const img = el('img', { className: 'bt-portrait', attrs: { src: c.portrait, alt: '' } });
+      const root = el('div', { className: 'bt-card' }, [
+        el('div', { className: 'bt-card-portrait' }, [img]),
+        el('div', { className: 'bt-card-body' }, [
+          el('div', { className: 'bt-card-head' }, [el('span', { className: 'bt-card-name', text: c.name }), status, el('span', { className: 'bt-card-faith', text: `Faith ${c.faith}` })]),
+          el('div', { className: 'bt-hp' }, [el('span', { className: 'bt-hp-bar' }, [lost, fill]), nums]),
+          el('div', { className: 'bt-res' }, [pipLabel, pips]),
+        ]),
+      ]);
+      cardRow.append(root);
+      this.cards.set(c.key, { root, fill, lost, nums, pips, pipLabel, status, hp: c.hp });
+      this.updateCard(c);
     }
-    const col = it.disabled ? '#5a5466' : sel ? '#fff6dc' : TEXT;
-    drawIcon(ctx, it.icon, x + 8, ry + 2, it.disabled ? '#4a4456' : sel ? GOLD : '#b8ac94', it.disabled ? '#5a5466' : '#fff8e0', INK);
-    drawText(ctx, it.label, x + 20, ry + 2, { color: col, shadow: INK });
-    if (it.note) drawText(ctx, it.note, x + MENU_W - 7, ry + 2, { color: it.disabled ? '#8a5a50' : DIM, shadow: INK }, 'right');
-  });
-  ctx.globalAlpha = 1;
-  return rects;
-}
 
-/** Pulsing corner brackets around a box. */
-export function drawBrackets(ctx: CanvasRenderingContext2D, r: Rect, t: number, color = GOLD): void {
-  const g = Math.round(Math.sin(t * 8) * 1.5 + 1.5);
-  const x0 = Math.round(r.x - g);
-  const y0 = Math.round(r.y - g);
-  const x1 = Math.round(r.x + r.w + g);
-  const y1 = Math.round(r.y + r.h + g);
-  const L = 7;
-  const corner = (x: number, y: number, sx: number, sy: number) => {
-    ctx.fillStyle = INK;
-    ctx.fillRect(x - (sx < 0 ? L : 0) - 1, y - 1, L + 2, 4);
-    ctx.fillRect(x - 1, y - (sy < 0 ? L : 0) - 1, 4, L + 2);
-    ctx.fillStyle = color;
-    ctx.fillRect(x - (sx < 0 ? L - 1 : 0), y, L, 2);
-    ctx.fillRect(x, y - (sy < 0 ? L - 1 : 0), 2, L);
-  };
-  corner(x0, y0, 1, 1);
-  corner(x1 - 2, y0, -1, 1);
-  corner(x0, y1 - 2, 1, -1);
-  corner(x1 - 2, y1 - 2, -1, -1);
-}
+    this.floats = el('div', { className: 'bt-floats', attrs: { 'aria-hidden': 'true' } });
+    this.resultTitle = el('span', { className: 'bt-result-title' });
+    this.resultLine = el('span', { className: 'bt-result-line' });
+    this.result = el('div', { className: 'bt-result', attrs: { 'aria-hidden': 'true' } }, [this.resultTitle, this.resultLine, el('span', { className: 'bt-result-hint', text: 'Press Enter' })]);
 
-export interface TurnIcon {
-  readonly portrait: Portrait;
-  readonly enemy: boolean;
-}
+    this.root.append(this.turnPanel, this.log, this.target, this.floats, this.menu, cardRow, this.banner, this.result);
+    parent.append(this.root);
+  }
 
-/** Who acts next, left to right from the top-left corner; the first is acting now. */
-export function drawTurnOrder(ctx: CanvasRenderingContext2D, icons: readonly TurnIcon[], t: number): void {
-  if (!icons.length) return;
-  let x = 10;
-  const y = 10;
-  drawText(ctx, 'TURN', x, y + 6, { color: DIM, shadow: INK });
-  x += 26;
-  icons.forEach((ic, i) => {
-    const big = i === 0;
-    const s = big ? 20 : 16;
-    const yy = y + (big ? 0 : 2);
-    ctx.fillStyle = INK;
-    ctx.fillRect(x - 1, yy - 1, s + 2, s + 2);
-    ctx.fillStyle = big ? (Math.sin(t * 5) > 0 ? GOLD_TOP : GOLD) : ic.enemy ? '#a8443c' : '#4a6aa8';
-    ctx.fillRect(x, yy, s, s);
-    ctx.fillStyle = ic.enemy ? '#2a1214' : '#121a2c';
-    ctx.fillRect(x + 1, yy + 1, s - 2, s - 2);
-    const p = ic.portrait;
-    const cw = Math.min(p.w, s - 2);
-    const ch = Math.min(p.h, s - 2);
-    ctx.drawImage(p.image, p.sx + Math.floor((p.w - cw) / 2), p.sy, cw, ch, x + 1, yy + 1, cw, ch);
-    x += s + 3;
-    if (i === 0) {
-      ctx.fillStyle = DIM;
-      ctx.fillRect(x - 1, y + 9, 1, 3);
-      x += 3;
+  /** Hide the whole interface (the screenshot check against the reference art). */
+  setVisible(on: boolean): void {
+    this.root.classList.toggle('is-hidden', !on);
+  }
+
+  /** Freeze the interface's animations (a debug pause of the fight). */
+  setPaused(on: boolean): void {
+    this.root.classList.toggle('is-paused', on);
+  }
+
+  /** Cards and the turn bar slide in once the fight is on. */
+  setShown(on: boolean): void {
+    this.root.classList.toggle('is-shown', on);
+  }
+
+  /**
+   * Portraits are drawn at a whole-number multiple of their 24×24 pixels:
+   * the largest that fits each frame at the current scale.
+   */
+  setScale(scale: number, dpr: number): void {
+    const key = `${scale}|${dpr}`;
+    if (key === this.scaleKey) return;
+    this.scaleKey = key;
+    // Frames (minus borders) in device pixels: 84u, 56u and 78u at 1080p.
+    const fit = (frameU: number, borderU: number) => (Math.max(1, Math.floor(((frameU - borderU * 2) / U) * scale / 24)) * 24) / dpr;
+    this.root.style.setProperty('--por-cur', `${fit(84, 3)}px`);
+    this.root.style.setProperty('--por-next', `${fit(56, 2)}px`);
+    this.root.style.setProperty('--por-card', `${fit(78, 2)}px`);
+  }
+
+  // ---- Turn order -----------------------------------------------------------
+
+  setTurns(list: readonly TurnEntry[]): void {
+    const keys = list.map((t) => t.key);
+    const advanced = this.turnKeys.length > 1 && keys[0] === this.turnKeys[1];
+    if (keys.join() === this.turnKeys.join()) return;
+    this.turnKeys = keys;
+    this.turnStrip.replaceChildren(
+      ...list.map((t, i) => {
+        const frame = el('span', { className: `bt-turn ${i === 0 ? 'is-current' : t.enemy ? 'is-enemy' : 'is-hero'}` }, [el('img', { className: 'bt-portrait', attrs: { src: t.portrait, alt: '' } })]);
+        return i === 0 ? [frame, el('span', { className: 'bt-turn-divider' })] : [frame];
+      }).flat(),
+    );
+    if (advanced) {
+      // Slide one slot left: start where the old strip was and ease into place.
+      this.turnStrip.classList.remove('is-sliding');
+      void this.turnStrip.offsetWidth;
+      this.turnStrip.classList.add('is-sliding');
     }
-  });
-}
-
-export type BannerKind = 'skill' | 'line' | 'enemy' | 'title';
-
-/** A ribbon across the top: a skill's name (large), a line of narration, or the outcome (largest). */
-export function drawBanner(ctx: CanvasRenderingContext2D, text: string, kind: BannerKind, appear: number): void {
-  const scale = kind === 'line' ? 1 : kind === 'title' ? 3 : 2;
-  const tw = textWidth(text) * scale;
-  const w = Math.max(160, tw + 48);
-  const h = kind === 'line' ? 20 : kind === 'title' ? 36 : 26;
-  const cx = 320;
-  const y = 26;
-  const a = Math.min(1, appear);
-  const ww = Math.round(w * (0.6 + 0.4 * a));
-  const x = Math.round(cx - ww / 2);
-  ctx.globalAlpha = a * 0.92;
-  ctx.fillStyle = INK;
-  ctx.fillRect(x, y, ww, h);
-  // Tapered ends.
-  for (let i = 0; i < 12; i++) {
-    ctx.globalAlpha = a * 0.92 * (1 - i / 12);
-    ctx.fillRect(x - i - 1, y + Math.floor(i / 3), 1, h - Math.floor(i / 3) * 2);
-    ctx.fillRect(x + ww + i, y + Math.floor(i / 3), 1, h - Math.floor(i / 3) * 2);
   }
-  ctx.globalAlpha = a;
-  const edge = kind === 'enemy' ? '#b04a3c' : kind === 'skill' ? GOLD : '#5a5470';
-  ctx.fillStyle = edge;
-  ctx.fillRect(x, y, ww, 1);
-  ctx.fillRect(x, y + h - 1, ww, 1);
-  if (a > 0.6) {
-    const style: TextStyle =
-      kind === 'line'
-        ? { color: TEXT, shadow: INK }
-        : kind === 'enemy'
-          ? { color: '#ff9a84', top: '#ffd8c8', shadow: '#3a0c08', scale }
-          : { color: GOLD, top: GOLD_TOP, shadow: '#3a2408', scale };
-    drawText(ctx, text, cx, y + Math.round((h - 8 * scale) / 2), style, 'center');
+
+  // ---- Log, banner ---------------------------------------------------------
+
+  /** One line; `highlight` (a skill's name) is set in light gold. */
+  setLog(text: string, highlight: string | null = null): void {
+    const i = highlight ? text.indexOf(highlight) : -1;
+    if (i < 0) this.log.replaceChildren(text);
+    else this.log.replaceChildren(text.slice(0, i), el('b', { text: highlight! }), text.slice(i + highlight!.length));
   }
-  ctx.globalAlpha = 1;
+
+  showBanner(text: string, kind: 'skill' | 'enemy', ms: number): void {
+    this.bannerText.textContent = text;
+    this.banner.className = `bt-banner is-${kind} is-on`;
+    window.clearTimeout(this.bannerTimer);
+    this.bannerTimer = window.setTimeout(() => this.banner.classList.remove('is-on'), ms);
+  }
+
+  // ---- Command menu -----------------------------------------------------------
+
+  /** Menu beside the hero; `right`/`top` in 1080p pixels (right edge, top edge). */
+  showMenu(name: string, subtitle: string, rows: readonly MenuRow[], index: number, right: number, top: number): void {
+    this.menuName.textContent = name;
+    this.menuSub.textContent = subtitle;
+    this.rowHelp = rows.map((r) => r.help);
+    this.rows = rows.map((r, i) => {
+      const b = el('button', { className: 'bt-row', attrs: { type: 'button', role: 'menuitem', tabindex: '-1' } }, [el('span', { className: 'bt-row-mark', text: '▶' }), el('span', { className: 'bt-row-label', text: r.label }), el('span', { className: 'bt-row-note', text: r.note })]);
+      b.classList.toggle('is-disabled', r.disabled);
+      b.setAttribute('aria-disabled', String(r.disabled));
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.onRow(i);
+      });
+      b.addEventListener('pointerenter', () => this.onHover(i));
+      return b;
+    });
+    this.menuList.replaceChildren(...this.rows);
+    const left = Math.max(36, Math.min(1920 - 36 - 400, right - 400));
+    this.menu.style.left = u(left);
+    this.menu.style.top = u(Math.max(184, top));
+    this.menu.classList.add('is-on');
+    this.setMenuIndex(index);
+  }
+
+  setMenuIndex(i: number): void {
+    this.rows.forEach((b, k) => b.classList.toggle('is-selected', k === i));
+    this.desc.textContent = this.rowHelp[i] ?? '';
+  }
+
+  hideMenu(): void {
+    this.menu.classList.remove('is-on');
+  }
+
+  // ---- Targeting --------------------------------------------------------------
+
+  showTarget(t: TargetInfo): void {
+    const pad = 4;
+    this.target.style.left = u(t.x * U - pad);
+    this.target.style.top = u(t.y * U - pad);
+    this.target.style.width = u(t.w * U + pad * 2);
+    this.target.style.height = u(t.h * U + pad * 2);
+    this.targetName.textContent = t.name;
+    this.targetChips.replaceChildren(...t.chips.map((c) => el('span', { className: `bt-chip ${c.weak ? 'is-weak' : 'is-resist'}`, text: c.text })));
+    this.targetFill.style.width = `${(100 * Math.max(0, t.hp)) / t.maxHp}%`;
+    this.target.classList.add('is-on');
+  }
+
+  hideTarget(): void {
+    this.target.classList.remove('is-on');
+  }
+
+  // ---- Party cards ----------------------------------------------------------
+
+  updateCard(c: CardInfo): void {
+    const e = this.cards.get(c.key)!;
+    const pct = (v: number) => `${(100 * Math.max(0, v)) / c.maxHp}%`;
+    if (c.hp < e.hp) {
+      // The white "lost" segment stays a moment, then drains.
+      e.lost.style.transitionDelay = '300ms';
+      e.lost.style.width = pct(c.hp);
+    } else if (c.hp !== e.hp || !e.lost.style.width) {
+      e.lost.style.transitionDelay = '0ms';
+      e.lost.style.width = pct(c.hp);
+    }
+    e.fill.style.width = pct(c.hp);
+    e.hp = c.hp;
+    e.nums.textContent = `${Math.max(0, c.hp)}/${c.maxHp}`;
+    e.root.classList.toggle('is-active', c.active);
+    e.root.classList.toggle('is-down', c.down);
+    e.root.classList.toggle('is-low', c.hp > 0 && c.hp / c.maxHp <= 0.25);
+    e.status.textContent = c.down ? 'Down' : c.line ? 'Line' : c.guarding ? 'Guard' : '';
+    e.pipLabel.textContent = c.pips.label;
+    e.pips.style.setProperty('--pip', c.pips.color);
+    e.pips.classList.toggle('is-narrow', c.pips.narrow);
+    if (e.pips.childElementCount !== c.pips.total) e.pips.replaceChildren(...Array.from({ length: c.pips.total }, () => el('span', { className: 'bt-pip' })));
+    [...e.pips.children].forEach((p, i) => p.classList.toggle('is-full', i < c.pips.filled));
+  }
+
+  // ---- Floating numbers -----------------------------------------------------
+
+  /** A number at a logical point (top-centre of the target box). */
+  float(x: number, y: number, text: string, kind: 'hit' | 'weak' | 'resist' | 'heal' | 'crit', tag: string | null): void {
+    const n = el('span', { className: `bt-float is-${kind}` }, [tag ? el('span', { className: 'bt-float-tag', text: tag }) : '', el('span', { className: 'bt-float-num', text })]);
+    n.style.left = u(x * U);
+    n.style.top = u(y * U);
+    n.addEventListener('animationend', (e) => {
+      if (e.animationName === 'bt-float-rise') n.remove();
+    });
+    this.floats.append(n);
+  }
+
+  showResult(title: string, line: string, kind: 'victory' | 'defeat' | 'fled'): void {
+    this.resultTitle.textContent = title;
+    this.resultLine.textContent = line;
+    this.result.className = `bt-result is-${kind} is-on`;
+  }
+
+  destroy(): void {
+    window.clearTimeout(this.bannerTimer);
+    this.root.remove();
+  }
 }

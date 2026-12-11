@@ -4,7 +4,7 @@ import type { HeroId } from '../heroes/heroTypes';
 /** How a blow lands; enemies resist or fear some kinds. */
 export type DamageKind = 'slash' | 'pierce' | 'blunt' | 'holy' | 'cold';
 
-export type EnemyId = 'drowned' | 'skeleton' | 'wraith';
+export type EnemyId = 'drowned' | 'skeleton' | 'wraith' | 'ghoul';
 
 export type SkillId = 'oath_strike' | 'volley' | 'prayer' | 'hold_the_line';
 
@@ -24,8 +24,6 @@ export interface EnemyDef {
   readonly name: string;
   /** "two Skeletons", "three Drowned". */
   readonly plural: string;
-  /** Sprite under assets/sprites/enemies/. */
-  readonly sprite: string;
   readonly maxHp: number;
   readonly attack: number;
   readonly defense: number;
@@ -45,7 +43,6 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     id: 'drowned',
     name: 'Drowned',
     plural: 'Drowned',
-    sprite: 'sprites/enemies/drowned.png',
     maxHp: 46,
     attack: 17,
     defense: 3,
@@ -60,14 +57,13 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     id: 'skeleton',
     name: 'Skeleton',
     plural: 'Skeletons',
-    sprite: 'sprites/enemies/skeleton.png',
     maxHp: 34,
     attack: 15,
     defense: 6,
     speed: 5,
     resist: { pierce: 0.5, slash: 0.8, blunt: 1.5, holy: 1.5 },
     blow: { verb: 'hacks at', kind: 'slash' },
-    special: { name: 'Shield Bash', kind: 'blunt', power: 1.25, ignoresDefense: false },
+    special: { name: 'Pommel Blow', kind: 'blunt', power: 1.25, ignoresDefense: false },
     specialChance: 0.2,
     appears: 'claws up out of the earth',
   },
@@ -75,7 +71,6 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     id: 'wraith',
     name: 'Wraith',
     plural: 'Wraiths',
-    sprite: 'sprites/enemies/wraith.png',
     maxHp: 28,
     attack: 13,
     defense: 2,
@@ -85,6 +80,20 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     special: { name: 'Grave Chill', kind: 'cold', power: 0.9, ignoresDefense: true },
     specialChance: 0.3,
     appears: 'drifts out of the dark',
+  },
+  ghoul: {
+    id: 'ghoul',
+    name: 'Ghoul',
+    plural: 'Ghouls',
+    maxHp: 38,
+    attack: 16,
+    defense: 4,
+    speed: 6,
+    resist: { slash: 1.25, holy: 1.5, cold: 0.5 },
+    blow: { verb: 'claws at', kind: 'slash' },
+    special: { name: 'Frenzy', kind: 'slash', power: 1.4, ignoresDefense: false },
+    specialChance: 0.25,
+    appears: 'lopes out from between the graves',
   },
 };
 

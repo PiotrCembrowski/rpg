@@ -1,6 +1,6 @@
 """Battle stages: layered 320x180 night backdrops for the fight screen.
 
-    python3 stages.py ../../assets/battle [--preview sheet.png]
+    python3 stages.py ../../assets/battle/stages [--preview sheet.png]
 
 The fight is drawn on a 320x180 pixel grid (shown at 2x), so every layer is
 authored at that size. Each stage is five layers, drawn back to front with
@@ -14,8 +14,8 @@ parallax as the battle camera drifts (+-16 px):
 
 Each layer is 320 + 2*pad wide (pad = ceil(16*parallax) + 2) and is drawn at
 x = -pad - camX*parallax. Scenery is lit by the stage's moon; the fighters get
-their rim light in the game (battle/stage.ts STAGES[...].moon must match the
-moon_at given to sky() here). Colours come from a small ramp per stage and
+their light from the battle art itself (battle/stage.ts STAGES[...].moon
+must match the moon_at given to sky() here, for the water glints). Colours come from a small ramp per stage and
 are blended with 4x4 ordered dithering only.
 """
 import math, os, random, sys
@@ -457,7 +457,8 @@ def outskirts():
     return [S, F, M, G, Fr]
 
 
-STAGES = dict(forest=forest, lakeshore=lakeshore, graveyard=graveyard, outskirts=outskirts)
+# The graveyard fight uses the hand-made arena in assets/battle/arena/ instead.
+STAGES = dict(forest=forest, lakeshore=lakeshore, outskirts=outskirts)
 
 if __name__ == '__main__':
     out = sys.argv[1]

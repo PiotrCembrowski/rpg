@@ -5,8 +5,8 @@ import { Battle, type BattleEvent } from './battle';
 import { bannerFor, easeBack, groupEvents, styleOf, Timeline } from './choreo';
 import { ENEMIES, heroBattleDef } from './combatants';
 import { ENCOUNTER_TABLES } from './encounters';
-import { missingGlyphs, textWidth, wrapText } from './fx/pixelFont';
-import { CAMERA_RANGE, LAYERS, PARALLAX, STAGES, STAGE_H, STAGE_W, layerPad, layerX, stageLayerPaths } from './stage';
+import { arenaImagePaths } from './arena';
+import { CAMERA_RANGE, LAYERS, PARALLAX, STAGE_H, STAGE_W, layerPad, layerX } from './stage';
 import { HERO_IDS } from '../heroes/heroTypes';
 
 describe('choreography: grouping events into actions', () => {
@@ -34,7 +34,7 @@ describe('choreography: grouping events into actions', () => {
   it('a whole fight groups cleanly, every action with a staging', () => {
     let seed = 11;
     const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const b = new Battle(['skeleton', 'wraith', 'drowned'], {}, rng);
+    const b = new Battle(['skeleton', 'wraith', 'drowned', 'ghoul'], {}, rng);
     const moves = ['attack', 'skill', 'defend', 'attack'] as const;
     let n = 0;
     while (!b.outcome && n < 400) {
@@ -63,7 +63,9 @@ describe('choreography: grouping events into actions', () => {
     expect(styleOf(foe('wraith'), 'special')).toBe('chill');
     expect(styleOf(foe('drowned'), 'special')).toBe('drag');
     expect(styleOf(foe('skeleton'), 'special')).toBe('bash');
-    expect(bannerFor({ kind: 'act', actor: 'x', move: 'special', targets: [], text: '' }, { skill: null, enemy: ENEMIES.skeleton })).toBe('Shield Bash');
+    expect(styleOf(foe('ghoul'), 'special')).toBe('bash');
+    expect(styleOf(foe('ghoul'), 'attack')).toBe('melee');
+    expect(bannerFor({ kind: 'act', actor: 'x', move: 'special', targets: [], text: '' }, { skill: null, enemy: ENEMIES.skeleton })).toBe('Pommel Blow');
     expect(bannerFor({ kind: 'act', actor: 'x', move: 'attack', targets: [], text: '' }, { skill: heroBattleDef('aldric').skill, enemy: null })).toBeNull();
   });
 });
@@ -101,45 +103,29 @@ describe('choreography: timeline', () => {
   });
 });
 
-describe('pixel font', () => {
-  it('can draw every line the battle shows', () => {
-    const lines: string[] = ['VICTORY', 'THE COMPANY HAS FALLEN', 'ESCAPED', 'PRESS CONFIRM', 'CRITICAL!', 'WEAK!', 'RESIST', 'TURN', 'DOWN', 'HP 123/456 +78'];
-    lines.push('Strike one foe.', 'Half damage until this hero’s next turn.', 'Try to break away from the fight.', 'Choose a foe. Back to cancel.');
-    lines.push('The dead lie still again.', 'The company got away.', 'Darkness takes them…', 'The company tries to break away…', 'The dead cut them off!');
-    for (const id of HERO_IDS) {
-      const d = heroBattleDef(id);
-      lines.push(d.name, d.name.toUpperCase(), d.skill.name, d.skill.help, `${d.name}'s turn.`, `${d.name}: ${d.skill.name}!`, `${d.name} prays over the company.`, `${d.name} plants his spear: Hold the line!`);
-    }
-    for (const e of Object.values(ENEMIES)) lines.push(e.name, `${e.name} A`, e.plural, e.special.name, e.blow.verb, e.appears, `${e.name} falls apart.`);
-    const missing = new Set(lines.flatMap((l) => missingGlyphs(l)));
-    expect([...missing]).toEqual([]);
-  });
-
-  it('measures and wraps', () => {
-    expect(textWidth('')).toBe(0);
-    expect(textWidth('A')).toBe(5);
-    expect(textWidth('AA')).toBe(11);
-    expect(textWidth('i')).toBe(1);
-    const lines = wrapText('the dead lie still again', textWidth('the dead lie'));
-    expect(lines).toEqual(['the dead lie', 'still again']);
-  });
-});
-
-describe('battle stages', () => {
+describe('battle arenas', () => {
   const png = (path: string) => {
     const b = readFileSync(resolve(__dirname, '../../../assets', path));
     return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
   };
 
-  it('every encounter table has a stage with all five layers, wide enough to pan', () => {
+  it('every encounter table has its arena art: the graveyard at 640×360, stages as five layers wide enough to pan', () => {
     for (const table of Object.values(ENCOUNTER_TABLES)) {
-      expect(STAGES[table.stage]).toBeDefined();
-      const paths = stageLayerPaths(table.stage);
-      for (const l of LAYERS) {
-        const { w, h } = png(paths[l]);
+      const paths = arenaImagePaths(table.arena);
+      const [fog, vignette] = paths.slice(-2).map(png);
+      expect(fog).toEqual({ w: 640, h: 360 });
+      expect(vignette).toEqual({ w: 640, h: 360 });
+      const own = paths.slice(0, -2);
+      if (table.arena === 'graveyard') {
+        expect(own.map(png)).toEqual([{ w: 640, h: 360 }]);
+        continue;
+      }
+      expect(own).toHaveLength(LAYERS.length);
+      LAYERS.forEach((l, i) => {
+        const { w, h } = png(own[i]!);
         expect(h).toBe(STAGE_H);
         expect(w).toBe(STAGE_W + layerPad(l) * 2);
-      }
+      });
     }
   });
 

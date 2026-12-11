@@ -1,15 +1,15 @@
 import { pointInPolygon } from '../exploration/geometry';
 import type { Point, SceneEncounterZone } from '../exploration/sceneTypes';
 import type { EnemyId } from './combatants';
-import type { StageId } from './stage';
+import type { ArenaId } from './arena';
 
 /** Which dead walk where: groups to pick from (by weight), and how often they strike. */
 export interface EncounterTable {
   readonly id: string;
   /** Chance of a fight per step walked in this zone. */
   readonly rate: number;
-  /** The battle stage (layers under assets/battle/<stage>/). */
-  readonly stage: StageId;
+  /** Where the fight is drawn (see battle/arena.ts). */
+  readonly arena: ArenaId;
   readonly groups: ReadonlyArray<{ readonly enemies: readonly EnemyId[]; readonly weight: number }>;
 }
 
@@ -21,13 +21,13 @@ export const GRACE_PX = 160;
 /**
  * Ashford's tables. Water: the drowned (the Black Mere, the mill pond, the
  * creek). Woods and the edges of town: skeletons and wraiths. The graveyard
- * is the worst of it. Lamplit streets (zones with no table) are safe.
+ * is the worst of it, and ghouls dig there. Lamplit streets (zones with no table) are safe.
  */
 export const ENCOUNTER_TABLES: Readonly<Record<string, EncounterTable>> = {
   water: {
     id: 'water',
     rate: 0.06,
-    stage: 'lakeshore',
+    arena: 'lakeshore',
     groups: [
       { enemies: ['drowned'], weight: 3 },
       { enemies: ['drowned', 'drowned'], weight: 4 },
@@ -37,7 +37,7 @@ export const ENCOUNTER_TABLES: Readonly<Record<string, EncounterTable>> = {
   forest: {
     id: 'forest',
     rate: 0.06,
-    stage: 'forest',
+    arena: 'forest',
     groups: [
       { enemies: ['skeleton', 'skeleton'], weight: 3 },
       { enemies: ['wraith'], weight: 2 },
@@ -49,18 +49,20 @@ export const ENCOUNTER_TABLES: Readonly<Record<string, EncounterTable>> = {
   graveyard: {
     id: 'graveyard',
     rate: 0.07,
-    stage: 'graveyard',
+    arena: 'graveyard',
     groups: [
       { enemies: ['skeleton', 'skeleton', 'skeleton'], weight: 2 },
       { enemies: ['skeleton', 'wraith', 'skeleton'], weight: 3 },
       { enemies: ['wraith', 'wraith'], weight: 2 },
       { enemies: ['skeleton'], weight: 1 },
+      { enemies: ['ghoul', 'skeleton'], weight: 2 },
+      { enemies: ['ghoul', 'skeleton', 'wraith'], weight: 1 },
     ],
   },
   outskirts: {
     id: 'outskirts',
     rate: 0.035,
-    stage: 'outskirts',
+    arena: 'outskirts',
     groups: [
       { enemies: ['skeleton'], weight: 3 },
       { enemies: ['wraith'], weight: 2 },

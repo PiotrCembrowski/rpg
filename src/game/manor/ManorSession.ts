@@ -23,9 +23,10 @@ import { buildPlaceholderScene, type PlaceholderExit } from './placeholderRoom';
 import { ROOM_BEHAVIOURS, ballroomDancers, libraryGreenLight, warmChapel } from './roomEffects';
 import { Battle, type Outcome } from '../battle/battle';
 import { BattleScreen } from '../battle/BattleScreen';
+import { arenaImagePaths, makeArena } from '../battle/arena';
+import { battleSprite, demoGroup, type ArtId } from '../battle/battleArt';
 import { ENEMIES, heroBattleDef, type EnemyId } from '../battle/combatants';
-import { EncounterTracker, pickGroup, type EncounterTable } from '../battle/encounters';
-import { LAYERS, STAGES, stageLayerPaths, type LayerName } from '../battle/stage';
+import { ENCOUNTER_TABLES, EncounterTracker, pickGroup, type EncounterTable } from '../battle/encounters';
 import type { HeroId } from '../heroes/heroTypes';
 import { DEFEAT_HOTSPOT, DEFEAT_LOCATION, DEFEAT_TEXT, REST_TEXT } from '../story/ashford';
 
@@ -253,11 +254,10 @@ export class ManorSession {
     this.fighting = true;
     scene.halt();
     try {
-      const kinds = [...new Set(group)];
-      const paths = stageLayerPaths(table.stage);
-      const [layers, sprites] = await Promise.all([
-        Promise.all(LAYERS.map((l) => this.image(paths[l]))),
-        Promise.all(kinds.map((k) => this.image(ENEMIES[k].sprite))),
+      const art: ArtId[] = [...HERO_IDS, 'aldric_strike', ...new Set(group)];
+      const [arenaImages, sprites] = await Promise.all([
+        Promise.all(arenaImagePaths(table.arena).map((p) => this.image(p))),
+        Promise.all(art.map((id) => this.image(battleSprite(id).file))),
       ]);
       if (this.scene !== scene) return null;
       const battle = new Battle(group, this.partyHp(), () => this.rng());
@@ -265,9 +265,8 @@ export class ManorSession {
         this.game,
         battle,
         {
-          stage: STAGES[table.stage],
-          layers: Object.fromEntries(LAYERS.map((l, i) => [l, layers[i]!])) as Record<LayerName, HTMLImageElement>,
-          enemies: new Map(kinds.map((k, i) => [k, sprites[i]!])),
+          arena: makeArena(table.arena, arenaImages, this.game.ambientMotion),
+          sprites: new Map(art.map((id, i) => [id, sprites[i]!])),
         },
         scene.snapshot(),
         openingLine(group),
@@ -393,7 +392,16 @@ export class ManorSession {
       this.toggleDebug(!this.debug);
       return true;
     }
+    if (e.code === DEMO_BATTLE_KEY && import.meta.env.DEV) {
+      void this.demoBattle();
+      return true;
+    }
     return false;
+  }
+
+  /** Debug: the handoff's demo fight in the graveyard (wraith, skeleton, ghoul, skeleton). */
+  demoBattle(): Promise<BattleScreen | null> {
+    return this.startBattle(ENCOUNTER_TABLES.graveyard!, demoGroup());
   }
 
   private loadMaps(): Promise<Map<Floor, HTMLImageElement>> {
@@ -461,6 +469,9 @@ export class ManorSession {
     this.game.saves.save({ sceneId: this.state.node, party: HERO_IDS, world: this.state.toJSON() });
   }
 }
+
+/** Dev builds: start the demo fight wherever the hero stands. */
+export const DEMO_BATTLE_KEY = 'F6';
 
 /** "A Wraith drifts out of the dark!" / "The dead close in: two Skeletons and a Wraith!" */
 export function openingLine(group: readonly EnemyId[]): string {

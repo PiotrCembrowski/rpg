@@ -50,9 +50,9 @@ export function groupEvents(events: readonly BattleEvent[]): Step[] {
 
 /** How a move is staged. */
 export type Style =
-  /** Dash in, swing, dash back (Aldric, Garron, the drowned and the skeletons). */
+  /** Dash in (Aldric) or lunge (Garron and the dead), strike, back to the slot. */
   | 'melee'
-  /** Heavier melee: the skeleton's Shield Bash. */
+  /** Heavier melee: the skeleton's Pommel Blow, the ghoul's Frenzy. */
   | 'bash'
   /** Melee that drags the target into a burst of black water (the drowned's Drag Under). */
   | 'drag'
@@ -62,7 +62,7 @@ export type Style =
   | 'chill'
   /** Elira's arrow. */
   | 'arrow'
-  /** Malachai's blessed staff: a bolt of light. */
+  /** Malachai's blessed staff: a column of light falls on the foe. */
   | 'orb'
   | 'oath'
   | 'volley'
@@ -86,7 +86,8 @@ export function styleOf(actor: Pick<Fighter, 'hero' | 'enemy'>, move: Move): Sty
     case 'flee':
       return 'flee';
     case 'special':
-      return actor.enemy?.id === 'skeleton' ? 'bash' : actor.enemy?.id === 'drowned' ? 'drag' : 'chill';
+      if (actor.enemy?.id === 'skeleton' || actor.enemy?.id === 'ghoul') return 'bash';
+      return actor.enemy?.id === 'drowned' ? 'drag' : 'chill';
     case 'attack':
       if (actor.hero === 'elira') return 'arrow';
       if (actor.hero === 'malachai') return 'orb';
