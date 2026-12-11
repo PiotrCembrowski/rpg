@@ -1,6 +1,6 @@
 import { DIRECTIONS_8, type Direction8 } from '../heroes/heroSprites';
 import { HERO_IDS, type HeroId } from '../heroes/heroTypes';
-import type { Point, Polygon, SceneData, SceneExit, SceneGlow, SceneHotspot, SceneIso, SceneLights, SceneProp } from './sceneTypes';
+import type { Point, Polygon, SceneData, SceneEncounterZone, SceneExit, SceneGlow, SceneHotspot, SceneIso, SceneLights, SceneProp } from './sceneTypes';
 
 /** Selection circle and move marker used when a scene.json has no `ui` block. */
 export const DEFAULT_SCENE_UI: SceneData['ui'] = {
@@ -38,6 +38,7 @@ export function parseSceneData(raw: unknown, file = 'scene.json'): SceneData {
     lights: parseLights(r.lights, at('lights')),
     exits: arr(r.exits ?? [], at('exits')).map((e, i) => parseExit(e, at(`exits[${i}]`))),
     iso: r.iso === undefined ? null : parseIso(r.iso, at('iso')),
+    encounters: arr(r.encounters ?? [], at('encounters')).map((z, i) => parseZone(z, at(`encounters[${i}]`))),
     ui: r.ui === undefined ? DEFAULT_SCENE_UI : parseUi(r.ui, at('ui')),
   };
 }
@@ -84,6 +85,15 @@ function parseProp(raw: unknown, path: string): SceneProp {
     baseY: num(p.baseY, `${path}.baseY`),
     foreground: p.foreground === undefined ? false : bool(p.foreground, `${path}.foreground`),
     floor: p.floor === undefined ? false : bool(p.floor, `${path}.floor`),
+  };
+}
+
+function parseZone(raw: unknown, path: string): SceneEncounterZone {
+  const z = obj(raw, path);
+  return {
+    id: str(z.id, `${path}.id`),
+    table: optStr(z.table, `${path}.table`),
+    polygon: polygon(z.polygon, `${path}.polygon`),
   };
 }
 

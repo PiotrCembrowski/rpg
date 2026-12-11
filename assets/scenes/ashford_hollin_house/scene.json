@@ -1,0 +1,239 @@
+{
+  "id": "ashford_hollin_house",
+  "name": "The Hollin House",
+  "subtitle": "Ashford \u00b7 Night",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 312,
+    "originY": 170,
+    "tilesX": 10,
+    "tilesY": 9,
+    "wallHeight": 104,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "trunks",
+      "sprite": "prop_trunks.png",
+      "x": 299,
+      "y": 161,
+      "baseY": 214,
+      "foreground": false
+    },
+    {
+      "id": "bundles",
+      "sprite": "prop_bundles.png",
+      "x": 349,
+      "y": 201,
+      "baseY": 227,
+      "foreground": false
+    },
+    {
+      "id": "bed",
+      "sprite": "prop_bed.png",
+      "x": 203,
+      "y": 194,
+      "baseY": 244,
+      "foreground": false
+    },
+    {
+      "id": "npc_hollin",
+      "sprite": "prop_npc_hollin.png",
+      "x": 354,
+      "y": 205,
+      "baseY": 254,
+      "foreground": false
+    },
+    {
+      "id": "fallen_chair",
+      "sprite": "prop_fallen_chair.png",
+      "x": 270,
+      "y": 241,
+      "baseY": 262,
+      "foreground": false
+    },
+    {
+      "id": "table_5.4_4.8",
+      "sprite": "prop_table_5.4_4.8.png",
+      "x": 302,
+      "y": 231,
+      "baseY": 275,
+      "foreground": false
+    },
+    {
+      "id": "water_barrel",
+      "sprite": "prop_water_barrel.png",
+      "x": 333,
+      "y": 278,
+      "baseY": 306,
+      "foreground": false
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "boarded_window",
+      "polygon": [
+        [
+          273,
+          155
+        ],
+        [
+          252,
+          165
+        ],
+        [
+          252,
+          121
+        ],
+        [
+          273,
+          111
+        ]
+      ],
+      "interactPoint": [
+        286,
+        205
+      ],
+      "examine": "Nailed shut from the inside. Between the planks you can see the glass is cracked in a star, from the outside."
+    },
+    {
+      "id": "scratches",
+      "polygon": [
+        [
+          433,
+          168
+        ],
+        [
+          446,
+          175
+        ],
+        [
+          446,
+          141
+        ],
+        [
+          433,
+          134
+        ]
+      ],
+      "interactPoint": [
+        424,
+        251
+      ],
+      "examine": "Scratches in the plaster above the door, higher than a man could reach. They go through to the lath."
+    },
+    {
+      "id": "trunks",
+      "polygon": [
+        [
+          299,
+          168
+        ],
+        [
+          312,
+          162
+        ],
+        [
+          356,
+          184
+        ],
+        [
+          356,
+          208
+        ],
+        [
+          344,
+          214
+        ],
+        [
+          299,
+          192
+        ]
+      ],
+      "interactPoint": [
+        308,
+        210
+      ],
+      "examine": "Everything the Hollins own, packed for the road. A child's doll is tied to the top so it won't be forgotten."
+    },
+    {
+      "id": "fallen_chair",
+      "polygon": [
+        [
+          270,
+          246
+        ],
+        [
+          280,
+          241
+        ],
+        [
+          288,
+          245
+        ],
+        [
+          288,
+          257
+        ],
+        [
+          278,
+          262
+        ],
+        [
+          270,
+          258
+        ]
+      ],
+      "interactPoint": [
+        264,
+        264
+      ],
+      "examine": "Knocked over and left. Nobody here has sat down in days."
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_town",
+      "to": "ashford_town",
+      "polygon": [
+        [
+          240,
+          268
+        ],
+        [
+          275,
+          286
+        ],
+        [
+          265,
+          290
+        ],
+        [
+          230,
+          273
+        ]
+      ],
+      "spawnPoint": [
+        270,
+        270
+      ],
+      "label": "Out to Ashford",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [],
+    "embers": [],
+    "glows": []
+  }
+}

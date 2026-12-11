@@ -30,6 +30,8 @@ export interface GameStateData {
   /** Flags that hold a word rather than on/off. */
   readonly values?: Readonly<Record<string, string>>;
   readonly quests?: readonly QuestState[];
+  /** Hit points of hurt heroes (hero id → hp); a hero not listed is at full health. */
+  readonly partyHp?: Readonly<Record<string, number>>;
 }
 
 /**
@@ -45,6 +47,8 @@ export class GameState {
   readonly usedLinks: Set<string>;
   readonly values: Map<string, string>;
   readonly quests: QuestState[];
+  /** Hurt heroes' hit points; missing = full health. */
+  readonly partyHp: Map<string, number>;
   private readonly listeners = new Set<() => void>();
 
   constructor(data: Partial<GameStateData> & { node: string }) {
@@ -56,6 +60,22 @@ export class GameState {
     this.usedLinks = new Set(data.usedLinks ?? []);
     this.values = new Map(Object.entries(data.values ?? {}));
     this.quests = [...(data.quests ?? [])];
+    this.partyHp = new Map(Object.entries(data.partyHp ?? {}));
+  }
+
+  /** After a fight: keep each hero's hit points (`max` per hero says which count as full). */
+  setPartyHp(hp: Readonly<Record<string, number>>, max: Readonly<Record<string, number>>): void {
+    const before = JSON.stringify([...this.partyHp].sort());
+    this.partyHp.clear();
+    for (const [id, v] of Object.entries(hp)) if (v < (max[id] ?? Infinity)) this.partyHp.set(id, v);
+    if (JSON.stringify([...this.partyHp].sort()) !== before) this.changed();
+  }
+
+  /** Rest: everyone back to full health. */
+  healParty(): void {
+    if (!this.partyHp.size) return;
+    this.partyHp.clear();
+    this.changed();
   }
 
   /** On/off flags; a flag holding a word also counts as set. */
@@ -146,6 +166,7 @@ export class GameState {
       usedLinks: [...this.usedLinks].sort(),
       values: Object.fromEntries([...this.values].sort(([a], [b]) => a.localeCompare(b))),
       quests: this.quests.map((q) => ({ ...q })),
+      partyHp: Object.fromEntries([...this.partyHp].sort(([a], [b]) => a.localeCompare(b))),
     };
   }
 }
@@ -167,6 +188,9 @@ export function parseGameState(v: unknown): GameStateData | null {
   if (!Object.values(values).every((x) => typeof x === 'string')) return null;
   const quests = o.quests ?? [];
   if (!Array.isArray(quests) || !quests.every(isQuest)) return null;
+  const partyHp = o.partyHp ?? {};
+  if (typeof partyHp !== 'object' || partyHp === null || Array.isArray(partyHp)) return null;
+  if (!Object.values(partyHp).every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0)) return null;
   return {
     node: o.node,
     timeOfDay: o.timeOfDay as TimeOfDay,
@@ -176,6 +200,7 @@ export function parseGameState(v: unknown): GameStateData | null {
     usedLinks,
     values: values as Record<string, string>,
     quests: quests as QuestState[],
+    partyHp: partyHp as Record<string, number>,
   };
 }
 

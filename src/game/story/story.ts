@@ -4,9 +4,10 @@ import type { NpcDef, TalkLine } from '../exploration/actors';
 import type { Point } from '../exploration/sceneTypes';
 import { CutscenePlayer } from '../cutscene/CutscenePlayer';
 import type { Cutscene } from '../cutscene/cutsceneTypes';
+import { ASHFORD_LOCATIONS } from './ashford';
 
 /**
- * A place outside the house graph (Ashford's chapel square). It has its own
+ * A place outside the house graph (Ashford: the chapel square, the town and its buildings). It has its own
  * scene, may open with a cutscene, and leads into the graph through exits
  * whose `to` is a node id.
  */
@@ -23,6 +24,10 @@ export interface StoryLocation {
   readonly departedFlag: string | null;
   /** Props whose id starts with this are townsfolk; they say the cast member `speaker`'s line. */
   readonly talkingProps: { readonly prefix: string; readonly speaker: string } | null;
+  /** People drawn into the scene as props (prop id → what they say). */
+  readonly people?: Readonly<Record<string, TalkLine>>;
+  /** Hotspots where the company can rest (hotspot id → button label); resting heals everyone. */
+  readonly rest?: Readonly<Record<string, string>>;
 }
 
 export const STORY_FLAGS = {
@@ -45,7 +50,8 @@ export const STORY_LOCATIONS: ReadonlyMap<string, StoryLocation> = new Map(
       departedFlag: STORY_FLAGS.partyLeftAshford,
       talkingProps: { prefix: 'figure_', speaker: 'townsfolk' },
     },
-  ].map((l) => [l.id, l]),
+    ...ASHFORD_LOCATIONS,
+  ].map((l): [string, StoryLocation] => [l.id, l]),
 );
 
 /** New Game starts here, with the prologue. */

@@ -301,7 +301,7 @@
   },
   {
    "cmd": "title_card",
-   "text": "The Ashen Vow",
+   "text": "The Light and Dark",
    "seconds": 3.5
   },
   {
@@ -312,7 +312,7 @@
   {
    "cmd": "quest",
    "id": "q_ashen_vow",
-   "title": "The Ashen Vow",
+   "title": "The Light and Dark",
    "objective": "Take the east road to Morlaine House and learn what the Count is.",
    "marker": "road_to_manor"
   },

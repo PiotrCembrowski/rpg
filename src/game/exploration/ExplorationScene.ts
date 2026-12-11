@@ -72,6 +72,8 @@ export interface ExplorationOptions {
    * places him) and there is no location card.
    */
   readonly cutscene?: boolean;
+  /** Shown in an examine box as soon as the scene appears (e.g. waking after a lost fight). */
+  readonly message?: string;
 }
 
 interface HeroState extends SceneActor {
@@ -395,6 +397,7 @@ export class ExplorationScene implements Scene {
     this.dialogue = new DialogueView(root, this.game.assets.heroSheet);
     if (!this.options.cutscene) this.showLocationCard();
     if (this.options.placeholder) this.showAllExitLabels();
+    if (this.options.message) this.announce(this.options.message);
     if (this.host?.openMap) {
       const host = this.host;
       const btn = el('button', { className: 'map-button', text: 'Map', attrs: { type: 'button', 'aria-keyshortcuts': 'M' } });
@@ -418,6 +421,38 @@ export class ExplorationScene implements Scene {
     this.examine = null;
   }
 
+  /** Text in an examine box over the hero (stays until dismissed or it times out). */
+  announce(text: string): void {
+    const p = this.hero.pos;
+    this.showText('announce', text, [
+      { x: p.x - 12, y: p.y - 60 },
+      { x: p.x + 12, y: p.y - 60 },
+      { x: p.x + 12, y: p.y },
+      { x: p.x - 12, y: p.y },
+    ]);
+  }
+
+  /** Stop walking and drop any order (a fight is starting). */
+  halt(): void {
+    this.cancelOrders();
+    this.hero.walking = false;
+  }
+
+  /** The scene as it looks now, without the overlay (the battle opening flashes over it). */
+  snapshot(): HTMLCanvasElement {
+    const c = document.createElement('canvas');
+    c.width = LOGICAL_WIDTH;
+    c.height = LOGICAL_HEIGHT;
+    const overlay = this.overlay;
+    this.overlay = null;
+    try {
+      this.render(c.getContext('2d')!);
+    } finally {
+      this.overlay = overlay;
+    }
+    return c;
+  }
+
   /** Show a full-screen layer (the map) over the scene; the scene pauses. */
   openOverlay(overlay: Overlay): void {
     this.overlay?.destroy();
@@ -433,7 +468,11 @@ export class ExplorationScene implements Scene {
     this.root?.focus({ preventScroll: true });
   }
 
-  get hasOverlay(): boolean {
+  get currentOverlay(): Overlay | null {
+    return this.overlay;
+  }
+
+    get hasOverlay(): boolean {
     return this.overlay !== null;
   }
 
@@ -676,6 +715,14 @@ export class ExplorationScene implements Scene {
     return this.hero.pos;
   }
 
+  /** Walk to a hotspot and examine it, as if clicked (for tests / debugging). */
+  examineHotspot(id: string): boolean {
+    const hot = this.data.hotspots.find((h) => h.id === id);
+    if (!hot) return false;
+    this.walkToExamine(hot);
+    return true;
+  }
+
   /** Talk to someone by cast id or prop id, as if clicked (for tests / debugging). */
   talkTo(id: string): boolean {
     const t = this.targets.find((x) => (x.kind === 'npc' && x.id === id) || (x.kind === 'prop' && x.prop.id === id));
@@ -747,6 +794,7 @@ export class ExplorationScene implements Scene {
       this.dialogue?.setShown(this.talk.tw.shown, this.talk.tw.done);
     }
 
+    const before = { ...h.pos };
     const dir = snapTo8(this.game.input.moveVector());
     if (dir) {
       // Direct control cancels any order and dismisses text.
@@ -780,6 +828,8 @@ export class ExplorationScene implements Scene {
     this.checkExits();
     this.camera.follow(h.pos);
     this.tickAmbient(dt);
+    const moved = Math.hypot(h.pos.x - before.x, h.pos.y - before.y);
+    if (moved > 0 && !this.leaving && !this.overlay) this.host?.walked?.(h.pos, moved);
   }
 
   private tickAmbient(dt: number): void {

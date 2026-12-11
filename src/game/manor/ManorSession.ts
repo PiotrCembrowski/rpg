@@ -21,6 +21,14 @@ import type { Floor, ManorNode } from './manorTypes';
 import { MapScreen } from './MapScreen';
 import { buildPlaceholderScene, type PlaceholderExit } from './placeholderRoom';
 import { ROOM_BEHAVIOURS, ballroomDancers, libraryGreenLight, warmChapel } from './roomEffects';
+import { Battle, type Outcome } from '../battle/battle';
+import { BattleScreen } from '../battle/BattleScreen';
+import { arenaImagePaths, makeArena } from '../battle/arena';
+import { battleSprite, demoGroup, type ArtId } from '../battle/battleArt';
+import { ENEMIES, heroBattleDef, type EnemyId } from '../battle/combatants';
+import { ENCOUNTER_TABLES, EncounterTracker, pickGroup, type EncounterTable } from '../battle/encounters';
+import type { HeroId } from '../heroes/heroTypes';
+import { DEFEAT_HOTSPOT, DEFEAT_LOCATION, DEFEAT_TEXT, REST_TEXT } from '../story/ashford';
 
 /** Finished scenes' exits that lead into each node (so placeholders can offer the way back). */
 function exitsIntoNodes(): Map<string, Set<string>> {
@@ -90,6 +98,12 @@ export class ManorSession {
   /** While a cutscene plays nothing is saved; it saves once the player has control. */
   private holdSaves = false;
   private director: CutsceneDirector | null = null;
+  /** Random encounters in the current scene (null where nothing walks). */
+  private encounters: EncounterTracker | null = null;
+  private fighting = false;
+  private readonly images = new Map<string, Promise<HTMLImageElement>>();
+  /** Debug / tests: random source for encounters and fights. */
+  rng: () => number = Math.random;
 
   constructor(
     private readonly game: GameContext,
@@ -140,6 +154,7 @@ export class ManorSession {
   }
 
   private switchTo(node: string, scene: ExplorationScene): void {
+    this.encounters = scene.data.encounters.length ? new EncounterTracker(scene.data.encounters, () => this.rng()) : null;
     this.debug?.destroy();
     this.director = null;
     this.holdSaves = false;
@@ -156,7 +171,7 @@ export class ManorSession {
    * not arriving through an exit) the cutscene plays; afterwards the cast
    * stays on their marks as NPCs until the party leaves with the hero.
    */
-  private async enterStory(loc: StoryLocation, from: string | null, spawn?: SpawnOverride): Promise<void> {
+  private async enterStory(loc: StoryLocation, from: string | null, spawn?: SpawnOverride, message?: string): Promise<void> {
     const key = sceneKeyForPath(loc.scene);
     if (!key) throw new Error(`${loc.id}: scene "${loc.scene}" not found`);
     const cutscene = loc.cutscene ? getCutscene(loc.cutscene) : null;
@@ -177,6 +192,7 @@ export class ManorSession {
       fadeIn: from !== null,
       npcs: partyHere ? npcsAfter(cutscene, hero) : [],
       cutscene: playIntro,
+      message,
     });
     this.switchTo(loc.id, scene);
     if (playIntro) this.playCutscene(scene, cutscene);
@@ -191,10 +207,93 @@ export class ManorSession {
         await this.leave(loc.id, exit);
       },
       onKey: (e) => this.onKey(e),
-      propTalk: (propId) =>
-        cutscene && loc.talkingProps && propId.startsWith(loc.talkingProps.prefix) ? talkLineFor(cutscene, loc.talkingProps.speaker) : null,
+      propTalk: (propId) => {
+        const person = loc.people?.[propId];
+        if (person) return person;
+        return cutscene && loc.talkingProps && propId.startsWith(loc.talkingProps.prefix) ? talkLineFor(cutscene, loc.talkingProps.speaker) : null;
+      },
       objectiveExit: () => this.state.activeQuests.find((q) => q.marker)?.marker ?? null,
+      hotspotActions: (hot) => {
+        const label = loc.rest?.[hot.id];
+        if (!label) return [];
+        const run = (): string => {
+          this.state.healParty();
+          return REST_TEXT[label] ?? 'The company rests.';
+        };
+        return [{ label, run }];
+      },
+      locationNote: () => (loc.rest ? 'Rest point' : null),
+      walked: (at, distance) => {
+        const table = this.encounters?.walk(at, distance);
+        if (table) void this.startBattle(table);
+      },
     };
+  }
+
+  // ---- Random encounters ----------------------------------------------------
+
+  private image(path: string): Promise<HTMLImageElement> {
+    let p = this.images.get(path);
+    if (!p) this.images.set(path, (p = loadImage(assetUrl(path))));
+    return p;
+  }
+
+  /** Hit points per hero for a new fight (missing from the save = full). */
+  partyHp(): Partial<Record<HeroId, number>> {
+    return Object.fromEntries(this.state.partyHp) as Partial<Record<HeroId, number>>;
+  }
+
+  /**
+   * A fight starts where the hero stands: the map flashes, the battle screen
+   * covers it, and afterwards the hero carries on from the same spot (or
+   * wakes in the chapel if the company fell).
+   */
+  async startBattle(table: EncounterTable, group: readonly EnemyId[] = pickGroup(table, () => this.rng())): Promise<BattleScreen | null> {
+    const scene = this.scene;
+    if (!scene || this.fighting || scene.hasOverlay || scene.directed || scene.isLeaving) return null;
+    this.fighting = true;
+    scene.halt();
+    try {
+      const art: ArtId[] = [...HERO_IDS, 'aldric_strike', ...new Set(group)];
+      const [arenaImages, sprites] = await Promise.all([
+        Promise.all(arenaImagePaths(table.arena).map((p) => this.image(p))),
+        Promise.all(art.map((id) => this.image(battleSprite(id).file))),
+      ]);
+      if (this.scene !== scene) return null;
+      const battle = new Battle(group, this.partyHp(), () => this.rng());
+      const screen = new BattleScreen(
+        this.game,
+        battle,
+        {
+          arena: makeArena(table.arena, arenaImages, this.game.ambientMotion),
+          sprites: new Map(art.map((id, i) => [id, sprites[i]!])),
+        },
+        scene.snapshot(),
+        openingLine(group),
+        (outcome, hp) => void this.endBattle(scene, outcome, hp),
+      );
+      scene.openOverlay(screen);
+      return screen;
+    } finally {
+      if (!scene.hasOverlay) this.fighting = false;
+    }
+  }
+
+  private async endBattle(scene: ExplorationScene, outcome: Outcome, hp: Record<HeroId, number>): Promise<void> {
+    this.fighting = false;
+    this.game.audio.stopMusic(0.3);
+    if (outcome === 'defeat') {
+      this.state.healParty();
+      const loc = STORY_LOCATIONS.get(DEFEAT_LOCATION)!;
+      const key = sceneKeyForPath(loc.scene);
+      const altar = key ? SCENES.get(key)?.data.hotspots.find((h) => h.id === DEFEAT_HOTSPOT) : undefined;
+      await this.enterStory(loc, null, altar ? { at: altar.interactPoint, facing: 'N' } : undefined, DEFEAT_TEXT);
+      return;
+    }
+    const max = Object.fromEntries(HERO_IDS.map((id) => [id, heroBattleDef(id).maxHp]));
+    this.state.setPartyHp(hp, max);
+    this.encounters?.calm();
+    if (this.scene === scene) scene.closeOverlay();
   }
 
   /** Run a cutscene over the scene; at `control` the player takes over and the game saves. */
@@ -293,7 +392,16 @@ export class ManorSession {
       this.toggleDebug(!this.debug);
       return true;
     }
+    if (e.code === DEMO_BATTLE_KEY && import.meta.env.DEV) {
+      void this.demoBattle();
+      return true;
+    }
     return false;
+  }
+
+  /** Debug: the handoff's demo fight in the graveyard (wraith, skeleton, ghoul, skeleton). */
+  demoBattle(): Promise<BattleScreen | null> {
+    return this.startBattle(ENCOUNTER_TABLES.graveyard!, demoGroup());
   }
 
   private loadMaps(): Promise<Map<Floor, HTMLImageElement>> {
@@ -352,7 +460,29 @@ export class ManorSession {
     await this.enter(cur.node, null, { at: { ...cur.scene.heroPosition } });
   }
 
+  /** The fight on screen now, if any (tests / debugging). */
+  get battleScreen(): BattleScreen | null {
+    return this.fighting ? (this.scene?.currentOverlay as BattleScreen | null) : null;
+  }
+
   save(): void {
     this.game.saves.save({ sceneId: this.state.node, party: HERO_IDS, world: this.state.toJSON() });
   }
+}
+
+/** Dev builds: start the demo fight wherever the hero stands. */
+export const DEMO_BATTLE_KEY = 'F6';
+
+/** "A Wraith drifts out of the dark!" / "The dead close in: two Skeletons and a Wraith!" */
+export function openingLine(group: readonly EnemyId[]): string {
+  if (group.length === 1) {
+    const e = ENEMIES[group[0]!];
+    return `A ${e.name} ${e.appears}!`;
+  }
+  const counts = new Map<EnemyId, number>();
+  for (const id of group) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const words = ['', 'a', 'two', 'three', 'four'];
+  const parts = [...counts].map(([id, n]) => (n === 1 ? `a ${ENEMIES[id].name}` : `${words[n] ?? n} ${ENEMIES[id].plural}`));
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  return `The dead close in: ${list}!`;
 }

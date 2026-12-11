@@ -1,0 +1,546 @@
+{
+  "id": "ashford_town_hall",
+  "name": "Ashford Town Hall",
+  "subtitle": "Ashford \u00b7 Night",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 296,
+    "originY": 150,
+    "tilesX": 14,
+    "tilesY": 11,
+    "wallHeight": 128,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "chair_5.0_4.3",
+      "sprite": "prop_chair_5.0_4.3.png",
+      "x": 299,
+      "y": 196,
+      "baseY": 232,
+      "foreground": false
+    },
+    {
+      "id": "chair_6.4_4.3",
+      "sprite": "prop_chair_6.4_4.3.png",
+      "x": 321,
+      "y": 207,
+      "baseY": 243,
+      "foreground": false
+    },
+    {
+      "id": "npc_clerk",
+      "sprite": "prop_npc_clerk.png",
+      "x": 200,
+      "y": 198,
+      "baseY": 248,
+      "foreground": false
+    },
+    {
+      "id": "chair_7.8_4.3",
+      "sprite": "prop_chair_7.8_4.3.png",
+      "x": 344,
+      "y": 218,
+      "baseY": 254,
+      "foreground": false
+    },
+    {
+      "id": "chair_5.4_6.8",
+      "sprite": "prop_chair_5.4_6.8.png",
+      "x": 265,
+      "y": 222,
+      "baseY": 255,
+      "foreground": false
+    },
+    {
+      "id": "table_4.6_5.0",
+      "sprite": "prop_table_4.6_5.0.png",
+      "x": 264,
+      "y": 204,
+      "baseY": 279,
+      "foreground": false
+    },
+    {
+      "id": "table_items",
+      "sprite": "prop_table_items.png",
+      "x": 293,
+      "y": 214,
+      "baseY": 279,
+      "foreground": false
+    },
+    {
+      "id": "chair_6.800000000000001_6.8",
+      "sprite": "prop_chair_6.800000000000001_6.8.png",
+      "x": 288,
+      "y": 233,
+      "baseY": 266,
+      "foreground": false
+    },
+    {
+      "id": "chair_8.2_6.8",
+      "sprite": "prop_chair_8.2_6.8.png",
+      "x": 310,
+      "y": 245,
+      "baseY": 278,
+      "foreground": false
+    },
+    {
+      "id": "reeve_chair",
+      "sprite": "prop_reeve_chair.png",
+      "x": 355,
+      "y": 231,
+      "baseY": 284,
+      "foreground": false
+    },
+    {
+      "id": "npc_reeve",
+      "sprite": "prop_npc_reeve.png",
+      "x": 359,
+      "y": 241,
+      "baseY": 290,
+      "foreground": false
+    },
+    {
+      "id": "tithe_chest",
+      "sprite": "prop_tithe_chest.png",
+      "x": 353,
+      "y": 288,
+      "baseY": 322,
+      "foreground": false
+    },
+    {
+      "id": "chandelier_7.0_5.8",
+      "sprite": "prop_chandelier_7.0_5.8.png",
+      "x": 293,
+      "y": 0,
+      "baseY": 9999,
+      "foreground": true
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "town_map",
+      "polygon": [
+        [
+          422,
+          169
+        ],
+        [
+          460,
+          188
+        ],
+        [
+          460,
+          144
+        ],
+        [
+          422,
+          125
+        ]
+      ],
+      "interactPoint": [
+        419,
+        234
+      ],
+      "examine": "A map of Ashford in the reeve's hand. Red pins at the graveyard, the Black Mere and the creek. Green pins where the missing were last seen. The green pins are moving outwards."
+    },
+    {
+      "id": "portrait",
+      "polygon": [
+        [
+          379,
+          137
+        ],
+        [
+          408,
+          152
+        ],
+        [
+          408,
+          108
+        ],
+        [
+          379,
+          93
+        ]
+      ],
+      "interactPoint": [
+        371,
+        210
+      ],
+      "examine": "Ashford's first reeve, Gilbert Voss, who drained the marsh. Some say he drowned what he couldn't drain."
+    },
+    {
+      "id": "ledger",
+      "polygon": [
+        [
+          288,
+          215
+        ],
+        [
+          300,
+          209
+        ],
+        [
+          316,
+          217
+        ],
+        [
+          316,
+          223
+        ],
+        [
+          304,
+          229
+        ],
+        [
+          288,
+          221
+        ]
+      ],
+      "interactPoint": [
+        328,
+        230
+      ],
+      "examine": "The town ledger, open at the list of the missing. Eleven names. The ink on the last one is still wet."
+    },
+    {
+      "id": "tithe_chest",
+      "polygon": [
+        [
+          353,
+          295
+        ],
+        [
+          366,
+          288
+        ],
+        [
+          385,
+          298
+        ],
+        [
+          385,
+          316
+        ],
+        [
+          372,
+          322
+        ],
+        [
+          353,
+          313
+        ]
+      ],
+      "interactPoint": [
+        344,
+        321
+      ],
+      "examine": "The tithe chest. Empty: the reeve paid the gravediggers double, and still they quit."
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_town",
+      "to": "ashford_town",
+      "polygon": [
+        [
+          224,
+          280
+        ],
+        [
+          259,
+          298
+        ],
+        [
+          249,
+          302
+        ],
+        [
+          214,
+          285
+        ]
+      ],
+      "spawnPoint": [
+        254,
+        282
+      ],
+      "label": "Out to Ashford",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        316,
+        215
+      ],
+      [
+        316,
+        214
+      ],
+      [
+        340,
+        228
+      ],
+      [
+        340,
+        227
+      ],
+      [
+        337,
+        131
+      ],
+      [
+        337,
+        130
+      ],
+      [
+        332,
+        134
+      ],
+      [
+        332,
+        133
+      ],
+      [
+        321,
+        136
+      ],
+      [
+        321,
+        135
+      ],
+      [
+        309,
+        136
+      ],
+      [
+        309,
+        135
+      ],
+      [
+        298,
+        134
+      ],
+      [
+        298,
+        133
+      ],
+      [
+        293,
+        131
+      ],
+      [
+        293,
+        130
+      ],
+      [
+        298,
+        128
+      ],
+      [
+        298,
+        127
+      ],
+      [
+        309,
+        126
+      ],
+      [
+        309,
+        125
+      ],
+      [
+        321,
+        126
+      ],
+      [
+        321,
+        125
+      ],
+      [
+        332,
+        128
+      ],
+      [
+        332,
+        127
+      ]
+    ],
+    "embers": [
+      [
+        488,
+        227
+      ],
+      [
+        484,
+        229
+      ],
+      [
+        486,
+        229
+      ],
+      [
+        483,
+        230
+      ],
+      [
+        490,
+        230
+      ],
+      [
+        482,
+        231
+      ],
+      [
+        488,
+        231
+      ],
+      [
+        490,
+        232
+      ],
+      [
+        481,
+        233
+      ],
+      [
+        490,
+        233
+      ],
+      [
+        491,
+        233
+      ],
+      [
+        482,
+        234
+      ],
+      [
+        484,
+        234
+      ],
+      [
+        487,
+        235
+      ],
+      [
+        490,
+        235
+      ],
+      [
+        482,
+        236
+      ],
+      [
+        489,
+        237
+      ],
+      [
+        493,
+        237
+      ],
+      [
+        483,
+        238
+      ],
+      [
+        484,
+        238
+      ],
+      [
+        491,
+        238
+      ],
+      [
+        480,
+        239
+      ],
+      [
+        481,
+        239
+      ],
+      [
+        485,
+        239
+      ],
+      [
+        486,
+        239
+      ],
+      [
+        480,
+        240
+      ],
+      [
+        482,
+        240
+      ],
+      [
+        491,
+        240
+      ],
+      [
+        481,
+        241
+      ],
+      [
+        482,
+        241
+      ],
+      [
+        481,
+        242
+      ],
+      [
+        493,
+        243
+      ],
+      [
+        491,
+        244
+      ],
+      [
+        493,
+        245
+      ],
+      [
+        491,
+        246
+      ],
+      [
+        492,
+        248
+      ],
+      [
+        495,
+        248
+      ]
+    ],
+    "glows": [
+      {
+        "x": 473,
+        "y": 253,
+        "radius": 36,
+        "color": "#E09A6A"
+      },
+      {
+        "x": 329,
+        "y": 224,
+        "radius": 14,
+        "color": "#E09A6A"
+      }
+    ]
+  }
+}

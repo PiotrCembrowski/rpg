@@ -5,7 +5,6 @@ import { inTalkRange, talkSpots, withFootprints } from '../exploration/actors';
 import { SCENES, sceneKeyForPath } from '../exploration/sceneRegistry';
 import { WalkMask } from '../exploration/walkMask';
 import { GameState, parseGameState } from '../manor/GameState';
-import { conditionForText, conditionMet } from '../manor/locks';
 import { MANOR_GRAPH } from '../manor/manor';
 import { finalStage, NEW_GAME_LOCATION, npcsAfter, STORY_FLAGS, STORY_LOCATIONS, talkLineFor } from './story';
 
@@ -19,19 +18,15 @@ describe('story locations', () => {
     expect(sceneKeyForPath(square.scene)).toBe('chapel_square');
   });
 
-  it('the square leads into the house graph by the east road; the other exits are locked with their texts', () => {
+  it('the square leads into the house graph by the east road, and into the chapel and the town', () => {
     const exits = SCENES.get('chapel_square')!.data.exits;
     const road = exits.find((e) => e.id === 'road_to_manor')!;
     expect(road.locked).toBeNull();
     expect(MANOR_GRAPH.has(road.target)).toBe(true);
     expect(road.target).toBe('E1');
-    const state = new GameState({ node: 'chapel_square' });
-    for (const id of ['to_chapel', 'to_town']) {
-      const text = exits.find((e) => e.id === id)!.locked!;
-      const cond = conditionForText(text);
-      expect(cond, text).not.toBeNull();
-      expect(conditionMet(cond!, state, 'chapel_square')).toBe(false);
-    }
+    expect(exits.find((e) => e.id === 'to_chapel')).toMatchObject({ target: 'ashford_chapel', locked: null });
+    expect(exits.find((e) => e.id === 'to_town')).toMatchObject({ target: 'ashford_town', locked: null });
+    for (const e of exits) expect(STORY_LOCATIONS.has(e.target) || MANOR_GRAPH.has(e.target), e.target).toBe(true);
   });
 });
 
@@ -75,7 +70,7 @@ describe('GameState: word flags and quests', () => {
 
   it('quests are added once and listed while active', () => {
     const s = new GameState({ node: 'chapel_square' });
-    const q = { id: 'q_ashen_vow', title: 'The Ashen Vow', objective: 'Go east.', marker: 'road_to_manor' };
+    const q = { id: 'q_ashen_vow', title: 'The Light and Dark', objective: 'Go east.', marker: 'road_to_manor' };
     expect(s.addQuest(q)).toBe(true);
     expect(s.addQuest(q)).toBe(false);
     expect(s.activeQuests).toEqual([{ ...q, status: 'active' }]);

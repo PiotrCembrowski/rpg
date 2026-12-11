@@ -198,6 +198,7 @@ export function planPlaceholder(node: ManorNode, exits: readonly PlaceholderExit
     lights: { candles: [], embers: [], glows: [], moonbeam: null },
     exits: sceneExits,
     iso: { tileW: 32, tileH: 16, originX: l.ox, originY: l.oy, tilesX: l.nx, tilesY: l.ny, wallHeight: l.wallHeight },
+    encounters: [],
     ui: DEFAULT_SCENE_UI,
   };
   return { data, layout: l, walkMask: new WalkMask(LOGICAL_WIDTH, LOGICAL_HEIGHT, walk), spots, hasPlinth: examine !== null, style: floorStyleFor(node) };

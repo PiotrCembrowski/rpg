@@ -191,11 +191,11 @@ describe('CutscenePlayer: sequencing', () => {
 
   it('a quest is added at once and shows its toast for three seconds', () => {
     const { player, log, step } = rig(
-      scripted([{ cmd: 'quest', id: 'q', title: 'The Ashen Vow', objective: 'Go east.', marker: 'road_to_manor' }, { cmd: 'set_flag', flag: 'after' }]),
+      scripted([{ cmd: 'quest', id: 'q', title: 'The Light and Dark', objective: 'Go east.', marker: 'road_to_manor' }, { cmd: 'set_flag', flag: 'after' }]),
     );
     step(0.05);
-    expect(log.quests).toEqual([{ id: 'q', title: 'The Ashen Vow', objective: 'Go east.', marker: 'road_to_manor' }]);
-    expect(player.presentation.toast?.title).toBe('The Ashen Vow');
+    expect(log.quests).toEqual([{ id: 'q', title: 'The Light and Dark', objective: 'Go east.', marker: 'road_to_manor' }]);
+    expect(player.presentation.toast?.title).toBe('The Light and Dark');
     step(QUEST_TOAST_SECONDS - 0.2);
     expect(log.flags.has('after')).toBe(false);
     step(0.3);
@@ -294,6 +294,6 @@ describe('CutscenePlayer: skip', () => {
   it('the quest toast still shows after a skip', () => {
     const r = rig(prologue);
     r.player.skip();
-    expect(r.player.presentation.toast?.title).toBe('The Ashen Vow');
+    expect(r.player.presentation.toast?.title).toBe('The Light and Dark');
   });
 });

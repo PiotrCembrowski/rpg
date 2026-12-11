@@ -74,6 +74,17 @@ export interface SceneIso {
   readonly wallHeight: number;
 }
 
+/**
+ * Ground where random fights can start (scene.json `encounters`). The first
+ * zone holding the hero's feet counts; `table` null marks safe ground (the
+ * lamplit streets), otherwise it names an encounter table (battle/encounters.ts).
+ */
+export interface SceneEncounterZone {
+  readonly id: string;
+  readonly table: string | null;
+  readonly polygon: Polygon;
+}
+
 export interface SceneData {
   readonly id: string;
   readonly name: string;
@@ -92,6 +103,7 @@ export interface SceneData {
   readonly lights: SceneLights;
   readonly exits: readonly SceneExit[];
   readonly iso: SceneIso | null;
+  readonly encounters: readonly SceneEncounterZone[];
   readonly ui: {
     readonly selectionCircle: { readonly w: number; readonly h: number; readonly outer: string; readonly inner: string };
     readonly moveMarker: { readonly color: string; readonly ring: string };

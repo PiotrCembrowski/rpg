@@ -68,7 +68,12 @@ async function boot(): Promise<void> {
   // on its own (e.g. undercroft). Handy for art checks.
   const nodeParam = params.get('node');
   const sceneParam = params.get('scene');
-  if (nodeParam && isLocation(nodeParam)) await ManorSession.newGame(game, nodeParam).start();
+  // `?battle=demo` (dev builds) starts a new game and opens the handoff's demo fight.
+  if (import.meta.env.DEV && params.get('battle') === 'demo') {
+    const session = ManorSession.newGame(game, nodeParam && isLocation(nodeParam) ? nodeParam : undefined);
+    await session.start();
+    await session.demoBattle();
+  } else if (nodeParam && isLocation(nodeParam)) await ManorSession.newGame(game, nodeParam).start();
   else if (sceneParam && SCENES.has(sceneParam)) scenes.switchTo(await ExplorationScene.create(game, sceneParam));
   else scenes.switchTo(new TitleScene(game));
 
@@ -121,7 +126,7 @@ boot().catch((err: unknown) => {
   if (stage) {
     const msg = document.createElement('p');
     msg.className = 'boot-error';
-    msg.textContent = 'The Ashen Vow failed to start. See the console for details.';
+    msg.textContent = 'The Light and Dark failed to start. See the console for details.';
     stage.append(msg);
   }
 });

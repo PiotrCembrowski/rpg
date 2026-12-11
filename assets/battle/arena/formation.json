@@ -1,0 +1,99 @@
+{
+  "resolution": [
+    640,
+    360
+  ],
+  "note": "slot = feet point (sprite anchor). Front row is lower on screen. Sort draw order by y, then x.",
+  "enemies": [
+    {
+      "slot": "E_back_1",
+      "x": 140,
+      "y": 268
+    },
+    {
+      "slot": "E_back_2",
+      "x": 228,
+      "y": 276
+    },
+    {
+      "slot": "E_front_1",
+      "x": 90,
+      "y": 306
+    },
+    {
+      "slot": "E_front_2",
+      "x": 178,
+      "y": 308
+    }
+  ],
+  "heroes": [
+    {
+      "slot": "H_back_1",
+      "x": 488,
+      "y": 272,
+      "default": "elira"
+    },
+    {
+      "slot": "H_back_2",
+      "x": 580,
+      "y": 276,
+      "default": "malachai"
+    },
+    {
+      "slot": "H_front_1",
+      "x": 424,
+      "y": 306,
+      "default": "aldric"
+    },
+    {
+      "slot": "H_front_2",
+      "x": 530,
+      "y": 308,
+      "default": "garron"
+    }
+  ],
+  "demo_encounter": {
+    "E_back_1": "wraith",
+    "E_back_2": "skeleton",
+    "E_front_1": "ghoul",
+    "E_front_2": "skeleton"
+  },
+  "oath_strike_demo": {
+    "actor": "aldric",
+    "from": "H_front_1",
+    "strike_at": [
+      216,
+      308
+    ],
+    "target": "E_front_2",
+    "target_nudge": [
+      -12,
+      0
+    ],
+    "afterimages": [
+      [
+        318,
+        308,
+        22
+      ],
+      [
+        272,
+        308,
+        40
+      ]
+    ],
+    "slash_arc": {
+      "cx": 176,
+      "cy": 268,
+      "radii": [
+        50,
+        46,
+        55
+      ],
+      "deg": [
+        120,
+        300
+      ]
+    }
+  }
+}

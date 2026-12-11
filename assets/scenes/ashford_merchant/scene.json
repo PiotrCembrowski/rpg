@@ -1,0 +1,255 @@
+{
+  "id": "ashford_merchant",
+  "name": "Tamsin's Goods",
+  "subtitle": "Ashford \u00b7 Night",
+  "logicalSize": {
+    "w": 640,
+    "h": 360
+  },
+  "layers": {
+    "background": "bg.png",
+    "walkMask": "walkmask.png",
+    "lightMap": "lightmap.png"
+  },
+  "iso": {
+    "tileW": 32,
+    "tileH": 16,
+    "originX": 304,
+    "originY": 166,
+    "tilesX": 11,
+    "tilesY": 9,
+    "wallHeight": 110,
+    "note": "screen = (originX + (gx-gy)*16, originY + (gx+gy)*8 - z)"
+  },
+  "props": [
+    {
+      "id": "sacks",
+      "sprite": "prop_sacks.png",
+      "x": 206,
+      "y": 207,
+      "baseY": 241,
+      "foreground": false
+    },
+    {
+      "id": "npc_tamsin",
+      "sprite": "prop_npc_tamsin.png",
+      "x": 346,
+      "y": 185,
+      "baseY": 234,
+      "foreground": false
+    },
+    {
+      "id": "crate_b",
+      "sprite": "prop_crate_b.png",
+      "x": 417,
+      "y": 218,
+      "baseY": 240,
+      "foreground": false
+    },
+    {
+      "id": "crate_a",
+      "sprite": "prop_crate_a.png",
+      "x": 414,
+      "y": 227,
+      "baseY": 255,
+      "foreground": false
+    },
+    {
+      "id": "counter",
+      "sprite": "prop_counter.png",
+      "x": 284,
+      "y": 188,
+      "baseY": 265,
+      "foreground": false
+    },
+    {
+      "id": "barrel_salt",
+      "sprite": "prop_barrel_salt.png",
+      "x": 348,
+      "y": 266,
+      "baseY": 294,
+      "foreground": false
+    },
+    {
+      "id": "barrel_nails",
+      "sprite": "prop_barrel_nails.png",
+      "x": 345,
+      "y": 281,
+      "baseY": 308,
+      "foreground": false
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "scales",
+      "polygon": [
+        [
+          305,
+          189
+        ],
+        [
+          315,
+          184
+        ],
+        [
+          328,
+          190
+        ],
+        [
+          328,
+          206
+        ],
+        [
+          318,
+          211
+        ],
+        [
+          305,
+          205
+        ]
+      ],
+      "interactPoint": [
+        294,
+        241
+      ],
+      "examine": "Brass scales. One pan holds a little heap of grave-dirt someone tried to sell her."
+    },
+    {
+      "id": "jars",
+      "polygon": [
+        [
+          313,
+          162
+        ],
+        [
+          387,
+          199
+        ],
+        [
+          387,
+          111
+        ],
+        [
+          313,
+          74
+        ]
+      ],
+      "interactPoint": [
+        326,
+        199
+      ],
+      "examine": "Pickles, lamp oil, tallow, and a whole shelf of jars labelled \"HOLY WATER\" in Tamsin's hand. All empty."
+    },
+    {
+      "id": "garlic",
+      "polygon": [
+        [
+          400,
+          134
+        ],
+        [
+          435,
+          151
+        ],
+        [
+          435,
+          127
+        ],
+        [
+          400,
+          110
+        ]
+      ],
+      "interactPoint": [
+        393,
+        233
+      ],
+      "examine": "Garlic, strung up in plaits. She says it is for soup."
+    },
+    {
+      "id": "barrel_nails",
+      "polygon": [
+        [
+          339,
+          282
+        ],
+        [
+          352,
+          275
+        ],
+        [
+          364,
+          282
+        ],
+        [
+          364,
+          302
+        ],
+        [
+          352,
+          308
+        ],
+        [
+          339,
+          302
+        ]
+      ],
+      "interactPoint": [
+        323,
+        303
+      ],
+      "examine": "Iron nails by the hundred. Folk have been buying them to drive into their thresholds."
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_town",
+      "to": "ashford_town",
+      "polygon": [
+        [
+          240,
+          268
+        ],
+        [
+          275,
+          286
+        ],
+        [
+          265,
+          290
+        ],
+        [
+          230,
+          273
+        ]
+      ],
+      "spawnPoint": [
+        270,
+        270
+      ],
+      "label": "Out to Ashford",
+      "locked": null
+    }
+  ],
+  "lights": {
+    "candles": [
+      [
+        350,
+        211
+      ],
+      [
+        350,
+        210
+      ]
+    ],
+    "embers": [],
+    "glows": [
+      {
+        "x": 350,
+        "y": 213,
+        "radius": 14,
+        "color": "#E09A6A"
+      }
+    ]
+  }
+}

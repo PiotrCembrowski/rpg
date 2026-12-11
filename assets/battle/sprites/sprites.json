@@ -1,0 +1,319 @@
+{
+  "canvas": [
+    128,
+    128
+  ],
+  "anchor": [
+    64,
+    124
+  ],
+  "note": "anchor = point between the feet; place the sprite so the anchor lands on the slot point. Integer pixels only.",
+  "sprites": {
+    "aldric": {
+      "file": "battle/sprites/aldric.png",
+      "faces": "left",
+      "bounds": [
+        2,
+        12,
+        103,
+        125
+      ],
+      "lights": [],
+      "portrait": {
+        "file": "battle/portraits/aldric.png",
+        "crop": [
+          55,
+          13,
+          24,
+          24
+        ]
+      },
+      "shadowWidth": 46,
+      "floats": false,
+      "targetBox": [
+        22,
+        14,
+        90,
+        125
+      ]
+    },
+    "elira": {
+      "file": "battle/sprites/elira.png",
+      "faces": "left",
+      "bounds": [
+        7,
+        4,
+        93,
+        125
+      ],
+      "lights": [],
+      "portrait": {
+        "file": "battle/portraits/elira.png",
+        "crop": [
+          51,
+          17,
+          24,
+          24
+        ]
+      },
+      "shadowWidth": 46,
+      "floats": false,
+      "targetBox": [
+        7,
+        4,
+        93,
+        125
+      ]
+    },
+    "malachai": {
+      "file": "battle/sprites/malachai.png",
+      "faces": "left",
+      "bounds": [
+        27,
+        11,
+        89,
+        125
+      ],
+      "lights": [
+        {
+          "x": 34,
+          "y": 20,
+          "r": 22,
+          "color": "#E8B860",
+          "k": 0.9
+        }
+      ],
+      "groundLight": {
+        "dx": -20,
+        "dy": 4,
+        "w": 70,
+        "color": "#E8B860",
+        "k": 0.35
+      },
+      "portrait": {
+        "file": "battle/portraits/malachai.png",
+        "crop": [
+          51,
+          15,
+          24,
+          24
+        ]
+      },
+      "shadowWidth": 46,
+      "floats": false,
+      "targetBox": [
+        27,
+        11,
+        89,
+        125
+      ]
+    },
+    "garron": {
+      "file": "battle/sprites/garron.png",
+      "faces": "left",
+      "bounds": [
+        3,
+        13,
+        103,
+        125
+      ],
+      "lights": [],
+      "portrait": {
+        "file": "battle/portraits/garron.png",
+        "crop": [
+          52,
+          14,
+          24,
+          24
+        ]
+      },
+      "shadowWidth": 46,
+      "floats": false,
+      "targetBox": [
+        3,
+        13,
+        103,
+        125
+      ]
+    },
+    "skeleton": {
+      "file": "battle/sprites/skeleton.png",
+      "faces": "right",
+      "bounds": [
+        22,
+        16,
+        102,
+        124
+      ],
+      "lights": [
+        {
+          "x": 82,
+          "y": 23,
+          "r": 6,
+          "color": "#FF5020",
+          "k": 0.6
+        }
+      ],
+      "portrait": {
+        "file": "battle/portraits/skeleton.png",
+        "crop": [
+          66,
+          13,
+          24,
+          24
+        ]
+      },
+      "shadowWidth": 46,
+      "floats": false,
+      "targetBox": [
+        38,
+        14,
+        104,
+        125
+      ]
+    },
+    "wraith": {
+      "file": "battle/sprites/wraith.png",
+      "faces": "right",
+      "bounds": [
+        43,
+        0,
+        117,
+        115
+      ],
+      "lights": [
+        {
+          "x": 100,
+          "y": 62,
+          "r": 12,
+          "color": "#7FB8E0",
+          "k": 0.45
+        },
+        {
+          "x": 80,
+          "y": 18,
+          "r": 14,
+          "color": "#9FD0F4",
+          "k": 0.8
+        },
+        {
+          "x": 108,
+          "y": 30,
+          "r": 16,
+          "color": "#7FB8E0",
+          "k": 0.55
+        }
+      ],
+      "groundLight": {
+        "dx": 0,
+        "dy": 2,
+        "w": 60,
+        "color": "#7FB8E0",
+        "k": 0.5
+      },
+      "portrait": {
+        "file": "battle/portraits/wraith.png",
+        "crop": [
+          67,
+          8,
+          24,
+          24
+        ]
+      },
+      "shadowWidth": 30,
+      "floats": true,
+      "targetBox": [
+        43,
+        0,
+        117,
+        115
+      ]
+    },
+    "ghoul": {
+      "file": "battle/sprites/ghoul.png",
+      "faces": "right",
+      "bounds": [
+        29,
+        30,
+        114,
+        125
+      ],
+      "lights": [],
+      "portrait": {
+        "file": "battle/portraits/ghoul.png",
+        "crop": [
+          77,
+          29,
+          24,
+          24
+        ]
+      },
+      "shadowWidth": 46,
+      "floats": false,
+      "targetBox": [
+        29,
+        30,
+        114,
+        125
+      ]
+    },
+    "aldric_strike": {
+      "file": "battle/sprites/aldric_strike.png",
+      "faces": "left",
+      "bounds": [
+        0,
+        16,
+        123,
+        125
+      ],
+      "lights": [],
+      "shadowWidth": 46,
+      "floats": false,
+      "note": "Oath Strike follow-through frame; same anchor. Blade tip lands about 50 px left of the anchor.",
+      "targetBox": [
+        6,
+        14,
+        104,
+        125
+      ]
+    },
+    "drowned": {
+      "file": "battle/sprites/drowned.png",
+      "faces": "right",
+      "bounds": [
+        39,
+        10,
+        112,
+        126
+      ],
+      "lights": [
+        {
+          "x": 86,
+          "y": 21,
+          "r": 6,
+          "color": "#8FD8C0",
+          "k": 0.45
+        }
+      ],
+      "portrait": {
+        "file": "battle/portraits/drowned.png",
+        "crop": [
+          73,
+          13,
+          24,
+          24
+        ]
+      },
+      "shadowWidth": 46,
+      "floats": false,
+      "targetBox": [
+        39,
+        10,
+        112,
+        125
+      ],
+      "note": "Added in the game repo with tools/battle-art (sprites.drowned)."
+    }
+  },
+  "note_targetBox": "targetBox = body area for brackets and hit sparks (weapons excluded where they stick out). Sprite-local pixels, x0,y0,x1,y1."
+}
