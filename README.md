@@ -53,14 +53,17 @@ assets/                      art + data (file names in JSON are relative to the 
   battle/stages/             forest, lakeshore, outskirts: five 320×180 parallax layers each (drawn at 2×)
   ui/title_bg.png
   scenes/<folder>/           one folder per exploration scene: scene.json + its PNGs
+                             (ashford_*: the old 2D Ashford, kept but no longer loaded)
+  scenes3d/<id>/             baked 3D scenes (Ashford): bg, depth_rg, walk, floor PNGs + scene.json
+  scenes3d/sprites/          their character sprites (npc_*.png, player_aldric_idle.png)
   manor/                     manor.json (the house graph) and maps/<floor>.png
   cutscenes/<id>.json        cutscene scripts (data only; see "Cutscenes")
   audio/                     sound effects and music by id (empty for now: see "Audio")
-docs/reference/              reference renders for visual checks (battle/: the battle handoff's targets)
+docs/reference/              reference renders for visual checks (battle/: the battle handoff's targets; ashford/: two of the Ashford handoff's views)
 tools/interior-kit/          Python generator for the manor interiors (see its README),
                              plus lights.py, which writes the flicker data into scene.json,
-                             and ashford.py, Ashford's seven building interiors
-tools/town-kit/              town.py + townkit.py: the Ashford town map (scrolling, 1504×832)
+                             and ashford.py, the old 2D Ashford interiors (no longer used)
+tools/town-kit/              town.py + townkit.py: the old 2D Ashford town map (no longer used)
 tools/battle-art/            the battle handoff's sprite generator (engine.py, sprites.py, compose.py)
                              for new poses and enemies: 128×128, anchor (64,124); never run by the game
 tools/battle-kit/            stages.py: the three layered battle stages (assets/battle/stages/<stage>/)
@@ -71,10 +74,12 @@ src/
     heroes/                  typed hero data from heroes.json; sprite anchor; 8-direction
                              idle/walk animation set with fallback to the single front frame
     exploration/             the exploration scene system (see below)
+    baked/                   baked 3D scenes: camera, depth-tested sprites, walk grid, lights
+                             (see "Ashford")
     manor/                   Morlaine House: graph, game state, locks, placeholder rooms,
                              room behaviours, map screen, debug panel (see below)
-    story/                   places outside the house (Ashford: chapel square, town,
-                             buildings and their people), New Game
+    story/                   places outside the house (the chapel square; Ashford's people,
+                             rest points and old-save mapping), New Game
     battle/                  random encounters, battle rules and the battle screen
     cutscene/                cutscene validation, player and director (see "Cutscenes")
     dialogue/                dialogue box: wrapping, typewriter, view
@@ -233,8 +238,8 @@ points are walkable.
   The game saves once control is handed over, never during the cutscene.
 - **After the cutscene** Elira, Garron and Malachai stand on their marks and can be talked
   to, the townsfolk say their line, and the chapel door, open grave and cart can be
-  examined. The chapel door leads into Ashford Chapel and the west lane into the town (see
-  below). The east road (`road_to_manor`, with the quest marker) leads to E1. Taking it sets `party_left_ashford`: from then on the
+  examined. The chapel door leads into the chapel and the west lane into the town (arriving
+  outside the chapel; see below). The east road (`road_to_manor`, with the quest marker) leads to E1. Taking it sets `party_left_ashford`: from then on the
   companions are gone from the square and only Aldric walks. E1 has an exit back.
 - **Loading** a save made after the prologue goes straight to the saved location; the
   prologue plays only while `prologue_done` is unset. Debug: F7 → **Replay prologue**
@@ -242,38 +247,93 @@ points are walkable.
 
 ## Ashford: the town and its buildings
 
-`src/game/story/ashford.ts` adds the town and every building on it as story locations:
+Ashford is drawn as **baked 3D scenes**: one pre-rendered picture per place with a depth map,
+a top-down walk grid and lights (`assets/scenes3d/<id>/`, from the Ashford handoff; its
+generator is not part of this repo). The code is in `src/game/baked/`; the old 2D Ashford
+(`assets/scenes/ashford_*`, `tools/town-kit`, `tools/interior-kit/ashford.py`) is still in
+the repo but nothing loads or bundles it.
 
-| location | scene | inside |
+| id | title | people (sprite preset → who) |
 | --- | --- | --- |
-| `ashford_town` | `scenes/ashford_town/` (1504×832, scrolls) | the town map, with woods, two lakes, the creek and graveyard |
-| `ashford_town_hall` | Ashford Town Hall | Reeve Harlan Voss, Edwy the clerk |
-| `ashford_cobb_house` | The Cobb House | Mother Cobb, Pip |
-| `ashford_hollin_house` | The Hollin House | Oswin Hollin |
-| `ashford_merchant` | Tamsin's Goods | Tamsin |
-| `ashford_inn` | The Lantern Inn | Bram, Fen, Ysolde, a hooded stranger. **Rest** on the stairs |
-| `ashford_hut` | Old Mag's Hut | Old Mag (she says how to beat ghosts) |
-| `ashford_chapel` | Ashford Chapel | Hobb the sexton. **Pray** at the altar |
+| `ashford` | the town (4290×2517, follows the player) | Reeve Harlan Voss, Brother Ansel, Sergeant Brask, Ysolde, Oswin Hollin, Old Mag, Old Bet, Pip |
+| `council` | Council Hall (Town Hall door) | Harlan Voss, Captain Rook |
+| `tavern` | The Ashen Cup (red house with the tankard) | Bram, Fen, Ysolde, Corwin, a hooded stranger. **Rest**: talk to Bram |
+| `chapel` | Chapel of St. Ashford | Brother Ansel, Goody Marsh. **Pray**: talk to Brother Ansel |
+| `herbalist` | The herbalist's hut (thatched hut) | Old Mag |
+| `library` | The Library (back red house) | Master Aubrey |
+| `cottage` | Widow Hale's cottage (blue house) | Widow Hale, Pip Hale |
+| `storeroom` | The market store (market hall) | Gil |
 
-- Each building's door on the town map leads in; the front edge of each room leads back out.
-  The chapel's front leads to the chapel square, its side door to the town.
-- People are props named `npc_<who>`; `people` in `ashford.ts` gives each one's line.
-- `rest` names hotspots with a rest button (**Rest**, **Pray**); it heals the whole company.
-- The town's west and north roads are shut (`ashford_ford_flooded`, `ashford_north_road`,
-  TODO). Its east road leads to E1, like the square's, and also counts as the company leaving.
+**World and projection.** Characters live in world units (32 per metre; x and y on the
+ground, z up) and are drawn at `sx = x − y + ox`, `sy = (x + y)/2 − z + oy`. Positions are
+never stored in screen space. The camera eases towards the player (15 % per frame at 60 fps),
+clamps to the picture, and draws at whole pixels; a room narrower than the view is centred.
+The town's picture is cut into 512×512 canvases when it loads (pixels copied 1:1), and only
+those in view (plus one chunk of margin) are drawn.
+
+**Depth.** `depth_rg.png` (depth = R·256 + G = x + y + z of the visible surface) is decoded
+once into a `Uint16Array`, without colour conversion. A character pixel on screen row `py`
+has depth `x + y + z + (feet sy − py)` and is drawn only where the scene's depth ≤ that + 2:
+walls, trunks, fences, awnings, table legs and pews hide exactly the pixels they cover.
+Characters are sorted by x + y; each frame their visible pixels, multiplied by their light,
+go into a small canvas that is drawn at `left = round(sx − w/2)`, `top = round(sy − (h − 4))`
+(halves round to even, like the handoff's reference renderer). A 25×7 contact shadow
+(×0.6) goes under each, depth-tested against the ground.
+
+**Light.** Per character per frame, from the scene's ambient and every light in reach (a
+grid of 256-unit buckets finds them): `c = ambient·1.2 + Σ color·f·√f/(1 + q²)·0.9`, tint =
+`clamp(c·1.8, 0.25, 1.35)`, measured at chest height. Warm lights (r > g > b) flicker a
+character's light by up to ±4 % (not with reduced motion); the background never changes.
+
+**Walking.** `walk.png` is a grid in world space (8-unit cells in the town, 4 indoors; 255 =
+walkable) and `floor.png` the floor height per cell (the feet ease to it over 80 ms). The
+player is a circle of radius 6 that moves x then y separately, so it slides along walls;
+NPCs block the same way. Arrows/WASD (or the stick) map to screen directions (up = −x −y,
+right = +x −y, …), 48 units/s, **Shift** (pad X) runs at ×1.8.
+
+**Doors.** Each exit is a world rect with a target, a spawn key in the target and a prompt.
+Standing in a town door shows the prompt (`E` / Enter / Space uses it): 250 ms fade out,
+the next place loads, the player stands at the spawn, the camera snaps, 250 ms fade in.
+Exits marked `edge` fire as soon as the player walks in (the rooms' front edges, the roads);
+the others need the action key. The town also has the old roads: east to Morlaine House (E1,
+counts as the company leaving, `party_left_ashford`), west and north shut by their lock
+texts. Arriving from somewhere, the player stands at the spawn named after the exit that
+leads back there (or after the place), else at `spawn.start` / `spawn.door`.
+
+**People.** NPCs come from the scene's `npcs` (one frame facing the camera, a 1 px idle bob
+every 1.4 s with its own phase). Within 28 units and facing one, the action key opens the
+dialogue box; `ASHFORD_PLACES` in `story/ashford.ts` gives each preset's name and line per
+place (placeholders until the town's script exists). The player is `player_aldric_idle.png`
+with a 1 px walking bob, mirrored when walking screen-left. (The heroes' 8-direction walk
+cycles are 40×64 frames in a different style, so they aren't used here.)
+
+**Saves.** The save keeps the place id and the world position (`pos` in the game state,
+written at most once a second while walking and on every arrival). Loading puts the player
+back there. A save from the old 2D Ashford (`ashford_town`, `ashford_inn`, …) resumes in the
+matching new place: the town at `spawn.start`, a building at its door. `?node=ashford` (or
+any id above) starts there; F7 → Teleport lists them under "Ashford".
+
+**Additions to the handoff's scene.json** (marked here so a regenerated scene keeps them):
+the town's `road_east` / `road_west` / `road_north` exits, the `road_east` and
+`chapel_square` spawns, `encounters`, the `storeroom_door` spawn moved 6 units off the
+market-hall wall (y 2302 → 2296), the priest and the patron moved where they can be seen
+(the priest from behind a tree to (2111, 3220); the patron from inside the blue house to
+(2915, 2051)), the library prompt "Enter" → "Enter the library", and the chapel's `altar`
+spawn (where a lost fight wakes).
 
 ### Random encounters
 
 Nothing is shown on the map: fights start out of nowhere, as in Pokémon. `scene.json` may
 list `encounters`: polygons with a table id, first match wins, and `table: null` marks safe
-ground. The town lists the lamplit streets and the park as safe, then the water (`water`:
-the drowned), the graveyard (`graveyard`), the woods (`forest`) and, last, the whole map
-(`outskirts`). Skeletons and wraiths are the forest, graveyard and outskirts tables; ghouls
+ground (anything outside every zone is safe too). In Ashford's town (world x/y) they are the
+graveyard (`graveyard`), the ponds and the riverbank (`water`: the drowned), the west end of
+the road along the woods (`forest`) and the east road (`outskirts`); the streets, the square,
+the park and the chapel yard are safe. Skeletons and wraiths are the forest, graveyard and outskirts tables; ghouls
 dig only in the graveyard.
 
-`battle/encounters.ts`: every 16 px walked rolls the zone's rate (forest and water 6 %, the
+`battle/encounters.ts`: every 16 px walked (world units in Ashford) rolls the zone's rate (forest and water 6 %, the
 graveyard 7 %, outskirts 3.5 %). After arriving somewhere, and after each fight, the first
-160 px are always quiet.
+160 px (units) are always quiet.
 
 ### Battles
 
@@ -345,7 +405,7 @@ nothing is rotated, scaled or blurred. Everything is in `battle/`:
   with `tools/battle-art` (`sprites.drowned`) to match the handoff's set.
 - **Afterwards**: hit points carry over (`partyHp` in the save; a hero not listed is at full
   health); the fallen get up with 1 HP after a win. If the company falls, it wakes before the
-  altar in Ashford Chapel at full health.
+  altar in the Chapel of St. Ashford at full health.
 - **Sounds** called (silent until the files exist; a missing one logs once): `battle_start`,
   `dash`, `hit_heavy`, `arrow`, `holy_chime`, `bone_shatter`, `wraith_hiss`, `shield`,
   `splash`, `heal`, `fall`, `victory`, `defeat`, `menu_move`, `menu_confirm`, `menu_back`,

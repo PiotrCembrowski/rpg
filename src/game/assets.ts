@@ -5,7 +5,8 @@ import { HEROES_MANIFEST } from './heroes/heroes';
 /** Every PNG under assets/, as bundler URLs keyed by path relative to assets/. */
 const PNG_URLS: Record<string, string> = Object.fromEntries(
   Object.entries(
-    import.meta.glob<string>('../../assets/**/*.png', { eager: true, query: '?url', import: 'default' }),
+    // The old 2D Ashford (scenes/ashford_*) is kept in the repo but no longer used or bundled.
+    import.meta.glob<string>(['../../assets/**/*.png', '!../../assets/scenes/ashford_*/**'], { eager: true, query: '?url', import: 'default' }),
   ).map(([path, url]) => [path.replace(/^(\.\.\/)+assets\//, ''), url]),
 );
 

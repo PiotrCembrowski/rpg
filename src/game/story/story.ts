@@ -4,10 +4,9 @@ import type { NpcDef, TalkLine } from '../exploration/actors';
 import type { Point } from '../exploration/sceneTypes';
 import { CutscenePlayer } from '../cutscene/CutscenePlayer';
 import type { Cutscene } from '../cutscene/cutsceneTypes';
-import { ASHFORD_LOCATIONS } from './ashford';
 
 /**
- * A place outside the house graph (Ashford: the chapel square, the town and its buildings). It has its own
+ * A place outside the house graph drawn as a 2D scene (the chapel square; Ashford itself is in baked/). It has its own
  * scene, may open with a cutscene, and leads into the graph through exits
  * whose `to` is a node id.
  */
@@ -50,7 +49,6 @@ export const STORY_LOCATIONS: ReadonlyMap<string, StoryLocation> = new Map(
       departedFlag: STORY_FLAGS.partyLeftAshford,
       talkingProps: { prefix: 'figure_', speaker: 'townsfolk' },
     },
-    ...ASHFORD_LOCATIONS,
   ].map((l): [string, StoryLocation] => [l.id, l]),
 );
 

@@ -9,7 +9,8 @@ import { OptionsScene } from './OptionsScene';
 import { ExplorationScene } from '../exploration/ExplorationScene';
 import { SCENES } from '../exploration/sceneRegistry';
 import { GameState } from '../manor/GameState';
-import { ManorSession, isLocation } from '../manor/ManorSession';
+import { ManorSession, isLocation, migrateWorld } from '../manor/ManorSession';
+import { LEGACY_ASHFORD } from '../story/ashford';
 import { NEW_GAME_LOCATION } from '../story/story';
 
 export type TitleItemId = 'new' | 'load' | 'options';
@@ -103,8 +104,11 @@ export class TitleScene implements Scene {
         const save = g.saves.load();
         if (!save) return; // Disabled in the menu; guard anyway.
         // A save in the chapel square from before the prologue ended plays it again (prologue_done unset).
-        if (save.world && isLocation(save.world.node)) this.start(() => ManorSession.fromSave(g, save.world!).start());
-        else if (isLocation(save.sceneId)) this.start(() => new ManorSession(g, new GameState({ node: save.sceneId })).start());
+        // Saves from the old 2D Ashford resume in the rebuilt town (migrateWorld).
+        const world = save.world ? migrateWorld(save.world) : null;
+        const sceneId = LEGACY_ASHFORD[save.sceneId] ?? save.sceneId;
+        if (world && isLocation(world.node)) this.start(() => ManorSession.fromSave(g, world).start());
+        else if (isLocation(sceneId)) this.start(() => new ManorSession(g, new GameState({ node: sceneId })).start());
         else if (SCENES.has(save.sceneId)) this.start(() => this.openScene(save.sceneId));
         else this.startNewGame();
         return;

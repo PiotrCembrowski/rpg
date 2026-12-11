@@ -6,6 +6,7 @@ import { SCENES, sceneKeyForPath } from '../exploration/sceneRegistry';
 import { WalkMask } from '../exploration/walkMask';
 import { GameState, parseGameState } from '../manor/GameState';
 import { MANOR_GRAPH } from '../manor/manor';
+import { isLocation } from '../manor/ManorSession';
 import { finalStage, NEW_GAME_LOCATION, npcsAfter, STORY_FLAGS, STORY_LOCATIONS, talkLineFor } from './story';
 
 const prologue = getCutscene('prologue_chapel');
@@ -24,9 +25,9 @@ describe('story locations', () => {
     expect(road.locked).toBeNull();
     expect(MANOR_GRAPH.has(road.target)).toBe(true);
     expect(road.target).toBe('E1');
-    expect(exits.find((e) => e.id === 'to_chapel')).toMatchObject({ target: 'ashford_chapel', locked: null });
-    expect(exits.find((e) => e.id === 'to_town')).toMatchObject({ target: 'ashford_town', locked: null });
-    for (const e of exits) expect(STORY_LOCATIONS.has(e.target) || MANOR_GRAPH.has(e.target), e.target).toBe(true);
+    expect(exits.find((e) => e.id === 'to_chapel')).toMatchObject({ target: 'chapel', locked: null });
+    expect(exits.find((e) => e.id === 'to_town')).toMatchObject({ target: 'ashford', locked: null });
+    for (const e of exits) expect(isLocation(e.target), e.target).toBe(true);
   });
 });
 
