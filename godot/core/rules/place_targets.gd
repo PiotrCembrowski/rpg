@@ -15,7 +15,6 @@ static func from_location(loc: Dictionary) -> Dictionary:
 				t["position"] = [p.x, p.y]
 			if loc.has("manor_node"):
 				t["manor"] = loc["manor_node"]
-				t.erase("scene") if kind == "baked" else null
 			return t
 		"world":
 			return {"world": str(loc.get("world_node", "ashford"))}

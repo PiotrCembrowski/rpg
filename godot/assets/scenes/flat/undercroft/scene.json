@@ -238,7 +238,8 @@
    ],
    "label": "Back up to the graveyard",
    "locked": null,
-   "note": "added for the Godot build: the art has no stair, so the exit is the front edge of the cave floor (walk off the bottom). Fires on entering."
+   "note": "added for the Godot build: the art has no stair, so the exit is the front edge of the cave floor (walk off the bottom). Fires on entering. chevron: draw a small gold exit hint at the polygon.",
+   "chevron": true
   }
  ],
  "ui": {

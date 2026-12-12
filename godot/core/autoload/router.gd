@@ -81,6 +81,9 @@ func go(t: Dictionary, fade_s: float = FADE) -> void:
 	var r: Dictionary = resolve(t)
 	if r.is_empty():
 		return
+	if not ResourceLoader.exists(PLACES[r["kind"]]):
+		push_warning("Router: place '%s' is not built yet; showing the test pattern" % r["kind"])
+		r = {"kind": "test_pattern", "target": {"test_pattern": true, "wanted": t}}
 	busy = true
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	var d: float = 0.0 if instant else fade_s
@@ -100,7 +103,8 @@ func go(t: Dictionary, fade_s: float = FADE) -> void:
 	if Fx.capture_mode and place.has_method("freeze_for_capture"):
 		place.freeze_for_capture()
 	await place.enter(r["target"])
-	await _tween_fade(0.0, d)
+	if not place.wants_black_entry():
+		await _tween_fade(0.0, d)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	busy = false
 	place.arrived()

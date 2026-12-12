@@ -44,6 +44,11 @@ func arrived() -> void:
 	pass
 
 
+## True to stay black after entering (a cutscene fades in by itself).
+func wants_black_entry() -> bool:
+	return false
+
+
 func allows_autosave() -> bool:
 	return true
 
