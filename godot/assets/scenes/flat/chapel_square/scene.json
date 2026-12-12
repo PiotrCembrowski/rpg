@@ -296,7 +296,16 @@
    ],
    "label": "The road to Morlaine House",
    "locked": null,
-   "worldNode": "ashford"
+   "worldNode": "ashford",
+   "onLeave": {
+    "caption": "First light",
+    "seconds": 2.5,
+    "setTime": 6.0,
+    "partyLeaves": true,
+    "setFlag": "party_left_square",
+    "once": "first_light"
+   },
+   "note": "Godot build: leaving by the east road the first time shows the caption, sets the time to 06:00 and the companions leave with Aldric."
   },
   {
    "id": "to_town",

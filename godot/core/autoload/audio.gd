@@ -54,10 +54,10 @@ func music(id: String, fade_s: float = 1.0) -> void:
 	var s: AudioStream = null if id.is_empty() else _find(MUSIC_DIR, id)
 	var old: AudioStreamPlayer = _music_a if _music_a.playing else _music_b
 	var nxt: AudioStreamPlayer = _music_b if old == _music_a else _music_a
-	var tw := create_tween().set_parallel(true)
 	if old.playing:
+		var tw := create_tween()
 		tw.tween_property(old, "volume_db", -60.0, fade_s)
-		tw.chain().tween_callback(old.stop)
+		tw.tween_callback(old.stop)
 	if s != null:
 		nxt.stream = s
 		nxt.volume_db = -60.0

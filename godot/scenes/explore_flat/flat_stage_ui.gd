@@ -13,7 +13,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _has_chevrons():
+	if _has_chevrons() or not scene.objective_exit.is_empty():
 		queue_redraw()
 
 
@@ -38,6 +38,17 @@ func _draw() -> void:
 			for i: int in 3:  # a 5-px-wide downward chevron
 				draw_rect(Rect2(c.x - 2 + i, c.y - 6 + i + bob, 1, 1), Color("#C9A961"))
 				draw_rect(Rect2(c.x + 2 - i, c.y - 6 + i + bob, 1, 1), Color("#C9A961"))
+	if not scene.objective_exit.is_empty():
+		for e: Dictionary in scene.exits:
+			if e["data"]["id"] == scene.objective_exit:
+				# a gold arrow pointing down at the exit, bobbing 1 px
+				var c: Vector2 = FlatRules.polygon_bounds(e["poly"]).get_center().round()
+				var bob: int = 0 if Fx.capture_mode else int(floor(_t * 2.0)) % 2
+				var top: float = c.y - 22 + bob
+				draw_rect(Rect2(c.x - 1, top, 3, 6), Color("#0A0908"))
+				for i: int in 5:
+					draw_rect(Rect2(c.x - 4 + i, top + 6 + i, 9 - 2 * i, 1), Color("#C9A961"))
+				draw_rect(Rect2(c.x, top, 1, 6), Color("#F2C24E"))
 	if Debug.show_walk:
 		var g: NavGrid = scene.nav
 		for cy: int in g.rows:

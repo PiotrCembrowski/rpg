@@ -47,6 +47,20 @@ func show_card(title: String, subtitle: String, instant: bool = false) -> void:
 	tw.tween_property(self, "modulate:a", 0.0, FADE_OUT)
 
 
+## A one-line caption in the same box style; the caller fades it.
+func show_caption(text: String) -> void:
+	for c: Node in get_children():
+		c.queue_free()
+	var t := Label.new()
+	t.text = text
+	t.add_theme_font_size_override("font_size", 30)
+	t.add_theme_color_override("font_color", Color("#DDD5C4"))
+	t.position = Vector2(24, 16)
+	add_child(t)
+	size = Vector2(Palette.regular().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 48, 72)
+	queue_redraw()
+
+
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	draw_rect(r.grow(3.0), Color("#0A0908"))

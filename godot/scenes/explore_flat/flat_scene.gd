@@ -55,6 +55,9 @@ func enter(t: Dictionary) -> void:
 	_update_location()
 	if t.has("order"):
 		order_move(Vector2(float(t["order"][0]), float(t["order"][1])))
+	refresh_objective()
+	if t.has("stage_cast"):
+		_stage_opening_cast(str(t["stage_cast"]))
 	if not t.has("cutscene") and (not Fx.capture_mode or t.get("card", false)):
 		card.show_card(str(data.get("name", "")), str(data.get("subtitle", "")), Fx.capture_mode)
 
@@ -350,6 +353,9 @@ func exit_at(p: Vector2) -> Dictionary:
 
 func actor_at(p: Vector2) -> String:
 	for id: String in talkers:
+		for r: Rect2 in talkers[id].get("rects", []):
+			if r.has_point(p):
+				return id
 		if actors.has(id):
 			var a: FlatActor = actors[id]
 			if Rect2(a.sim_pos + Vector2(-12, -56), Vector2(24, 58)).has_point(p):
@@ -375,7 +381,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var h: Dictionary = hotspot_at(p)
 		var e: Dictionary = exit_at(p)
 		if not who.is_empty():
-			_walk_to(actors[who].sim_pos + Vector2(0, 14), false)
+			var spot: Vector2 = actors[who].sim_pos if actors.has(who) else p
+			_walk_to(spot + Vector2(0, 14), false)
 			_pending_talk = who
 			if hero.path.is_empty():
 				talk_to(who)
@@ -434,8 +441,13 @@ func _talker_in_reach() -> String:
 	var best: String = ""
 	var best_d: float = INTERACT_RANGE
 	for id: String in talkers:
+		var spots: Array[Vector2] = []
 		if actors.has(id):
-			var d: float = hero.sim_pos.distance_to(actors[id].sim_pos)
+			spots.append(actors[id].sim_pos)
+		for r: Rect2 in talkers[id].get("rects", []):
+			spots.append(Vector2(r.get_center().x, r.end.y))
+		for p: Vector2 in spots:
+			var d: float = hero.sim_pos.distance_to(p)
 			if d < best_d:
 				best_d = d
 				best = id
@@ -457,7 +469,9 @@ func talk_to(who: String) -> void:
 		return
 	var line: Dictionary = talkers[who]
 	var dv := DialogueView.new()
+	dv.standalone = true
 	ui.add_child(dv)
+	await get_tree().process_frame  # the key that opened the box does not also close it
 	await dv.say(line.get("name", ""), str(line.get("text", "")), line.get("portrait_tex"), line.get("portrait"))
 	dv.queue_free()
 
@@ -484,11 +498,12 @@ func _try_exit(e: Dictionary) -> void:
 		return
 	_leaving = true
 	_cancel_order()
-	if exit_hook.is_valid():
-		var go_on: bool = await exit_hook.call(d)
-		if not go_on:
-			_leaving = false
-			return
+	var go_on: bool = await _on_leave(d)
+	if go_on and exit_hook.is_valid():
+		go_on = await exit_hook.call(d)
+	if not go_on:
+		_leaving = false
+		return
 	Router.go(exit_target(d), Router.FADE_FLAT_EXIT)
 
 
@@ -509,9 +524,166 @@ func exit_target(d: Dictionary) -> Dictionary:
 	return {"manor": to, "from": here}
 
 
-# --- cutscenes (M3) ------------------------------------------------------------
+# --- cutscenes -----------------------------------------------------------------
+
+## The exit id the active quest step points at in this scene ("" for none).
+var objective_exit: String = ""
+
+
+func refresh_objective() -> void:
+	objective_exit = ""
+	var step: Dictionary = QuestLogic.objective(GameState)
+	var ex: String = str(step.get("marker", {}).get("exit", ""))
+	for e: Dictionary in exits:
+		if e["data"]["id"] == ex:
+			objective_exit = ex
+	if stage_ui != null:
+		stage_ui.queue_redraw()
+
 
 func _start_cutscene(id: String) -> void:
 	var player := CutscenePlayer.new()
 	add_child(player)
 	await player.start(self, Data.cutscene(id))
+
+
+func begin_cutscene() -> void:
+	control_enabled = false
+	_cancel_order()
+	hero.set_ring(false)
+	prompt.hide_prompt()
+
+
+## The `control` command: the player takes `actor_id`; the rest of the cast stays on
+## their marks as people to talk to (afterControl.talk), and blocks movement.
+func end_cutscene(actor_id: String, script: Dictionary) -> void:
+	if actors.has(actor_id):
+		hero = actors[actor_id]
+	var sel: Dictionary = data.get("ui", {}).get("selectionCircle", {})
+	hero.set_ring(true, PixelGlyphs.raster_ring(int(sel.get("w", 36)), int(sel.get("h", 13))))
+	setup_talkers(script)
+	control_enabled = true
+	GameState.busy_reason = ""
+	for e: Dictionary in exits:
+		e["inside"] = FlatRules.point_in_polygon(hero.sim_pos, e["poly"])
+	refresh_objective()
+	_update_location()
+	SaveService.autosave()
+
+
+## Talk lines for the cast left on stage and for townsfolk props (figure_*).
+func setup_talkers(script: Dictionary) -> void:
+	var talk: Dictionary = script.get("afterControl", {}).get("talk", {})
+	var cast: Dictionary = script.get("cast", {})
+	for id: String in talk:
+		var c: Dictionary = cast.get(id, {})
+		var entry: Dictionary = {"name": str(c.get("name", id)), "text": str(talk[id]), "portrait": c.get("portrait"),
+			"portrait_tex": load(str(c["sprite"])) if c.get("sprite") != null else null}
+		if actors.has(id) and actors[id] != hero:
+			entry["prompt"] = str(c.get("name", id))
+			talkers[id] = entry
+		elif c.get("sprite") == null:
+			var rects: Array[Rect2] = []
+			for p: Node in sorted_root.get_children():
+				if p.has_meta("prop") and str(p.get_meta("prop")["id"]).begins_with("figure") and p.visible:
+					var spr: Sprite2D = p.get_child(0)
+					rects.append(Rect2(p.position + spr.offset, spr.texture.get_size()))
+			entry["rects"] = rects
+			entry["prompt"] = str(c.get("name", id))
+			talkers[id] = entry
+	_block_npcs()
+
+
+## NPC footprints (16×6 around the feet) become walls for walking and pathfinding.
+func _block_npcs() -> void:
+	var changed: bool = false
+	for id: String in talkers:
+		if actors.has(id):
+			var f: Vector2 = actors[id].sim_pos.round()
+			for y: int in range(int(f.y) - 3, int(f.y) + 3):
+				for x: int in range(int(f.x) - 8, int(f.x) + 8):
+					if x >= 0 and y >= 0 and x < mask.width and y < mask.height:
+						mask.bits[y * mask.width + x] = 0
+						changed = true
+	if changed:
+		nav = NavGrid.from_mask(mask)
+
+
+## A story actor placed on a mark takes the place of any townsfolk figure (figure_* prop)
+## standing on its feet: the figure is hidden, as in reference/prologue/prologue_cast.
+## TODO(design): the data puts Garron's mark inside two painted townsfolk; hiding them is
+## the simplest reading of the reference image.
+func make_room_for(a: FlatActor) -> void:
+	var feet := Rect2(a.sim_pos - Vector2(8, 3), Vector2(16, 6))
+	for p: Node in sorted_root.get_children():
+		if p.has_meta("prop") and str(p.get_meta("prop")["id"]).begins_with("figure"):
+			var spr: Sprite2D = p.get_child(0)
+			if Rect2(p.position + spr.offset, spr.texture.get_size()).intersects(feet):
+				p.visible = false
+
+
+## Capture/debug: put the cast on the opening marks of a cutscene without running it.
+func _stage_opening_cast(id: String) -> void:
+	var sc: Dictionary = Data.cutscene(id)
+	var player := CutscenePlayer.new()
+	add_child(player)
+	player.ctx = CutsceneContext.new(player, self, sc)
+	for raw: Dictionary in sc.get("script", []):
+		if raw.get("cmd") == "place":
+			CutsceneCommand.make(raw).apply_skip(player.ctx)
+	hero.set_ring(false)
+	player.queue_free()
+
+
+## Puts people back where the story left them (after the prologue, until the party leaves).
+func restore_story_cast(script_id: String, done_flag: String, gone_flag: String) -> void:
+	if not GameState.flag(done_flag) or GameState.flag(gone_flag) or target.has("cutscene"):
+		return
+	var sc: Dictionary = Data.cutscene(script_id)
+	var player := CutscenePlayer.new()
+	add_child(player)
+	player.ctx = CutsceneContext.new(player, self, sc)
+	var hero_pos: Vector2 = hero.sim_pos
+	for raw: Dictionary in sc.get("script", []):
+		if raw.get("cmd") in ["place", "move"]:
+			CutsceneCommand.make(raw).apply_skip(player.ctx)
+	hero.place(hero_pos)
+	player.queue_free()
+	setup_talkers(sc)
+
+
+## exit.onLeave (data): {caption, seconds, setTime, partyLeaves, setFlag}.
+func _on_leave(d: Dictionary) -> bool:
+	var ol: Dictionary = d.get("onLeave", {})
+	if ol.is_empty():
+		return true
+	if ol.has("once") and GameState.flag(str(ol["once"])):
+		return true
+	if ol.get("partyLeaves", false):
+		var tw := create_tween().set_parallel(true)
+		for id: String in talkers.keys():
+			if actors.has(id):
+				tw.tween_property(actors[id], "modulate:a", 0.0, 0.5)
+		await tw.finished
+	if ol.has("setFlag"):
+		GameState.set_flag(str(ol["setFlag"]))
+	if ol.has("once"):
+		GameState.set_flag(str(ol["once"]))
+	if ol.has("setTime"):
+		GameState.time_hours = float(ol["setTime"])
+	if ol.has("caption"):
+		await Router.fade_to(1.0, 0.3)
+		var layer := CanvasLayer.new()
+		layer.layer = 55
+		add_child(layer)
+		var card_c := LocationCard.new()
+		layer.add_child(card_c)
+		card_c.show_caption(str(ol["caption"]))
+		card_c.modulate.a = 0.0
+		var tw2 := create_tween()
+		tw2.tween_property(card_c, "modulate:a", 1.0, 0.4)
+		tw2.tween_interval(float(ol.get("seconds", 2.5)))
+		tw2.tween_property(card_c, "modulate:a", 0.0, 0.4)
+		await tw2.finished
+		layer.queue_free()
+	return true

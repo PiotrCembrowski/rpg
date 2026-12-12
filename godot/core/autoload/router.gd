@@ -128,5 +128,9 @@ func fade_to(alpha: float, d: float) -> void:
 	await _tween_fade(alpha, d)
 
 
+func set_fade(alpha: float) -> void:
+	_fade.color.a = alpha
+
+
 func fade_alpha() -> float:
 	return _fade.color.a

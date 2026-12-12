@@ -43,11 +43,17 @@ func _run() -> void:
 			for i: int in int(s["wait"]):
 				await process_frame
 		if s.has("press"):
-			_action(str(s["press"]), true)
-			await process_frame
-			await process_frame
-			_action(str(s["press"]), false)
-			await process_frame
+			# {"press": a, "repeat": n, "every": s, "until": "expr"} presses up to n times.
+			for i: int in int(s.get("repeat", 1)):
+				if s.has("until") and _eval(str(s["until"])) == true:
+					break
+				_action(str(s["press"]), true)
+				await process_frame
+				await process_frame
+				_action(str(s["press"]), false)
+				await process_frame
+				if s.has("every"):
+					await create_timer(float(s["every"])).timeout
 		if s.has("hold"):
 			_action(str(s["hold"]), true)
 			await create_timer(float(s.get("secs", 0.5))).timeout
@@ -85,18 +91,25 @@ func _run() -> void:
 					Input.parse_input_event(b)
 					await process_frame
 		if s.has("eval") or s.has("print"):
-			var ex := Expression.new()
 			var src: String = str(s.get("eval", s.get("print")))
-			ex.parse(src, ["Router", "GameState", "Data", "Debug", "Fx", "SaveService", "Settings", "place"])
-			var r: Variant = ex.execute([router, _node("/root/GameState"), _node("/root/Data"), _node("/root/Debug"), fx, _node("/root/SaveService"), _node("/root/Settings"), router.current])
-			if ex.has_execute_failed():
-				print("drive: eval failed: ", src, " :: ", ex.get_error_text())
-			elif s.has("print"):
+			var r: Variant = _eval(src)
+			if s.has("print"):
 				print("drive: ", src, " = ", r)
 		if s.has("capture"):
 			await RenderingServer.frame_post_draw
 			_node("/root/Debug").capture_now(str(s["capture"]))
 	quit()
+
+
+func _eval(src: String) -> Variant:
+	var ex := Expression.new()
+	ex.parse(src, ["Router", "GameState", "Data", "Debug", "Fx", "SaveService", "Settings", "place"])
+	var router: Node = _node("/root/Router")
+	var r: Variant = ex.execute([router, _node("/root/GameState"), _node("/root/Data"), _node("/root/Debug"),
+		_node("/root/Fx"), _node("/root/SaveService"), _node("/root/Settings"), router.current])
+	if ex.has_execute_failed():
+		print("drive: eval failed: ", src, " :: ", ex.get_error_text())
+	return r
 
 
 func _key(k: String) -> int:
