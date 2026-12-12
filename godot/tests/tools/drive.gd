@@ -1,0 +1,114 @@
+extends SceneTree
+## Dev driver: runs a JSON list of steps against the real game under xvfb.
+##   godot --path . --resolution 1920x1080 -s res://tests/tools/drive.gd -- --steps=<file.json>
+## Steps: {"go": target}, {"wait": frames}, {"secs": s}, {"press": action}, {"hold": action, "secs": s},
+## {"key": "KEY_X"}, {"click": [x, y]}, {"move_mouse": [x, y]}, {"capture": name}, {"eval": "expr"},
+## {"print": "expr"}, {"state": {...}} (flags/time/quest like capture mode), {"instant": true}.
+
+var steps: Array = []
+
+
+func _initialize() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var file: String = ""
+	for a: String in args:
+		if a.begins_with("--steps="):
+			file = a.substr(8)
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+	if not (raw is Array):
+		push_error("drive: no steps in " + file)
+		quit(2)
+		return
+	steps = raw
+	_run.call_deferred()
+
+
+func _node(path: String) -> Node:
+	return root.get_node(path)
+
+
+func _run() -> void:
+	var fx: Node = _node("/root/Fx")
+	var router: Node = _node("/root/Router")
+	for s: Dictionary in steps:
+		if s.has("instant"):
+			router.instant = bool(s["instant"])
+			fx.capture_mode = bool(s.get("capture_mode", false))
+			fx.seed_rng(12345)
+		if s.has("state"):
+			_node("/root/Debug").apply_capture_state(JSON.stringify(s["state"]))
+		if s.has("go"):
+			await router.go(s["go"])
+		if s.has("wait"):
+			for i: int in int(s["wait"]):
+				await process_frame
+		if s.has("press"):
+			_action(str(s["press"]), true)
+			await process_frame
+			await process_frame
+			_action(str(s["press"]), false)
+			await process_frame
+		if s.has("hold"):
+			_action(str(s["hold"]), true)
+			await create_timer(float(s.get("secs", 0.5))).timeout
+			_action(str(s["hold"]), false)
+			await process_frame
+		elif s.has("secs"):
+			await create_timer(float(s["secs"])).timeout
+		if s.has("key"):
+			var e := InputEventKey.new()
+			e.physical_keycode = ClassDB.class_get_integer_constant("@GlobalScope", str(s["key"])) if false else _key(str(s["key"]))
+			e.keycode = e.physical_keycode
+			e.pressed = true
+			Input.parse_input_event(e)
+			await process_frame
+			var u: InputEventKey = e.duplicate()
+			u.pressed = false
+			Input.parse_input_event(u)
+			await process_frame
+		if s.has("move_mouse") or s.has("click"):
+			var p: Array = s.get("click", s.get("move_mouse"))
+			var phys: Vector2 = root.get_final_transform() * Vector2(float(p[0]), float(p[1]))
+			var m := InputEventMouseMotion.new()
+			m.position = phys
+			m.global_position = phys
+			Input.parse_input_event(m)
+			Input.warp_mouse(phys)
+			await process_frame
+			if s.has("click"):
+				for down: bool in [true, false]:
+					var b := InputEventMouseButton.new()
+					b.button_index = MOUSE_BUTTON_LEFT
+					b.pressed = down
+					b.position = phys
+					b.global_position = phys
+					Input.parse_input_event(b)
+					await process_frame
+		if s.has("eval") or s.has("print"):
+			var ex := Expression.new()
+			var src: String = str(s.get("eval", s.get("print")))
+			ex.parse(src, ["Router", "GameState", "Data", "Debug", "Fx", "SaveService", "Settings", "place"])
+			var r: Variant = ex.execute([router, _node("/root/GameState"), _node("/root/Data"), _node("/root/Debug"), fx, _node("/root/SaveService"), _node("/root/Settings"), router.current])
+			if ex.has_execute_failed():
+				print("drive: eval failed: ", src, " :: ", ex.get_error_text())
+			elif s.has("print"):
+				print("drive: ", src, " = ", r)
+		if s.has("capture"):
+			await RenderingServer.frame_post_draw
+			_node("/root/Debug").capture_now(str(s["capture"]))
+	quit()
+
+
+func _key(k: String) -> int:
+	var table: Dictionary = {"KEY_ESCAPE": KEY_ESCAPE, "KEY_ENTER": KEY_ENTER, "KEY_TAB": KEY_TAB, "KEY_M": KEY_M,
+		"KEY_Q": KEY_Q, "KEY_E": KEY_E, "KEY_F1": KEY_F1, "KEY_UP": KEY_UP, "KEY_DOWN": KEY_DOWN,
+		"KEY_LEFT": KEY_LEFT, "KEY_RIGHT": KEY_RIGHT, "KEY_SPACE": KEY_SPACE, "KEY_BACKSPACE": KEY_BACKSPACE}
+	return table.get(k, KEY_NONE)
+
+
+func _action(a: String, down: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = a
+	e.pressed = down
+	e.strength = 1.0 if down else 0.0
+	Input.parse_input_event(e)
