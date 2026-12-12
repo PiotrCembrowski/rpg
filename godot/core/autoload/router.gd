@@ -1,0 +1,128 @@
+extends Node
+## Autoload `Router`: owns the current place and moves between places with fades.
+## Targets: {"title": true}, {"scene": id, "spawn": key | "position": [...] | "from": id},
+## {"world": node_id, "road": key}, {"manor": node_id, "from": node_id},
+## {"battle": encounter, "return": target}, {"game_over": true}, {"test_pattern": true}.
+
+signal arrived(place: Node)
+
+const FADE: float = 0.25
+const FADE_FLAT_EXIT: float = 0.3
+const PLACES: Dictionary[String, String] = {
+	"title": "res://scenes/title/title.tscn",
+	"flat": "res://scenes/explore_flat/flat_scene.tscn",
+	"baked": "res://scenes/explore_baked/baked_scene.tscn",
+	"world": "res://scenes/world/world_map.tscn",
+	"battle": "res://scenes/battle/battle.tscn",
+	"manor_placeholder": "res://scenes/manor/manor_placeholder.tscn",
+	"game_over": "res://scenes/battle/game_over.tscn",
+	"test_pattern": "res://scenes/dev/test_pattern.tscn",
+}
+
+var current: Node = null
+var current_target: Dictionary = {}
+var busy: bool = false
+var instant: bool = false  # capture mode: no fades
+var _root: Node
+var _fade_layer: CanvasLayer
+var _fade: ColorRect
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_root = Node.new()
+	_root.name = "PlaceRoot"
+	add_child(_root)
+	_fade_layer = CanvasLayer.new()
+	_fade_layer.layer = 50
+	add_child(_fade_layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_layer.add_child(_fade)
+
+
+## Which place scene a target needs: {kind, scene_path, target (normalised)}.
+static func resolve(t: Dictionary) -> Dictionary:
+	var out: Dictionary = t.duplicate(true)
+	if t.has("title"):
+		return {"kind": "title", "target": out}
+	if t.has("game_over"):
+		return {"kind": "game_over", "target": out}
+	if t.has("test_pattern"):
+		return {"kind": "test_pattern", "target": out}
+	if t.has("battle"):
+		return {"kind": "battle", "target": out}
+	if t.has("world"):
+		return {"kind": "world", "target": out}
+	if t.has("manor"):
+		var node_id: String = str(t["manor"])
+		var scene_id: String = ManorGraph.scene_for(node_id)
+		if scene_id.is_empty():
+			return {"kind": "manor_placeholder", "target": out}
+		out["scene"] = scene_id
+		return {"kind": "flat", "target": out}
+	if t.has("scene"):
+		var kind: String = str(Data.scene_entry(str(t["scene"])).get("kind", ""))
+		if kind == "flat" or kind == "baked":
+			return {"kind": kind, "target": out}
+		if kind == "world":
+			out["world"] = out.get("worldNode", "ashford")
+			return {"kind": "world", "target": out}
+	push_error("Router: cannot resolve target %s" % JSON.stringify(t))
+	return {}
+
+
+func go(t: Dictionary, fade_s: float = FADE) -> void:
+	if busy:
+		push_warning("Router.go while busy: %s" % JSON.stringify(t))
+		return
+	var r: Dictionary = resolve(t)
+	if r.is_empty():
+		return
+	busy = true
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	var d: float = 0.0 if instant else fade_s
+	if current != null:
+		await _tween_fade(1.0, d)
+	else:
+		_fade.color.a = 1.0
+	if current != null:
+		current.queue_free()
+		current = null
+		await get_tree().process_frame
+	var packed: PackedScene = load(PLACES[r["kind"]]) as PackedScene
+	var place: Node = packed.instantiate()
+	_root.add_child(place)
+	current = place
+	current_target = r["target"]
+	if Fx.capture_mode and place.has_method("freeze_for_capture"):
+		place.freeze_for_capture()
+	await place.enter(r["target"])
+	await _tween_fade(0.0, d)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	busy = false
+	place.arrived()
+	arrived.emit(place)
+	if place.allows_autosave() and GameState.busy_reason.is_empty() and not Fx.capture_mode:
+		SaveService.autosave()
+
+
+func _tween_fade(alpha: float, d: float) -> void:
+	if d <= 0.0:
+		_fade.color.a = alpha
+		await get_tree().process_frame
+		return
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", alpha, d)
+	await tw.finished
+
+
+## A plain fade for cutscenes (fade_in / fade_out commands), without changing place.
+func fade_to(alpha: float, d: float) -> void:
+	await _tween_fade(alpha, d)
+
+
+func fade_alpha() -> float:
+	return _fade.color.a

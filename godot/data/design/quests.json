@@ -1,0 +1,67 @@
+{
+ "quests": [
+  {
+   "id": "q_ashen_vow",
+   "title": "The Ashen Vow",
+   "kind": "main",
+   "steps": [
+    {
+     "id": "road",
+     "objective": "Follow the road to Morlaine House. Reach his gate before dusk.",
+     "marker": {
+      "world": "morlaine",
+      "exit": "road_to_manor"
+     },
+     "doneWhen": "visited:E1"
+    },
+    {
+     "id": "gate",
+     "objective": "Find a way through the gate of Morlaine House.",
+     "marker": {
+      "manor": "E1"
+     },
+     "doneWhen": "item:gate_key"
+    },
+    {
+     "id": "house",
+     "objective": "Enter Morlaine House after dusk.",
+     "marker": {
+      "manor": "G1"
+     },
+     "doneWhen": "visited:G1"
+    }
+   ]
+  },
+  {
+   "id": "q_hollin_boy",
+   "title": "The Hollin Boy",
+   "kind": "side",
+   "steps": [
+    {
+     "id": "mill",
+     "objective": "Look for the Hollin boy at the old mill.",
+     "marker": {
+      "world": "old_mill"
+     },
+     "doneWhen": "flag:mill_searched"
+    }
+   ],
+   "note": "placeholder side quest so the side-quest icon and quest log have something real; content is a TODO"
+  },
+  {
+   "id": "q_undercroft",
+   "title": "Beneath Saint Jude's",
+   "kind": "side",
+   "steps": [
+    {
+     "id": "enter",
+     "objective": "Find what lies under Saint Jude's graveyard.",
+     "marker": {
+      "world": "undercroft"
+     },
+     "doneWhen": "visited:undercroft"
+    }
+   ]
+  }
+ ]
+}

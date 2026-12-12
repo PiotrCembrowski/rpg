@@ -1,0 +1,82 @@
+{
+ "note": "NEW for the Godot build: the earlier specs kept 'the existing battle rules', but the Godot rewrite starts from zero, so this is a first, tunable rule set. Everything here is a starting point for play-testing.",
+ "heroScaling": {
+  "hp": "40 + 14*rating",
+  "attack": "6 + 4*strength",
+  "defense": "4 + 3*defense",
+  "speed": "rating (1-10)",
+  "faith": "rating, used directly"
+ },
+ "physicalDamage": "max(1, floor(attack * power * 30 / (30 + defense) * variance * weaknessMult * critMult))",
+ "variance": [
+  0.92,
+  1.08
+ ],
+ "crit": {
+  "chance": 0.05,
+  "mult": 1.5
+ },
+ "weakness": {
+  "weak": 1.5,
+  "resist": 0.5,
+  "normal": 1.0
+ },
+ "turnOrder": {
+  "system": "CTB",
+  "delay": "100 / (4 + speed*1.2)",
+  "note": "each actor acts when its timer reaches 0; the action's delayMult (default 1) scales the next delay. The turn bar previews the next 7 turns.",
+  "guardDelayMult": 0.8
+ },
+ "guard": {
+  "damageMult": 0.5,
+  "lasts": "until the actor's next turn"
+ },
+ "flee": {
+  "chance": "0.4 + 0.05*(partyAvgSpeed - enemyAvgSpeed)",
+  "notAllowedFlag": "noFlee"
+ },
+ "resources": {
+  "aldric": {
+   "id": "resolve",
+   "max": 5,
+   "start": 1,
+   "gain": {
+    "turnStart": 0,
+    "hitTaken": 1,
+    "guard": 1
+   },
+   "color": "#C9A961"
+  },
+  "elira": {
+   "id": "focus",
+   "max": 4,
+   "start": 1,
+   "gain": {
+    "turnStart": 1
+   },
+   "color": "#7AB06A"
+  },
+  "malachai": {
+   "id": "devotion",
+   "max": 10,
+   "start": 2,
+   "see": "faith.json devotion",
+   "color": "#E8D9AE"
+  },
+  "garron": {
+   "id": "guard",
+   "max": 3,
+   "start": 1,
+   "gain": {
+    "turnStart": 1,
+    "allyProtected": 0
+   },
+   "color": "#9AA6B8"
+  }
+ },
+ "afterBattle": {
+  "hpRestore": 0,
+  "xp": "per enemy, see enemies.json",
+  "levelUp": "+1 HP rating every 2 levels is NOT in the design yet; leave levelling as a TODO"
+ }
+}

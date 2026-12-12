@@ -1,0 +1,1643 @@
+{
+ "id": "world",
+ "title": "The Ashen Vow · World map",
+ "image": "res://assets/world/bg.png",
+ "size": [
+  1920,
+  1080
+ ],
+ "waterMask": "res://assets/world/water_mask.png",
+ "projection": {
+  "formula": "screen = (x - y + 2048 - 1088, (x + y)/2 - z + 440 - 927) for the generator world; the game only needs screen pixels",
+  "note": "All coordinates in this file are pixels of bg.png (1920x1080, top-left origin)."
+ },
+ "playerStart": "ashford",
+ "nodes": [
+  {
+   "id": "ashford",
+   "name": "Ashford",
+   "subtitle": "Your town · 200 souls",
+   "kind": "town",
+   "at": [
+    511.1,
+    734.0
+   ],
+   "banner": [
+    553,
+    785
+   ],
+   "bannerSize": "large",
+   "enter": {
+    "scene": "ashford",
+    "spawnByRoad": {
+     "church": "gate_church",
+     "whisper": "gate_east",
+     "lakeside": "gate_south",
+     "mill": "gate_church"
+    }
+   },
+   "rest": true,
+   "icon": "location"
+  },
+  {
+   "id": "saint_jude",
+   "name": "Saint Jude’s Church & Graveyard",
+   "subtitle": "The old church on the hill",
+   "kind": "location",
+   "at": [
+    262.0,
+    452.0
+   ],
+   "banner": [
+    243,
+    431
+   ],
+   "enter": null,
+   "examine": "Saint Jude’s, the old church above Ashford. Its graveyard is older than the town.",
+   "rest": true,
+   "icon": "location"
+  },
+  {
+   "id": "undercroft",
+   "name": "The Undercroft",
+   "subtitle": "Beneath Saint Jude’s graveyard",
+   "kind": "dungeon",
+   "at": [
+    148.0,
+    470.0
+   ],
+   "label": [
+    108.0,
+    486.0
+   ],
+   "enter": {
+    "scene": "undercroft"
+   },
+   "icon": "dungeon"
+  },
+  {
+   "id": "whispering_path",
+   "name": "The Whispering Path",
+   "kind": "road",
+   "at": [
+    985.7,
+    560.0
+   ],
+   "banner": [
+    986,
+    560
+   ],
+   "icon": null
+  },
+  {
+   "id": "stonebridge",
+   "name": "Stonebridge Crossing",
+   "kind": "landmark",
+   "at": [
+    1235.7,
+    478.6
+   ],
+   "banner": [
+    1236,
+    495
+   ],
+   "icon": null
+  },
+  {
+   "id": "travellers_camp",
+   "name": "Traveller’s Camp",
+   "kind": "location",
+   "at": [
+    1428.6,
+    491.4
+   ],
+   "label": [
+    1468,
+    474
+   ],
+   "enter": null,
+   "examine": "Two tents and a fire that never quite goes out. Pilgrims rest here before the bridge.",
+   "rest": true,
+   "shop": true,
+   "icon": "shop"
+  },
+  {
+   "id": "shadowed_trail",
+   "name": "The Shadowed Trail",
+   "kind": "road",
+   "at": [
+    1264.3,
+    289.8
+   ],
+   "banner": [
+    1286,
+    322
+   ],
+   "icon": null
+  },
+  {
+   "id": "splitwood",
+   "name": "The Splitwood Forest",
+   "kind": "dungeon",
+   "at": [
+    1414.3,
+    17.8
+   ],
+   "banner": [
+    1400,
+    190
+   ],
+   "enter": null,
+   "examine": "The trees grow too close here, and nothing sings.",
+   "icon": "dungeon"
+  },
+  {
+   "id": "morlaine",
+   "name": "Morlaine House",
+   "subtitle": "The vampire’s estate",
+   "kind": "quest",
+   "at": [
+    1572.9,
+    396.3
+   ],
+   "banner": [
+    1643,
+    300
+   ],
+   "enter": {
+    "manorNode": "E1"
+   },
+   "icon": "main_quest"
+  },
+  {
+   "id": "hollow_ridge",
+   "name": "The Hollow Ridge Path",
+   "kind": "road",
+   "at": [
+    1828.6,
+    291.6
+   ],
+   "banner": [
+    1686,
+    409
+   ],
+   "icon": null
+  },
+  {
+   "id": "ruined_watchtower",
+   "name": "Ruined Watchtower",
+   "kind": "location",
+   "at": [
+    1907.1,
+    442.3
+   ],
+   "label": [
+    1820,
+    372
+   ],
+   "enter": null,
+   "examine": "Half a tower and a staircase to nowhere. Someone has been sleeping in it.",
+   "icon": "location"
+  },
+  {
+   "id": "lakeside_road",
+   "name": "Lakeside Road",
+   "kind": "road",
+   "at": [
+    1214.3,
+    1031.4
+   ],
+   "banner": [
+    1143,
+    1017
+   ],
+   "icon": null
+  },
+  {
+   "id": "fishers_dock",
+   "name": "Fisher’s Dock",
+   "kind": "location",
+   "at": [
+    1128.6,
+    794.0
+   ],
+   "label": [
+    1128,
+    808
+   ],
+   "enter": null,
+   "examine": "Three boats, one of them sound. The fisherman will not row out after dark.",
+   "shop": true,
+   "icon": "shop"
+  },
+  {
+   "id": "old_mill",
+   "name": "The Old Mill",
+   "kind": "location",
+   "at": [
+    235.7,
+    871.4
+   ],
+   "label": [
+    318,
+    836
+   ],
+   "enter": null,
+   "examine": "The Hollin boy was taken here. The sails still turn, though no one works them.",
+   "icon": "side_quest"
+  },
+  {
+   "id": "lake_veridian",
+   "name": "Lake Veridian",
+   "subtitle": "The Great Lake",
+   "kind": "landmark",
+   "at": null,
+   "banner": [
+    1371,
+    702
+   ],
+   "icon": null
+  },
+  {
+   "id": "j_east",
+   "kind": "junction",
+   "at": [
+    1378.6,
+    445.4
+   ]
+  },
+  {
+   "id": "j_south",
+   "kind": "junction",
+   "at": [
+    892.9,
+    878.6
+   ]
+  },
+  {
+   "id": "j_shore",
+   "kind": "junction",
+   "at": [
+    1757.1,
+    463.1
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "church_road",
+   "a": "ashford",
+   "b": "saint_jude",
+   "road": "church",
+   "hours": 0.5,
+   "danger": 1,
+   "painted": true,
+   "points": [
+    [
+     521.1,
+     728.0
+    ],
+    [
+     520,
+     640
+    ],
+    [
+     470,
+     600
+    ],
+    [
+     400,
+     572
+    ],
+    [
+     350,
+     548
+    ],
+    [
+     318,
+     528
+    ],
+    [
+     290,
+     488
+    ],
+    [
+     262,
+     452
+    ]
+   ],
+   "length": 415.1
+  },
+  {
+   "id": "graveyard_steps",
+   "a": "saint_jude",
+   "b": "undercroft",
+   "hours": 0.1,
+   "danger": 0,
+   "painted": false,
+   "points": [
+    [
+     262.0,
+     452.0
+    ],
+    [
+     205,
+     470
+    ],
+    [
+     148.0,
+     470.0
+    ]
+   ],
+   "length": 116.8
+  },
+  {
+   "id": "whisper_1",
+   "a": "ashford",
+   "b": "whispering_path",
+   "road": "whisper",
+   "hours": 0.75,
+   "danger": 1,
+   "painted": true,
+   "points": [
+    [
+     511.1,
+     734.0
+    ],
+    [
+     690,
+     795
+    ],
+    [
+     860,
+     760
+    ],
+    [
+     930,
+     620
+    ],
+    [
+     985.7,
+     560.0
+    ]
+   ],
+   "length": 601.0
+  },
+  {
+   "id": "whisper_2",
+   "a": "whispering_path",
+   "b": "stonebridge",
+   "hours": 0.75,
+   "danger": 2,
+   "painted": true,
+   "points": [
+    [
+     985.7,
+     560.0
+    ],
+    [
+     1085.7,
+     533.4
+    ],
+    [
+     1142.9,
+     514.9
+    ],
+    [
+     1188.6,
+     519.4
+    ],
+    [
+     1235.7,
+     478.6
+    ]
+   ],
+   "length": 271.8
+  },
+  {
+   "id": "bridge_east",
+   "a": "stonebridge",
+   "b": "j_east",
+   "hours": 0.25,
+   "danger": 1,
+   "painted": true,
+   "points": [
+    [
+     1235.7,
+     478.6
+    ],
+    [
+     1331.4,
+     458.2
+    ],
+    [
+     1378.6,
+     445.4
+    ]
+   ],
+   "length": 146.8
+  },
+  {
+   "id": "camp_spur",
+   "a": "j_east",
+   "b": "travellers_camp",
+   "hours": 0.1,
+   "danger": 0,
+   "painted": false,
+   "points": [
+    [
+     1378.6,
+     445.4
+    ],
+    [
+     1428.6,
+     491.4
+    ]
+   ],
+   "length": 67.9
+  },
+  {
+   "id": "shadowed_1",
+   "a": "j_east",
+   "b": "shadowed_trail",
+   "hours": 0.75,
+   "danger": 3,
+   "painted": true,
+   "points": [
+    [
+     1378.6,
+     445.4
+    ],
+    [
+     1328.6,
+     366.8
+    ],
+    [
+     1264.3,
+     289.8
+    ]
+   ],
+   "length": 193.5
+  },
+  {
+   "id": "shadowed_2",
+   "a": "shadowed_trail",
+   "b": "splitwood",
+   "hours": 1.0,
+   "danger": 3,
+   "painted": true,
+   "points": [
+    [
+     1264.3,
+     289.8
+    ],
+    [
+     1292.9,
+     221.9
+    ],
+    [
+     1357.1,
+     150.9
+    ],
+    [
+     1378.6,
+     63.6
+    ],
+    [
+     1414.3,
+     17.8
+    ]
+   ],
+   "length": 317.4
+  },
+  {
+   "id": "ridge_1",
+   "a": "j_east",
+   "b": "morlaine",
+   "hours": 1.0,
+   "danger": 2,
+   "painted": true,
+   "points": [
+    [
+     1378.6,
+     445.4
+    ],
+    [
+     1485.7,
+     361.1
+    ],
+    [
+     1572.9,
+     396.3
+    ]
+   ],
+   "length": 230.3
+  },
+  {
+   "id": "ridge_2",
+   "a": "morlaine",
+   "b": "hollow_ridge",
+   "hours": 0.75,
+   "danger": 3,
+   "painted": true,
+   "points": [
+    [
+     1572.9,
+     396.3
+    ],
+    [
+     1714.3,
+     332.5
+    ],
+    [
+     1828.6,
+     291.6
+    ]
+   ],
+   "length": 276.5
+  },
+  {
+   "id": "lakeside_1",
+   "a": "ashford",
+   "b": "j_south",
+   "road": "lakeside",
+   "hours": 0.25,
+   "danger": 0,
+   "painted": true,
+   "points": [
+    [
+     511.1,
+     734.0
+    ],
+    [
+     800.0,
+     857.1
+    ],
+    [
+     892.9,
+     878.6
+    ]
+   ],
+   "length": 409.4
+  },
+  {
+   "id": "lakeside_2",
+   "a": "j_south",
+   "b": "lakeside_road",
+   "hours": 1.0,
+   "danger": 1,
+   "painted": true,
+   "points": [
+    [
+     892.9,
+     878.6
+    ],
+    [
+     964.3,
+     928.6
+    ],
+    [
+     1000.0,
+     987.7
+    ],
+    [
+     1085.7,
+     1015.6
+    ],
+    [
+     1214.3,
+     1031.4
+    ]
+   ],
+   "length": 375.9
+  },
+  {
+   "id": "lakeside_3",
+   "a": "lakeside_road",
+   "b": "j_shore",
+   "hours": 2.0,
+   "danger": 2,
+   "painted": true,
+   "points": [
+    [
+     1214.3,
+     1031.4
+    ],
+    [
+     1371.4,
+     1037.1
+    ],
+    [
+     1542.9,
+     1015.8
+    ],
+    [
+     1685.7,
+     959.8
+    ],
+    [
+     1785.7,
+     869.3
+    ],
+    [
+     1821.4,
+     742.9
+    ],
+    [
+     1802.9,
+     627.4
+    ],
+    [
+     1757.1,
+     463.1
+    ]
+   ],
+   "length": 1037.2
+  },
+  {
+   "id": "lakeside_4",
+   "a": "j_shore",
+   "b": "morlaine",
+   "hours": 0.75,
+   "danger": 3,
+   "painted": true,
+   "points": [
+    [
+     1757.1,
+     463.1
+    ],
+    [
+     1671.4,
+     422.0
+    ],
+    [
+     1572.9,
+     396.3
+    ]
+   ],
+   "length": 196.8
+  },
+  {
+   "id": "tower_spur",
+   "a": "j_shore",
+   "b": "ruined_watchtower",
+   "hours": 0.5,
+   "danger": 2,
+   "painted": false,
+   "points": [
+    [
+     1757.1,
+     463.1
+    ],
+    [
+     1842.9,
+     450.3
+    ],
+    [
+     1907.1,
+     442.3
+    ]
+   ],
+   "length": 151.4
+  },
+  {
+   "id": "dock_spur",
+   "a": "j_south",
+   "b": "fishers_dock",
+   "hours": 0.5,
+   "danger": 0,
+   "painted": false,
+   "points": [
+    [
+     892.9,
+     878.6
+    ],
+    [
+     971.4,
+     814.3
+    ],
+    [
+     1128.6,
+     794.0
+    ]
+   ],
+   "length": 260.0
+  },
+  {
+   "id": "mill_path",
+   "a": "ashford",
+   "b": "old_mill",
+   "road": "mill",
+   "hours": 0.5,
+   "danger": 1,
+   "painted": false,
+   "points": [
+    [
+     511.1,
+     734.0
+    ],
+    [
+     542.9,
+     857.1
+    ],
+    [
+     371.4,
+     913.9
+    ],
+    [
+     235.7,
+     871.4
+    ]
+   ],
+   "length": 450.0
+  }
+ ],
+ "travel": {
+  "pxPerSecond": 120,
+  "hoursPerPixel": null,
+  "note": "hours per edge are in the edge; the token moves at pxPerSecond along the polyline"
+ },
+ "ambient": {
+  "lights": [
+   {
+    "at": [
+     457.3,
+     681.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     475.3,
+     690.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     511.3,
+     708.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     529.3,
+     717.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     615.9,
+     690.1
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     597.9,
+     699.1
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     579.9,
+     708.1
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     561.9,
+     717.1
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     488.3,
+     705.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     521.1,
+     627.0
+    ],
+    "color": "#FFF6D3",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     561.1,
+     627.0
+    ],
+    "color": "#FFF6D3",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     644.5,
+     763.9
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     671.5,
+     777.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     680.5,
+     781.9
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     689.5,
+     786.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     655.5,
+     767.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     676.3,
+     694.6
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     703.3,
+     708.1
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     712.3,
+     712.6
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     732.1,
+     731.5
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     759.1,
+     745.0
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     768.1,
+     749.5
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     615.1,
+     747.2
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     489.7,
+     775.8
+    ],
+    "color": "#94FF7F",
+    "radius": 16,
+    "kind": "cold"
+   },
+   {
+    "at": [
+     512.3,
+     785.6
+    ],
+    "color": "#94FF7F",
+    "radius": 16,
+    "kind": "cold"
+   },
+   {
+    "at": [
+     262.8,
+     790.7
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     271.8,
+     795.2
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     280.8,
+     799.7
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     289.8,
+     804.2
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     298.8,
+     808.7
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     532.3,
+     854.6
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     493.3,
+     881.1
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     612.1,
+     880.5
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     441.8,
+     684.6
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     552.3,
+     708.0
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     715.3,
+     790.6
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     826.5,
+     750.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     887.2,
+     728.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     476.9,
+     805.2
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     385.5,
+     790.6
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     656.8,
+     757.7
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     180.4,
+     445.2
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     194.4,
+     452.2
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     208.4,
+     459.2
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     222.4,
+     466.2
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     236.4,
+     473.2
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     250.4,
+     480.2
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     312.9,
+     474.4
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     318.9,
+     493.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     201.9,
+     408.9
+    ],
+    "color": "#FF3F35",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     98.9,
+     467.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     382.9,
+     485.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1132.3,
+     467.3
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1147.7,
+     482.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1323.7,
+     418.7
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1339.1,
+     433.9
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1584.9,
+     341.8
+    ],
+    "color": "#FF351F",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     1610.9,
+     354.8
+    ],
+    "color": "#FF351F",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     1636.9,
+     367.8
+    ],
+    "color": "#FF351F",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     1564.4,
+     372.0
+    ],
+    "color": "#FF351F",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     1585.4,
+     382.5
+    ],
+    "color": "#FF351F",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     1592.9,
+     361.3
+    ],
+    "color": "#FF351F",
+    "radius": 26,
+    "kind": "red"
+   },
+   {
+    "at": [
+     1714.9,
+     377.3
+    ],
+    "color": "#FF351F",
+    "radius": 16,
+    "kind": "red"
+   },
+   {
+    "at": [
+     885.7,
+     589.1
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1000.0,
+     539.1
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1050.0,
+     982.0
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1257.1,
+     1013.4
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1442.9,
+     1016.3
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1721.4,
+     917.7
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1814.3,
+     724.9
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1421.4,
+     393.9
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1314.3,
+     334.1
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1542.9,
+     359.4
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1764.3,
+     472.9
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     771.4,
+     853.4
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     542.9,
+     656.6
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     217.7,
+     866.4
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1128.6,
+     778.0
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1422.6,
+     488.4
+    ],
+    "color": "#FF8A30",
+    "radius": 26,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     808.0,
+     666.4
+    ],
+    "color": "#FFC070",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1386.6,
+     444.4
+    ],
+    "color": "#FFC070",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     993.7,
+     924.3
+    ],
+    "color": "#FFC070",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1765.1,
+     483.9
+    ],
+    "color": "#FFC070",
+    "radius": 16,
+    "kind": "warm"
+   }
+  ],
+  "smoke": [
+   [
+    534.9,
+    588.1
+   ],
+   [
+    604.9,
+    621.1
+   ],
+   [
+    691.1,
+    684.6
+   ],
+   [
+    713.3,
+    625.1
+   ],
+   [
+    778.1,
+    650.5
+   ],
+   [
+    505.3,
+    724.7
+   ]
+  ],
+  "moon": [
+   1735,
+   58
+  ],
+  "bats": {
+   "center": [
+    1643,
+    270
+   ],
+   "radius": [
+    120,
+    60
+   ],
+   "count": 10
+  },
+  "note": "Smoke, bats, glows and reflections are already baked into bg.png. Runtime effects only ADD subtle motion: flicker on warm lights, water shimmer, 6-10 moving bat sprites."
+ },
+ "ui": {
+  "objectiveDefault": "Follow the road to Morlaine House. Reach his gate before dusk.",
+  "legend": [
+   [
+    "main_quest",
+    "Main Quest"
+   ],
+   [
+    "side_quest",
+    "Side Quest"
+   ],
+   [
+    "location",
+    "Location"
+   ],
+   [
+    "dungeon",
+    "Dungeon"
+   ],
+   [
+    "shop",
+    "Shop"
+   ],
+   [
+    "rest",
+    "Rest Point"
+   ]
+  ],
+  "controls": [
+   [
+    "E",
+    "Travel"
+   ],
+   [
+    "Q",
+    "Legend"
+   ],
+   [
+    "Tab",
+    "Quests"
+   ],
+   [
+    "Esc",
+    "Close"
+   ]
+  ],
+  "flavour": [
+   "A world on the brink…",
+   "Where faith is the last beacon",
+   "and Hell never sleeps."
+  ],
+  "title": [
+   "The Ashen Vow",
+   "Drive back the forces of Hell"
+  ]
+ },
+ "referenceBoardRoute": [
+  [
+   521.1,
+   728.0
+  ],
+  [
+   520,
+   640
+  ],
+  [
+   470,
+   600
+  ],
+  [
+   400,
+   572
+  ],
+  [
+   350,
+   548
+  ],
+  [
+   318,
+   528
+  ],
+  [
+   290,
+   488
+  ],
+  [
+   262,
+   452
+  ]
+ ]
+}

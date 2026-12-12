@@ -1,0 +1,106 @@
+{
+ "note": "Internal values (not 1-10 ratings). types: slash, pierce, blunt, holy, magic. weak/resist lists are damage types.",
+ "skeleton": {
+  "name": "Skeleton",
+  "hp": 56,
+  "attack": 22,
+  "defense": 18,
+  "speed": 5,
+  "faith": 0,
+  "unholy": true,
+  "weak": [
+   "holy",
+   "blunt"
+  ],
+  "resist": [
+   "pierce"
+  ],
+  "xp": 12,
+  "actions": [
+   {
+    "id": "rusted_cut",
+    "type": "slash",
+    "power": 1.0,
+    "weight": 1
+   }
+  ],
+  "vfx": {
+   "attack": "lunge_right_30",
+   "death": "dissolve_bones"
+  }
+ },
+ "ghoul": {
+  "name": "Ghoul",
+  "hp": 80,
+  "attack": 26,
+  "defense": 10,
+  "speed": 8,
+  "faith": 0,
+  "unholy": true,
+  "weak": [
+   "holy"
+  ],
+  "resist": [],
+  "xp": 16,
+  "actions": [
+   {
+    "id": "rend",
+    "type": "slash",
+    "power": 1.0,
+    "weight": 3
+   },
+   {
+    "id": "frenzy",
+    "type": "slash",
+    "power": 0.6,
+    "hits": 2,
+    "weight": 1
+   }
+  ],
+  "vfx": {
+   "attack": "lunge_right_30",
+   "death": "dissolve"
+  }
+ },
+ "wraith": {
+  "name": "Wraith",
+  "hp": 70,
+  "attack": 10,
+  "defense": 30,
+  "speed": 6,
+  "faith": 0,
+  "unholy": true,
+  "weak": [
+   "holy"
+  ],
+  "resist": [
+   "slash",
+   "pierce",
+   "blunt"
+  ],
+  "xp": 22,
+  "actions": [
+   {
+    "id": "shadow_bolt",
+    "magic": true,
+    "base": 28,
+    "potency": 6,
+    "weight": 3
+   },
+   {
+    "id": "soul_drain",
+    "magic": true,
+    "base": 18,
+    "potency": 6,
+    "stealsFaith": 1,
+    "weight": 2,
+    "tether": true
+   }
+  ],
+  "vfx": {
+   "attack": "glide",
+   "hitTint": "#9FD0F4",
+   "death": "fade_up"
+  }
+ }
+}

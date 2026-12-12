@@ -1,0 +1,229 @@
+{
+ "note": "Faith system constants from the design canvas (sheets 01-08). Every tuning value lives here; code reads it, never hard-codes it.",
+ "FAITH_K": 12,
+ "RESIST_CAP": 0.8,
+ "magicDamage": "damage = max(1, floor(base * (1 - min(RESIST_CAP, faith/(faith+FAITH_K)) * (1 - pierce))))",
+ "status": {
+  "base": 0.5,
+  "step": 0.07,
+  "min": 0.05,
+  "max": 0.95,
+  "formula": "chance = clamp(base + step*(faith - potency), min, max)"
+ },
+ "potency": {
+  "lesser_cultist": 4,
+  "witch": 7,
+  "demon_lord": 12,
+  "boss_min": 10,
+  "boss_max": 14
+ },
+ "bossPierce": 0.5,
+ "tiers": [
+  [
+   0,
+   2,
+   "Extremely vulnerable"
+  ],
+  [
+   3,
+   4,
+   "Weak resistance"
+  ],
+  [
+   5,
+   6,
+   "Moderate"
+  ],
+  [
+   7,
+   8,
+   "Strong"
+  ],
+  [
+   9,
+   10,
+   "Exceptional"
+  ],
+  [
+   11,
+   99,
+   "Sanctified"
+  ]
+ ],
+ "physicalNote": "Faith never affects physical damage. Defense does.",
+ "anchors": {
+  "aldric": {
+   "anchor": "oath",
+   "passives": [
+    {
+     "id": "oathbound",
+     "hpBelow": 0.3,
+     "faithBonus": 3,
+     "immune": [
+      "domination"
+     ]
+    }
+   ]
+  },
+  "elira": {
+   "anchor": "companions",
+   "passives": [
+    {
+     "id": "kinship",
+     "faithPerStandingAlly": 1,
+     "capStart": 1,
+     "capMax": 3
+    },
+    {
+     "id": "clear_eyes",
+     "immune": [
+      "nightmare"
+     ]
+    }
+   ]
+  },
+  "malachai": {
+   "anchor": "god",
+   "passives": [
+    {
+     "id": "doubt",
+     "noDevotionBelowFaith": 5
+    }
+   ]
+  },
+  "garron": {
+   "anchor": "duty",
+   "passives": [
+    {
+     "id": "unwavering",
+     "faithCannotBeLowered": true
+    },
+    {
+     "id": "reach",
+     "breaksBloodRitualFromRange": true
+    }
+   ],
+   "divineProtectionBonus": 2
+  }
+ },
+ "devotion": {
+  "max": 10,
+  "startOfBattle": 2,
+  "regenerates": false,
+  "earn": {
+   "prayer": 2,
+   "heal_ally": 1,
+   "take_hit_for_ally": 1,
+   "warded_ally_resists_curse": 1,
+   "exorcism_complete": 3
+  }
+ },
+ "corruption": {
+  "min": 0,
+  "max": 100,
+  "bands": [
+   {
+    "from": 0,
+    "to": 24,
+    "name": "Clean",
+    "faith": 0
+   },
+   {
+    "from": 25,
+    "to": 49,
+    "name": "Tainted",
+    "faith": -1,
+    "whispers": true
+   },
+   {
+    "from": 50,
+    "to": 74,
+    "name": "Marked",
+    "faith": -2,
+    "casterTargetPriority": true,
+    "darkDialogue": true
+   },
+   {
+    "from": 75,
+    "to": 99,
+    "name": "Hollowing",
+    "faith": -3,
+    "holyHealingMult": 0.5,
+    "selfDominationCheckEachBattle": true
+   },
+   {
+    "from": 100,
+    "to": 100,
+    "name": "Fallen",
+    "turnsOnPartyForOneBattle": true,
+    "exorcisedReturnsAt": 50,
+    "killedIsLost": true
+   }
+  ],
+  "reduce": {
+   "confession": -25,
+   "confessionLimit": "once per rest",
+   "penanceQuest": -50,
+   "ashesOfAHolyMartyr": -25,
+   "holyAbsolution": "clears only this battle's stacks"
+  }
+ },
+ "arcs": {
+  "aldric": {
+   "crisis": "His order won its war by a pact with the enemy.",
+   "A": {
+    "label": "Keep the old vow",
+    "faith": 9,
+    "oathboundHpBelow": 0.4
+   },
+   "B": {
+    "label": "Swear the Ashen Vow",
+    "faith": 7,
+    "unlock": "vowkeeper",
+    "vowkeeper": "party +1 Faith while Aldric stands"
+   }
+  },
+  "elira": {
+   "crisis": "Cut off alone; a witch offers back what she lost.",
+   "A": {
+    "label": "Take the bargain",
+    "corruption": 40
+   },
+   "B": {
+    "label": "Refuse and hold on",
+    "faith": 6
+   },
+   "kinshipCapRaise": "+1 per companion loyalty moment"
+  },
+  "malachai": {
+   "crisis": "The demon of his failed exorcism returns; its attacks drain Faith.",
+   "A": {
+    "label": "Complete the rite",
+    "faith": 10,
+    "unlock": "wrath_of_heaven"
+   },
+   "B": {
+    "label": "Fail again, and go on",
+    "faith": 8,
+    "unlock": "humility",
+    "humility": "Prayer gives +3 Devotion"
+   }
+  },
+  "garron": {
+   "crisis": "Ordered to burn a village with survivors inside.",
+   "A": {
+    "label": "Obey",
+    "strength": 1,
+    "corruption": 10,
+    "keeps": "unwavering"
+   },
+   "B": {
+    "label": "Defy",
+    "faith": 8,
+    "loses": "unwavering",
+    "unlock": "shield_brother",
+    "shield_brother": "can Guard any ally"
+   }
+  }
+ }
+}
