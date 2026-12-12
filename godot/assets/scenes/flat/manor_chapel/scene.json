@@ -1,7 +1,7 @@
 {
   "id": "G18",
   "name": "The Private Chapel",
-  "subtitle": "Morlaine House \u00b7 Ground floor",
+  "subtitle": "Morlaine House · Ground floor",
   "logicalSize": {
     "w": 640,
     "h": 360
@@ -386,5 +386,13 @@
       "label": "Out to the family cemetery",
       "locked": null
     }
-  ]
+  ],
+  "fx": {
+    "consecrated": {
+      "when": "flag:chapel_reconsecrated",
+      "multiply": "#FFE4C0",
+      "heroTint": 1.05
+    }
+  },
+  "fxNote": "Godot build: once reconsecrated, a warm multiply pass over the background replaces the red mood; the chapel is then a rest point (manor.json restPoints)."
 }

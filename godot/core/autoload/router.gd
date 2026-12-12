@@ -58,7 +58,7 @@ static func resolve(t: Dictionary) -> Dictionary:
 		return {"kind": "world", "target": out}
 	if t.has("manor"):
 		var node_id: String = str(t["manor"])
-		var scene_id: String = ManorGraph.scene_for(node_id)
+		var scene_id: String = LocationGraph.scene_for(node_id)
 		if scene_id.is_empty():
 			return {"kind": "manor_placeholder", "target": out}
 		out["scene"] = scene_id

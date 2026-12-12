@@ -3,7 +3,8 @@ extends SceneTree
 ##   godot --path . --resolution 1920x1080 -s res://tests/tools/drive.gd -- --steps=<file.json>
 ## Steps: {"go": target}, {"wait": frames}, {"secs": s}, {"press": action}, {"hold": action, "secs": s},
 ## {"key": "KEY_X"}, {"click": [x, y]}, {"move_mouse": [x, y]}, {"capture": name}, {"eval": "expr"},
-## {"print": "expr"}, {"state": {...}} (flags/time/quest like capture mode), {"instant": true}.
+## {"print": "expr"}, {"state": {...}} (flags/time/quest like capture mode), {"instant": true},
+## {"click_stage": [x, y]} (stage pixels of the current place), {"click_exit": "exit_id"}.
 
 var steps: Array = []
 
@@ -72,6 +73,15 @@ func _run() -> void:
 			u.pressed = false
 			Input.parse_input_event(u)
 			await process_frame
+		if s.has("click_exit"):  # the centre of a flat-scene exit, by id
+			for e: Dictionary in router.current.exits:
+				if e["data"]["id"] == s["click_exit"]:
+					var c: Vector2 = FlatRules.polygon_bounds(e["poly"]).get_center()
+					s["click_stage"] = [c.x, c.y]
+		if s.has("click_stage"):  # stage pixels of the current place → UI units
+			var sp: Array = s["click_stage"]
+			var ui_p: Vector2 = router.current.stage.stage_to_ui(Vector2(float(sp[0]), float(sp[1])))
+			s["click"] = [ui_p.x, ui_p.y]
 		if s.has("move_mouse") or s.has("click"):
 			var p: Array = s.get("click", s.get("move_mouse"))
 			var phys: Vector2 = root.get_final_transform() * Vector2(float(p[0]), float(p[1]))

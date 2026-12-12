@@ -12,7 +12,8 @@
   "ground": "res://assets/maps/manor/ground.png",
   "upper": "res://assets/maps/manor/upper.png",
   "basement": "res://assets/maps/manor/basement.png",
-  "note": "640×360 px; room mapRect/mapCenter are in these pixels"
+  "note": "640×360 px; room mapRect/mapCenter are in these pixels",
+  "estateNote": "Godot build: estate mapRect/mapCenter read off estate.png (640x360 px)."
  },
  "nodes": [
   {
@@ -764,91 +765,221 @@
    "name": "Main Gate & Gate Lodge",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "Chained gate. The lodge-keeper's lamp still burns; his journal and the gate key are inside."
+   "description": "Chained gate. The lodge-keeper's lamp still burns; his journal and the gate key are inside.",
+   "mapRect": [
+    300,
+    300,
+    372,
+    340
+   ],
+   "mapCenter": [
+    320,
+    326
+   ]
   },
   {
    "id": "E2",
    "name": "Carriage Drive & Dry Fountain",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "An angel with gouged eyes. Coins in the dry basin: offerings, or payment."
+   "description": "An angel with gouged eyes. Coins in the dry basin: offerings, or payment.",
+   "mapRect": [
+    262,
+    222,
+    378,
+    292
+   ],
+   "mapCenter": [
+    320,
+    256
+   ]
   },
   {
    "id": "E3",
    "name": "Morlaine House",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "Bat-shaped knocker. The front door opens only after dusk."
+   "description": "Bat-shaped knocker. The front door opens only after dusk.",
+   "mapRect": [
+    222,
+    112,
+    412,
+    214
+   ],
+   "mapCenter": [
+    317,
+    205
+   ]
   },
   {
    "id": "E4",
    "name": "Family Cemetery",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "Every Morlaine servant buried on the same night. Ghouls dig here after dark."
+   "description": "Every Morlaine servant buried on the same night. Ghouls dig here after dark.",
+   "mapRect": [
+    56,
+    197,
+    170,
+    300
+   ],
+   "mapCenter": [
+    150,
+    272
+   ]
   },
   {
    "id": "E5",
    "name": "Mausoleum",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "Sealed with the Morlaine crest. Tunnel F to the family crypt: a late shortcut, opened from below."
+   "description": "Sealed with the Morlaine crest. Tunnel F to the family crypt: a late shortcut, opened from below.",
+   "mapRect": [
+    82,
+    210,
+    122,
+    255
+   ],
+   "mapCenter": [
+    102,
+    236
+   ]
   },
   {
    "id": "E6",
    "name": "Hedge Maze",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "The paths shift at midnight. The statue at its heart holds the Music Room's missing score."
+   "description": "The paths shift at midnight. The statue at its heart holds the Music Room's missing score.",
+   "mapRect": [
+    40,
+    40,
+    171,
+    169
+   ],
+   "mapCenter": [
+    108,
+    107
+   ]
   },
   {
    "id": "E7",
    "name": "Dead Orchard",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "Apple trees bled white. An unmarked grave under the largest tree."
+   "description": "Apple trees bled white. An unmarked grave under the largest tree.",
+   "mapRect": [
+    207,
+    32,
+    432,
+    95
+   ],
+   "mapCenter": [
+    320,
+    63
+   ]
   },
   {
    "id": "E8",
    "name": "Frozen Lake & Island Gazebo",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "Cross the ice to the gazebo for Lady Morlaine's locket, the first Sanctum key piece. Thin ice breaks."
+   "description": "Cross the ice to the gazebo for Lady Morlaine's locket, the first Sanctum key piece. Thin ice breaks.",
+   "mapRect": [
+    452,
+    36,
+    609,
+    150
+   ],
+   "mapCenter": [
+    536,
+    90
+   ]
   },
   {
    "id": "E9",
    "name": "Boathouse",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "A drowned servant's diary and a crowbar."
+   "description": "A drowned servant's diary and a crowbar.",
+   "mapRect": [
+    466,
+    118,
+    494,
+    145
+   ],
+   "mapCenter": [
+    480,
+    130
+   ]
   },
   {
    "id": "E10",
    "name": "Stables & Carriage House",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "Black horses that do not breathe. The coach is lined with silk and grave earth."
+   "description": "Black horses that do not breathe. The coach is lined with silk and grave earth.",
+   "mapRect": [
+    480,
+    186,
+    600,
+    256
+   ],
+   "mapCenter": [
+    530,
+    202
+   ]
   },
   {
    "id": "E11",
    "name": "Greenhouse",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "Shattered glass. Nightshade and garlic grow side by side: alchemy ingredients."
+   "description": "Shattered glass. Nightshade and garlic grow side by side: alchemy ingredients.",
+   "mapRect": [
+    430,
+    267,
+    487,
+    292
+   ],
+   "mapCenter": [
+    458,
+    280
+   ]
   },
   {
    "id": "E12",
    "name": "Gardener's Cottage",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "Old Tomas, the gardener who stayed. Sells garlic and tells you the rules of the house."
+   "description": "Old Tomas, the gardener who stayed. Sells garlic and tells you the rules of the house.",
+   "mapRect": [
+    535,
+    262,
+    580,
+    302
+   ],
+   "mapCenter": [
+    557,
+    288
+   ]
   },
   {
    "id": "E13",
    "name": "The Hanging Oak",
    "floor": "estate",
    "kind": "outdoor",
-   "description": "Crows, and a rope that sways with no wind. Lore about the last hunter who came for the Count."
+   "description": "Crows, and a rope that sways with no wind. Lore about the last hunter who came for the Count.",
+   "mapRect": [
+    192,
+    278,
+    222,
+    312
+   ],
+   "mapCenter": [
+    207,
+    300
+   ]
   }
  ],
  "edges": [
@@ -1313,6 +1444,13 @@
    "b": "U_landing",
    "kind": "door",
    "locked": null
+  },
+  {
+   "a": "G18",
+   "b": "G4",
+   "kind": "door",
+   "locked": null,
+   "note": "added for the Godot build: the chapel scene has a door to the west gallery (exit to_west_gallery)"
   }
  ],
  "links": [
@@ -1356,21 +1494,27 @@
    "a": "G15",
    "b": "B2",
    "kind": "trapdoor",
-   "locked": "Bolted from below"
+   "locked": "Bolted from below",
+   "lockedFrom": "a",
+   "lockNote": "Godot build: Bolted from below: locked from the larder (G15) side only."
   },
   {
    "id": "F",
    "a": "B9",
    "b": "E5",
    "kind": "tunnel",
-   "locked": "Opened from the crypt side"
+   "locked": "Opened from the crypt side",
+   "lockedFrom": "b",
+   "lockNote": "Godot build: Opened from the crypt side: locked from the mausoleum (E5) side only."
   },
   {
    "id": "front_door",
    "a": "E3",
    "b": "G1",
    "kind": "door",
-   "locked": "Opens only after dusk"
+   "locked": "Opens only after dusk",
+   "lockedFrom": "a",
+   "lockNote": "Godot build: The rule reads E3 -> G1: leaving the foyer is always possible."
   },
   {
    "id": "chapel_side",
@@ -1446,5 +1590,15 @@
    "foundIn": "E8, U4, B9",
    "opens": "Sanctum door B8 → B10"
   }
- ]
+ ],
+ "restPoints": [
+  {
+   "node": "G16"
+  },
+  {
+   "node": "G18",
+   "when": "flag:chapel_reconsecrated"
+  }
+ ],
+ "restPointsNote": "Godot build: rules[2] as data. `when` is a locks.json condition."
 }

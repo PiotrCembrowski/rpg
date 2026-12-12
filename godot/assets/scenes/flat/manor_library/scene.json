@@ -1,7 +1,7 @@
 {
   "id": "G7",
   "name": "The Library",
-  "subtitle": "Morlaine House \u00b7 Ground floor",
+  "subtitle": "Morlaine House · Ground floor",
   "logicalSize": {
     "w": 640,
     "h": 360
@@ -268,5 +268,15 @@
       "label": "Study",
       "locked": null
     }
-  ]
+  ],
+  "fx": {
+    "pulse": {
+      "hotspot": "secret_bookcase",
+      "amount": 0.1,
+      "period": 2.4,
+      "radius": 56,
+      "until": "flag:organ_solved"
+    }
+  },
+  "fxNote": "Godot build: the green light at the secret bookcase pulses +-10% (hero tint near it, and the green gap pixels) until the organ is solved."
 }

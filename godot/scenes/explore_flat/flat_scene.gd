@@ -39,23 +39,23 @@ var _time: float = 0.0
 
 func enter(t: Dictionary) -> void:
 	super.enter(t)
-	scene_id = str(t.get("scene", ""))
-	var entry: Dictionary = Data.scene_entry(scene_id)
-	manor_node = str(entry.get("manorNode", t.get("manor", "")))
-	data = Data.scene_json(scene_id)
+	_load(t)
 	make_stage(STAGE)
 	_build_layers()
 	_build_props()
 	_build_hero(t)
 	_build_ui()
 	FlatRoomFx.attach(self)
-	GameState.mark_visited(scene_id)
+	if not scene_id.is_empty():
+		GameState.mark_visited(scene_id)
 	if not manor_node.is_empty():
 		GameState.mark_visited(manor_node)
 	_update_location()
 	if t.has("order"):
 		order_move(Vector2(float(t["order"][0]), float(t["order"][1])))
 	refresh_objective()
+	if t.get("hide_hero", false):  # capture: compare a room with its reference, hero aside
+		hero.visible = false
 	if t.has("stage_cast"):
 		_stage_opening_cast(str(t["stage_cast"]))
 	if not t.has("cutscene") and (not Fx.capture_mode or t.get("card", false)):
@@ -92,15 +92,28 @@ func capture_ready() -> void:
 
 # --- building ----------------------------------------------------------------
 
+## Sets scene_id, manor_node and data. Generated rooms override this.
+func _load(t: Dictionary) -> void:
+	scene_id = str(t.get("scene", ""))
+	var entry: Dictionary = Data.scene_entry(scene_id)
+	manor_node = str(entry.get("manorNode", t.get("manor", "")))
+	data = Data.scene_json(scene_id)
+
+
 func _file(key: String) -> String:
 	return JsonIO.sibling(str(data["_path"]), str(data["layers"][key]))
+
+
+## A layer's texture (background, foreground, walkMask, lightMap).
+func _texture(key: String) -> Texture2D:
+	return load(_file(key)) as Texture2D
 
 
 func _build_layers() -> void:
 	var bg := Sprite2D.new()
 	bg.name = "Background"
 	bg.centered = false
-	bg.texture = load(_file("background"))
+	bg.texture = _texture("background")
 	stage.add_to_stage(bg)
 	sorted_root = Node2D.new()
 	sorted_root.name = "Sorted"
@@ -115,7 +128,7 @@ func _build_layers() -> void:
 		fg.name = "Foreground"
 		fg.centered = false
 		fg.z_index = 20
-		fg.texture = load(_file("foreground"))
+		fg.texture = _texture("foreground")
 		stage.add_to_stage(fg)
 	ambient = FlatAmbient.new()
 	ambient.name = "Ambient"
@@ -128,9 +141,9 @@ func _build_layers() -> void:
 	stage_ui.z_index = 40
 	stage_ui.scene = self
 	stage.add_to_stage(stage_ui)
-	mask = WalkMask.from_image((load(_file("walkMask")) as Texture2D).get_image())
+	mask = WalkMask.from_image(_texture("walkMask").get_image())
 	nav = NavGrid.from_mask(mask)
-	light_img = (load(_file("lightMap")) as Texture2D).get_image()
+	light_img = _texture("lightMap").get_image()
 	if light_img.is_compressed():
 		light_img.decompress()
 	for h: Dictionary in data.get("hotspots", []):
@@ -324,11 +337,16 @@ func _on_hero_arrived() -> void:
 		var h: Dictionary = _pending_hotspot
 		_pending_hotspot = {}
 		hero.facing = AnimationSet.direction_of(h["bounds"].get_center() - hero.sim_pos)
-		show_examine(h["text"], h["bounds"])
+		examine_hotspot(h)
 	elif not _pending_talk.is_empty():
 		var who: String = _pending_talk
 		_pending_talk = ""
 		talk_to(who)
+
+
+## Examining a hotspot shows its text; generated rooms add a "Take" choice.
+func examine_hotspot(h: Dictionary) -> void:
+	show_examine(h["text"], h["bounds"])
 
 
 func show_examine(text: String, stage_rect: Rect2) -> void:
@@ -403,6 +421,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			order_move(p)
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed("map") and not manor_node.is_empty():
+		examine.close()
+		_cancel_order()
+		ManorMap.open(ui, manor_node)
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("cancel") and examine.visible:
 		examine.close()
 		get_viewport().set_input_as_handled()
@@ -415,7 +439,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			examine.close()
 		elif tab_index >= 0:
 			var h: Dictionary = hotspots[tab_index]
-			show_examine(h["text"], h["bounds"])
+			examine_hotspot(h)
 		else:
 			_interact_nearest()
 		get_viewport().set_input_as_handled()
@@ -434,7 +458,7 @@ func _interact_nearest() -> void:
 			best_d = d
 			best = h
 	if not best.is_empty():
-		show_examine(best["text"], best["bounds"])
+		examine_hotspot(best)
 
 
 func _talker_in_reach() -> String:

@@ -156,6 +156,10 @@ func _char_at(i: int) -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if not standalone or not visible:
 		return
+	if not choices.is_empty() and (event.is_action_pressed("move_up", true) or event.is_action_pressed("move_down", true)):
+		move_choice(-1 if event.is_action_pressed("move_up", true) else 1)
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("confirm") or event.is_action_pressed("interact") or event.is_action_pressed("cancel"):
 		advance()
 		get_viewport().set_input_as_handled()

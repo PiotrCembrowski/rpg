@@ -19,6 +19,9 @@ static func from_location(loc: Dictionary) -> Dictionary:
 		"world":
 			return {"world": str(loc.get("world_node", "ashford"))}
 		"manor":
-			return {"manor": str(loc.get("manor_node", "E1"))}
+			var m: Dictionary = {"manor": str(loc.get("manor_node", "E1"))}
+			if p is Vector2:
+				m["position"] = [p.x, p.y]
+			return m
 	# TODO(design): a save without a place starts at Ashford's chapel square.
 	return {"scene": "chapel_square"}

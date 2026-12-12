@@ -1,7 +1,7 @@
 {
   "id": "G5",
   "name": "The Grand Ballroom",
-  "subtitle": "Morlaine House \u00b7 Ground floor",
+  "subtitle": "Morlaine House · Ground floor",
   "logicalSize": {
     "w": 640,
     "h": 360
@@ -364,5 +364,14 @@
       "label": "Dining Hall",
       "locked": null
     }
-  ]
+  ],
+  "fx": {
+    "bob": {
+      "props": "figure_",
+      "px": 1,
+      "period": 0.5,
+      "when": "time>=midnight"
+    }
+  },
+  "fxNote": "Godot build: at midnight the dancer cut-outs bob 1 px every 0.5 s (prompt 9.2)."
 }

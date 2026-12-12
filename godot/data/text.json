@@ -53,5 +53,18 @@
  "time.day": "Day",
  "time.dusk": "Dusk",
  "time.night": "Night",
- "time.midnight": "Midnight"
+ "time.midnight": "Midnight",
+ "manor.floor.estate": "Morlaine House · The grounds",
+ "manor.floor.ground": "Morlaine House · Ground floor",
+ "manor.floor.upper": "Morlaine House · Upper floor",
+ "manor.floor.basement": "Morlaine House · Basement",
+ "manor.placeholder": "(This room has no art yet.)",
+ "manor.taken": "Taken: %s",
+ "map.title": "Morlaine House",
+ "map.estate": "Estate",
+ "map.ground": "Ground",
+ "map.upper": "Upper",
+ "map.basement": "Basement",
+ "map.hint": "← / → or click to change floor · M or Esc to close",
+ "map.you": "You are here"
 }
