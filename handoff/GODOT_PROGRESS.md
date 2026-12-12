@@ -76,3 +76,67 @@ the handoff's docs, references and tools stay in `handoff/`.
 - Unit tests (`tests/test_m4_manor.gd`): data validation, 59 nodes / 6 scenes, all nodes reachable from E1 by the
   exits the player can use, symmetric adjacency except the one-way drop, every exit has a door back, locks on one
   side, rest points, key items, placeholder build (~100 ms, spawns and exits walkable), map rects, save/load.
+
+## M5 – Baked scenes: Ashford, seven interiors, three gates
+
+- Built:
+  - `BakedRules` (`core/baked/baked_rules.gd`): projection both ways, screen → world directions, sprite placement
+    with Python rounding, the depth rule, the light tint, a light grid (`LightIndex`) and the walk grid
+    (`WalkGrid`: circle collision resolved x then y, NPC blockers, nearest free spot, A* over cells the body fits
+    in, line-of-sight smoothing).
+  - `BakedDepth` (`core/baked/baked_depth.gd`): depth.bin as one `PackedByteArray`; crops are copied row by row.
+  - `BakedActor` (`scenes/explore_baked/baked_actor.gd`): a sprite with a depth crop (rebuilt only when its rect or
+    depth changes), a contact shadow (`shaders/contact_shadow.gdshader`, blend_mul 0.6, depth-tested on the floor
+    plane) and a tint.
+  - `BakedScene` (`scenes/explore_baked/baked_scene.gd`):
+    - background chunks or `bg.png`, and a `Camera2D` that lerps (0.15 per 60 fps frame), clamps, centres small
+      rooms and rounds;
+    - x + y ranking into `z_index`;
+    - keyboard and click-to-move, run ×1.8, floor height eased over 80 ms;
+    - NPC bob (1.4 s, own phase) and a player step bob (0.16 s);
+    - talking (28 units, facing), exits with prompt or edge, gates to the world with their road, `spawnByRoad`
+      on arrival, the location card and the save location.
+  - `data/npc_lines.json`: one placeholder line per preset (validated: every preset used has one).
+- `actor.gdshader` gained `depth_lo_hi`. The crop is copied straight from little-endian depth.bin (R = low byte)
+  instead of being repacked to R = high byte; the decoded depth is the same.
+- Visual check:
+  - `handoff/tools/preview_baked_bin.py` is `preview_baked_scene.py` reading depth.bin. With dots it reproduces
+    `reference/ashford/debug/<interior>_walk_and_sprites.png` at **0.00%** for all seven interiors, so it is the
+    oracle for the game's captures.
+  - Game captures vs the oracle (camera at both corners of each interior, player at the door spawn):
+    tavern 0.07%, library 0.05%, storeroom 0.00/0.01%, chapel, cottage, council and herbalist 0.00%.
+    The only differences are contact shadows the game hides behind furniture (the bar, a table, a desk):
+    the spec depth-tests the shadow, the Python preview does not.
+  - Ashford views (cameras found by matching the views against `ashford_town_full_4290x2517.png`):
+    - square (1280,820) with the player at `start`: 0.00% vs the oracle, 0.81% vs the supplied view;
+    - tavern (2380,1060): 0.06% vs the oracle, 0.20% vs the supplied view;
+    - chapel, park and cemetery (no people): 0.00% vs the supplied views.
+    The supplied views add a baked moon cast-shadow behind each character, which the runtime rules don't
+    specify. That is the whole difference.
+- Performance:
+  - The per-frame actor work (9 characters all moving, every crop rebuilt, tint, sort) is **0.24 ms** in a unit
+    test.
+  - The town's A* grid is built on entry (~150 ms) instead of on the first click.
+  - Under software rendering in this container (llvmpipe, 4 cores, 1920×1080) the town with 9 characters on
+    screen runs at 47 fps, and the flat Undercroft at 44 fps. So the limit here is the missing GPU, not the
+    scene. 60 fps on a real GPU was not measured here.
+- Checked with the driver:
+  - Keyboard: right moves (+x, −y), and the sprite flips when moving screen-left.
+  - Town Hall: the door shows "Enter the Town Hall" and E enters the council. Its edge exit leads back to
+    `hall_door`.
+  - Tavern: click-path from the hall to the tavern door, then E enters. Inside, "Leave" plus E returns to
+    `tavern_door`.
+  - Talking to the elder (prompt "Elder", line shown, prompt hidden while talking).
+  - Chapel square `to_town` arrives at `chapel_door`, and arriving by the Lakeside road puts the player at
+    `gate_south`.
+  - The church gate leads to `{"world": "ashford", "road": "church"}`. That shows the test pattern until M6.
+  - Nine characters in a crowd sort correctly.
+- TODO(design):
+  - NPC lines are placeholders per preset (`npc_lines.json`, the old web build's generic lines).
+  - Talking needs the player to face the NPC within ±69° (cos 0.35, as the web build did).
+  - The camera follows the body, 28 px above the feet.
+  - The flicker is ±4% on each warm light's share of the tint (r > g > b); capture mode freezes it.
+  - A click on an NPC walks up to 16 units short of them and talks; a click inside an exit rect walks in and takes
+    it.
+  - Path-finding is conservative: a cell is open only if the 6-unit body fits at its centre. Gaps the body can
+    squeeze through off-centre are still walkable by keyboard.

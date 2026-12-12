@@ -4,7 +4,7 @@ extends SceneTree
 ## Steps: {"go": target}, {"wait": frames}, {"secs": s}, {"press": action}, {"hold": action, "secs": s},
 ## {"key": "KEY_X"}, {"click": [x, y]}, {"move_mouse": [x, y]}, {"capture": name}, {"eval": "expr"},
 ## {"print": "expr"}, {"state": {...}} (flags/time/quest like capture mode), {"instant": true},
-## {"click_stage": [x, y]} (stage pixels of the current place), {"click_exit": "exit_id"}.
+## {"click_stage": [x, y]} (stage pixels of the current place), {"click_exit": "exit_id"}, {"fps": label}.
 
 var steps: Array = []
 
@@ -100,6 +100,8 @@ func _run() -> void:
 					b.global_position = phys
 					Input.parse_input_event(b)
 					await process_frame
+		if s.has("fps"):
+			print("drive: fps %s = %.1f, process %.2f ms" % [s["fps"], Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 		if s.has("eval") or s.has("print"):
 			var src: String = str(s.get("eval", s.get("print")))
 			var r: Variant = _eval(src)

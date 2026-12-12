@@ -1,0 +1,16 @@
+{
+ "note": "Placeholder line per NPC preset in baked scenes (section 10.5). TODO(writing): real dialogue per place and per story beat. These are the generic lines of the earlier web build (src/game/story/ashford.ts, ANYONE).",
+ "lines": {
+  "watchman": {"name": "Watchman", "text": "Keep to the light, sir."},
+  "priest": {"name": "Priest", "text": "Go with the Light."},
+  "oldwoman": {"name": "Old woman", "text": "Mind the river after dark."},
+  "boy": {"name": "Boy", "text": "Are you really a knight?"},
+  "maid": {"name": "Serving girl", "text": "Busy night. Nobody wants to go home."},
+  "patron": {"name": "Townsman", "text": "I'm not going out there again."},
+  "herbalist": {"name": "Herb-wife", "text": "Wormwood for the fever, rue for the fear."},
+  "elder": {"name": "Elder", "text": "Ashford has stood two hundred years. It will stand another night."},
+  "barkeep": {"name": "Barkeep", "text": "What will it be?"},
+  "hooded": {"name": "Stranger", "text": "…"},
+  "scholar": {"name": "Scholar", "text": "Quietly, please."}
+ }
+}

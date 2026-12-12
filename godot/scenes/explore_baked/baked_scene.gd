@@ -1,0 +1,564 @@
+class_name BakedScene
+extends Place
+## A rendered diorama with per-pixel depth (section 10): Ashford and its interiors.
+## Characters live in world coordinates (x, y on the ground, z up); the background is
+## drawn once and never animated; each character is depth-tested against depth.bin.
+
+const STAGE := Vector2i(640, 360)
+## The camera follows the body, not the feet (as the web build did).
+const CAMERA_LIFT: float = 28.0
+## cos of the widest angle between facing and an NPC that still counts as "facing them".
+const TALK_FACING: float = 0.35
+const NPC_BOB_PERIOD: float = 1.4
+const STEP_TIME: float = 0.16
+const NPC_HIT := Rect2(-12, -56, 24, 58)
+
+var scene_id: String = ""
+var data: Dictionary = {}
+var proj: Dictionary = {}
+var ground_z: float = 0.0
+var image_size: Vector2i = Vector2i.ZERO
+var depth: BakedDepth
+var grid: BakedRules.WalkGrid
+var lights: Array = []
+var ambient: Array = [0.0, 0.0, 0.0]
+var light_index: BakedRules.LightIndex
+var world_root: Node2D
+var actors_root: Node2D
+var camera: Camera2D
+var cam_pos: Vector2 = Vector2.ZERO
+var hero: BakedActor
+var npcs: Array[BakedActor] = []
+var exits: Array[Dictionary] = []  # {data, inside}
+var facing: Vector2 = Vector2(1, 1).normalized()
+var path: PackedVector2Array = PackedVector2Array()
+var walking: bool = false
+var walk_time: float = 0.0
+var frozen: bool = false
+var control_enabled: bool = true
+var marker: Vector3 = Vector3.INF
+var prompt: InteractPrompt
+var card: LocationCard
+var marker_node: Node2D
+var _clock: float = 0.0
+var _leaving: bool = false
+var _pending_exit: Dictionary = {}
+var _pending_talk: BakedActor = null
+var _cam_fixed: bool = false
+
+
+func enter(t: Dictionary) -> void:
+	super.enter(t)
+	scene_id = str(t.get("scene", ""))
+	data = Data.scene_json(scene_id)
+	proj = data["projection"]
+	ground_z = float(data["groundZ"])
+	image_size = Vector2i(int(data["size"][0]), int(data["size"][1]))
+	lights = data.get("lights", [])
+	ambient = data.get("ambient", [0.0, 0.0, 0.0])
+	light_index = BakedRules.LightIndex.new(lights)
+	depth = BakedDepth.from_file(_file(str(data["depth"]["bin"])), image_size.x, image_size.y)
+	grid = BakedRules.WalkGrid.from_images(_image(str(data["walk"]["image"])), _image(str(data["floor"]["image"])),
+		float(data["walk"]["cell"]))
+	grid.nav_grid(BakedRules.BODY_RADIUS)  # built now (~150 ms in the town), not on the first click
+	make_stage(STAGE)
+	_build_world()
+	_build_npcs()
+	_build_hero(t)
+	_build_ui()
+	for e: Dictionary in data.get("exits", []):
+		exits.append({"data": e, "inside": BakedRules.in_rect(e["rect"], hero.sim)})
+	GameState.mark_visited(scene_id)
+	if t.get("hide_hero", false):
+		hero.visible = false
+	if t.get("camera") is Array:
+		cam_pos = Vector2(float(t["camera"][0]), float(t["camera"][1]))
+		_cam_fixed = true
+	else:
+		cam_pos = clamp_camera(_camera_target())
+	_apply_camera()
+	_update_actors(0.0)
+	_update_location()
+	if not Fx.capture_mode or t.get("card", false):
+		card.show_card(str(data.get("title", scene_id)), "", Fx.capture_mode)
+
+
+func freeze_for_capture() -> void:
+	frozen = true
+
+
+func capture_ready() -> void:
+	_update_actors(0.0)
+
+
+func allows_autosave() -> bool:
+	return control_enabled
+
+
+func allows_save() -> bool:
+	return control_enabled and GameState.busy_reason.is_empty()
+
+
+func _file(rel: String) -> String:
+	return JsonIO.sibling(str(data["_path"]), rel)
+
+
+func _image(rel: String) -> Image:
+	var img: Image = (load(_file(rel)) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	return img
+
+
+# --- building ----------------------------------------------------------------
+
+func _build_world() -> void:
+	world_root = Node2D.new()
+	world_root.name = "World"
+	stage.add_to_stage(world_root)
+	var bg := Node2D.new()
+	bg.name = "Background"
+	world_root.add_child(bg)
+	if data.get("chunks") is Dictionary:
+		var ch: Dictionary = data["chunks"]
+		var sz: int = int(ch["size"])
+		for row: int in int(ch["rows"]):
+			for col: int in int(ch["cols"]):
+				var s := Sprite2D.new()
+				s.name = "bg_%d_%d" % [row, col]
+				s.centered = false
+				s.texture = load(_file(str(ch["dir"]) + "/" + str(ch["pattern"]).replace("{row}", str(row)).replace("{col}", str(col))))
+				s.position = Vector2(col * sz, row * sz)
+				bg.add_child(s)
+	else:
+		var s := Sprite2D.new()
+		s.name = "bg"
+		s.centered = false
+		s.texture = load(_file(str(data["image"])))
+		bg.add_child(s)
+	actors_root = Node2D.new()
+	actors_root.name = "Actors"
+	actors_root.z_index = 1
+	world_root.add_child(actors_root)
+	var md := MarkerDraw.new()
+	md.scene = self
+	marker_node = md
+	marker_node.name = "Marker"
+	marker_node.z_index = 4000
+	world_root.add_child(marker_node)
+	camera = Camera2D.new()
+	camera.name = "Camera"
+	camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	camera.position_smoothing_enabled = false
+	world_root.add_child(camera)
+	camera.make_current()
+
+
+func _build_npcs() -> void:
+	var i: int = 0
+	for n: Dictionary in data.get("npcs", []):
+		var a := BakedActor.new("npc%d_%s" % [i, n["preset"]], load(str(n["sprite"])))
+		a.preset = str(n["preset"])
+		a.sim = Vector3(float(n["x"]), float(n["y"]), float(n["z"]))
+		a.set_meta("phase", fmod(i * 0.61803, 1.0))
+		actors_root.add_child(a)
+		npcs.append(a)
+		i += 1
+
+
+func _build_hero(t: Dictionary) -> void:
+	hero = BakedActor.new("player", load("res://assets/sprites/npc/player_aldric_idle.png"))
+	var p: Vector3 = spawn_point(t)
+	var free: Vector2 = grid.nearest_free(Vector2(p.x, p.y), BakedRules.BODY_RADIUS)
+	hero.sim = Vector3(free.x, free.y, p.z)
+	actors_root.add_child(hero)
+
+
+func _build_ui() -> void:
+	prompt = InteractPrompt.new()
+	ui.add_child(prompt)
+	card = LocationCard.new()
+	ui.add_child(card)
+
+
+## Where the player appears: an explicit position, a named spawn, the gate of the road they
+## came by (world.json → <node>.enter.spawnByRoad), else spawn.start / spawn.door / the first.
+func spawn_point(t: Dictionary) -> Vector3:
+	var spawns: Dictionary = data.get("spawn", {})
+	if t.get("position") is Array:
+		var a: Array = t["position"]
+		return Vector3(float(a[0]), float(a[1]), float(a[2]) if a.size() > 2 else ground_z)
+	var key: String = str(t.get("spawn", ""))
+	if key.is_empty() and t.has("road"):
+		key = str(_world_enter().get("spawnByRoad", {}).get(str(t["road"]), ""))
+	for k: String in [key, "start", "door"]:
+		if spawns.has(k):
+			var s: Array = spawns[k]
+			return Vector3(float(s[0]), float(s[1]), float(s[2]))
+	if not spawns.is_empty():
+		var s: Array = spawns.values()[0]
+		return Vector3(float(s[0]), float(s[1]), float(s[2]))
+	return Vector3(grid.cols * grid.cell / 2.0, grid.rows * grid.cell / 2.0, ground_z)
+
+
+func _world_enter() -> Dictionary:
+	for n: Dictionary in Data.doc("world").get("nodes", []):
+		if str(n.get("enter", {}).get("scene", "")) == scene_id:
+			return n["enter"]
+	return {}
+
+
+# --- per frame ---------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if not frozen:
+		_clock += delta
+	if not frozen and not Router.busy and control_enabled and not _modal_open():
+		_move_player(delta)
+	_update_actors(delta)
+	if not _cam_fixed:
+		var k: float = 1.0 - pow(1.0 - BakedRules.CAMERA_LERP, delta * 60.0)
+		cam_pos = cam_pos.lerp(clamp_camera(_camera_target()), k)
+	_apply_camera()
+	if not frozen and not Router.busy and control_enabled:
+		if _modal_open():
+			prompt.hide_prompt()
+		else:
+			_check_exits()
+			_update_prompt()
+		_update_location()
+
+
+func _move_player(delta: float) -> void:
+	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var speed: float = BakedRules.WALK_SPEED * (BakedRules.RUN_FACTOR if Input.is_action_pressed("run") else 1.0)
+	var step := Vector2.ZERO
+	if v != Vector2.ZERO:
+		_cancel_order()
+		step = BakedRules.screen_to_world_dir(v) * speed * delta
+	elif not path.is_empty():
+		var at := Vector2(hero.sim.x, hero.sim.y)
+		var to: Vector2 = path[0]
+		var d: float = at.distance_to(to)
+		var s: float = speed * delta
+		step = (to - at) if d <= s else (to - at) / d * s
+		if d <= s:
+			path.remove_at(0)
+			if path.is_empty():
+				marker = Vector3.INF
+				marker_node.queue_redraw()
+	walking = step != Vector2.ZERO
+	if walking:
+		var at := Vector2(hero.sim.x, hero.sim.y)
+		var moved: Vector2 = grid.move_circle(at, step, BakedRules.BODY_RADIUS, _blockers())
+		if moved == at and not path.is_empty():
+			_cancel_order()  # an NPC stands on the path
+		hero.sim.x = moved.x
+		hero.sim.y = moved.y
+		facing = step.normalized()
+		var sx: float = step.x - step.y  # screen x of the step
+		if absf(sx) > 1e-4:
+			hero.flip = sx < 0.0
+		walk_time += delta
+		if path.is_empty() and v == Vector2.ZERO:
+			_on_arrived()
+	else:
+		walk_time = 0.0
+	var fz: float = grid.floor_at(hero.sim.x, hero.sim.y)
+	hero.sim.z = lerpf(hero.sim.z, fz, minf(1.0, delta / BakedRules.Z_EASE_S)) if absf(fz - hero.sim.z) > 0.01 else fz
+
+
+func _blockers() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for n: BakedActor in npcs:
+		out.append(Vector2(n.sim.x, n.sim.y))
+	return out
+
+
+## Lift (bob), tint, depth crops and the x + y draw order of every character.
+func _update_actors(_delta: float) -> void:
+	var motion: bool = not frozen
+	for n: BakedActor in npcs:
+		n.lift = 1 if motion and fmod(_clock / NPC_BOB_PERIOD + float(n.get_meta("phase")), 1.0) < 0.5 else 0
+	hero.lift = 1 if walking and motion and int(floor(walk_time / STEP_TIME)) % 2 == 1 else 0
+	var all: Array[BakedActor] = npcs.duplicate()
+	all.append(hero)
+	all.sort_custom(func(a: BakedActor, b: BakedActor) -> bool: return a.sim.x + a.sim.y < b.sim.x + b.sim.y)
+	for i: int in all.size():
+		var a: BakedActor = all[i]
+		a.z_index = i * 2
+		a.refresh(proj, depth)
+		a.set_tint(tint_at(a.sim))
+
+
+func tint_at(p: Vector3) -> Color:
+	var near: PackedInt32Array = light_index.near(p.x, p.y)
+	if near.is_empty():
+		return BakedRules.tint(ambient, [], p)
+	var gain: Callable = Callable()
+	if not frozen:
+		var t: float = _clock
+		gain = func(i: int) -> float:
+			return 1.0 + BakedRules.FLICKER * BakedRules.flicker_noise(i, t) if BakedRules.is_warm(lights[i]) else 1.0
+	return BakedRules.tint(ambient, lights, p, near, gain)
+
+
+func _camera_target() -> Vector2:
+	var feet: Vector2 = BakedRules.project(proj, hero.sim)
+	return feet - Vector2(0, CAMERA_LIFT) - Vector2(STAGE) / 2.0
+
+
+## The camera's top-left clamped to the image (a smaller image is centred).
+func clamp_camera(p: Vector2) -> Vector2:
+	var out: Vector2 = p
+	for axis: int in 2:
+		var room: float = float(image_size[axis] - STAGE[axis])
+		out[axis] = clampf(p[axis], 0.0, room) if room >= 0.0 else room / 2.0
+	return out
+
+
+## Applied in whole pixels.
+func _apply_camera() -> void:
+	camera.position = (cam_pos if _cam_fixed else clamp_camera(cam_pos)).round()
+
+
+## Recentre at once (after a transition).
+func recentre() -> void:
+	cam_pos = clamp_camera(_camera_target())
+	_apply_camera()
+
+
+func _update_location() -> void:
+	GameState.location = {"kind": "baked", "scene_id": scene_id, "position": hero.sim,
+		"name": str(data.get("title", scene_id))}
+
+
+func _modal_open() -> bool:
+	for c: Node in ui.get_children():
+		if c is Modal or c is DialogueView:
+			return true
+	return false
+
+
+# --- picking -------------------------------------------------------------------
+
+## A stage pixel → background pixel.
+func stage_to_bg(p: Vector2) -> Vector2:
+	return p + camera.position
+
+
+func bg_to_stage(p: Vector2) -> Vector2:
+	return p - camera.position
+
+
+func npc_at(bg: Vector2) -> BakedActor:
+	var best: BakedActor = null
+	for n: BakedActor in npcs:
+		if n.screen_rect().has_point(bg) and (best == null or n.z_index > best.z_index):
+			best = n
+	return best
+
+
+func exit_at(w: Vector3) -> Dictionary:
+	for e: Dictionary in exits:
+		if BakedRules.in_rect(e["data"]["rect"], w):
+			return e
+	return {}
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not control_enabled or frozen or Router.busy or _modal_open():
+		return
+	if event is InputEventMouseMotion:
+		var bgp: Vector2 = stage_to_bg(stage.ui_to_stage(event.position))
+		Cursors.use("examine" if npc_at(bgp) != null else "default")
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var sp: Vector2 = stage.ui_to_stage(event.position)
+		if not Rect2(Vector2.ZERO, Vector2(STAGE)).has_point(sp):
+			return
+		click_at(stage_to_bg(sp))
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("interact"):
+		_interact()
+		get_viewport().set_input_as_handled()
+
+
+## Click to move (section 10.3): the point on the floor at groundZ, path-found and smoothed.
+## On an NPC: walk up and talk. On an exit: walk in and take it.
+func click_at(bg: Vector2) -> bool:
+	_cancel_order()
+	var who: BakedActor = npc_at(bg)
+	var w: Vector3 = BakedRules.unproject(proj, bg, ground_z)
+	if who != null:
+		_pending_talk = who
+		var to := Vector2(who.sim.x, who.sim.y)
+		var at := Vector2(hero.sim.x, hero.sim.y)
+		if at.distance_to(to) <= BakedRules.TALK_RANGE:
+			_on_arrived()
+			return true
+		w = Vector3(to.x + (at - to).normalized().x * 16.0, to.y + (at - to).normalized().y * 16.0, ground_z)
+	else:
+		_pending_exit = exit_at(w)
+	return order_move(Vector2(w.x, w.y), who == null)
+
+
+func order_move(to: Vector2, show_marker: bool = true) -> bool:
+	var p: PackedVector2Array = grid.find_path(Vector2(hero.sim.x, hero.sim.y), to, BakedRules.BODY_RADIUS)
+	if p.is_empty():
+		_pending_exit = {}
+		_pending_talk = null
+		return false
+	path = p
+	if show_marker:
+		var end: Vector2 = p[p.size() - 1]
+		marker = Vector3(end.x, end.y, grid.floor_at(end.x, end.y))
+	marker_node.queue_redraw()
+	return true
+
+
+func _cancel_order() -> void:
+	path = PackedVector2Array()
+	marker = Vector3.INF
+	_pending_exit = {}
+	_pending_talk = null
+	if marker_node != null:
+		marker_node.queue_redraw()
+
+
+func _on_arrived() -> void:
+	if _pending_talk != null:
+		var who: BakedActor = _pending_talk
+		_pending_talk = null
+		_face(who)
+		talk_to(who)
+	elif not _pending_exit.is_empty():
+		var e: Dictionary = _pending_exit
+		_pending_exit = {}
+		if BakedRules.in_rect(e["data"]["rect"], hero.sim):
+			take_exit(e["data"])
+
+
+func _face(who: BakedActor) -> void:
+	var d := Vector2(who.sim.x - hero.sim.x, who.sim.y - hero.sim.y)
+	if d.length() > 0.001:
+		facing = d.normalized()
+		if absf(d.x - d.y) > 0.001:
+			hero.flip = d.x - d.y < 0.0
+
+
+func _interact() -> void:
+	var who: BakedActor = npc_in_reach()
+	if who != null:
+		_face(who)
+		talk_to(who)
+		return
+	var e: Dictionary = _exit_here()
+	if not e.is_empty():
+		take_exit(e["data"])
+
+
+## The nearest NPC within TALK_RANGE that the player faces.
+func npc_in_reach() -> BakedActor:
+	var best: BakedActor = null
+	var best_d: float = BakedRules.TALK_RANGE
+	var at := Vector2(hero.sim.x, hero.sim.y)
+	for n: BakedActor in npcs:
+		var d: Vector2 = Vector2(n.sim.x, n.sim.y) - at
+		var dist: float = d.length()
+		if dist <= best_d and (dist < 0.001 or facing.dot(d / dist) >= TALK_FACING):
+			best_d = dist
+			best = n
+	return best
+
+
+func _exit_here() -> Dictionary:
+	for e: Dictionary in exits:
+		if e["inside"] and not e["data"].get("edge", false):
+			return e
+	return {}
+
+
+func _update_prompt() -> void:
+	var text: String = ""
+	var who: BakedActor = npc_in_reach()
+	if who != null:
+		text = str(Data.doc("npc_lines").get("lines", {}).get(who.preset, {}).get("name", who.preset))
+	else:
+		var e: Dictionary = _exit_here()
+		if not e.is_empty():
+			text = str(e["data"].get("prompt", ""))
+	if text.is_empty():
+		prompt.hide_prompt()
+		return
+	var head: Vector2 = bg_to_stage(BakedRules.project(proj, hero.sim)) + Vector2(0, -float(hero.size().y) + 2.0)
+	prompt.show_prompt(text, stage.stage_to_ui(head))
+
+
+# --- talking -------------------------------------------------------------------
+
+## The placeholder line of the NPC's preset (data/npc_lines.json; TODO(writing)).
+func talk_to(who: BakedActor) -> void:
+	var line: Dictionary = Data.doc("npc_lines").get("lines", {}).get(who.preset, {})
+	if line.is_empty():
+		return
+	_cancel_order()
+	prompt.hide_prompt()
+	var dv := DialogueView.new()
+	dv.standalone = true
+	ui.add_child(dv)
+	await get_tree().process_frame  # the key that opened the box does not also close it
+	await dv.say(str(line.get("name", "")), str(line.get("text", "")))
+	dv.queue_free()
+
+
+# --- exits ---------------------------------------------------------------------
+
+func _check_exits() -> void:
+	for e: Dictionary in exits:
+		var inside: bool = BakedRules.in_rect(e["data"]["rect"], hero.sim)
+		var entered: bool = inside and not e["inside"]
+		e["inside"] = inside
+		if entered and e["data"].get("edge", false):
+			take_exit(e["data"])
+		elif inside and _pending_exit == e and path.is_empty():
+			_pending_exit = {}
+			take_exit(e["data"])
+
+
+func take_exit(d: Dictionary) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	_cancel_order()
+	prompt.hide_prompt()
+	Router.go(exit_target(d), Router.FADE)
+
+
+## The Router target of an exit: the world map (with the road) or a scene and spawn.
+func exit_target(d: Dictionary) -> Dictionary:
+	var to: String = str(d.get("to", ""))
+	if to == "world":
+		var w: Dictionary = {"world": str(d.get("worldNode", "ashford")), "from_scene": scene_id}
+		if d.has("road"):
+			w["road"] = d["road"]
+		return w
+	var t: Dictionary = {"scene": to, "from": scene_id}
+	if d.get("spawn") != null:
+		t["spawn"] = d["spawn"]
+	return t
+
+
+## The click marker: a small gold diamond on the floor where the player is going.
+class MarkerDraw:
+	extends Node2D
+	var scene: BakedScene
+
+	func _draw() -> void:
+		if scene == null or scene.marker == Vector3.INF:
+			return
+		var p: Vector2 = BakedRules.project(scene.proj, scene.marker).floor()
+		var gold := Color("#C9A961")
+		for o: Vector2i in [Vector2i(0, -2), Vector2i(-2, 0), Vector2i(2, 0), Vector2i(0, 2), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+			draw_rect(Rect2(p + Vector2(o), Vector2.ONE), gold)

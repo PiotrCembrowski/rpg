@@ -17,6 +17,7 @@ const FILES: Dictionary[String, String] = {
 	"quests": "res://data/design/quests.json",
 	"locks": "res://data/design/locks.json",
 	"text": "res://data/text.json",
+	"npc_lines": "res://data/npc_lines.json",
 }
 
 var errors: PackedStringArray = PackedStringArray()
