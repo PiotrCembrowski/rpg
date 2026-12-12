@@ -9,6 +9,7 @@ const FILES: Dictionary[String, String] = {
 	"world": "res://data/world.json",
 	"formation": "res://data/battle/formation.json",
 	"battle_sprites": "res://data/battle/sprites.json",
+	"encounters": "res://data/battle/encounters.json",
 	"faith": "res://data/design/faith.json",
 	"balance": "res://data/design/balance.json",
 	"skills": "res://data/design/skills.json",

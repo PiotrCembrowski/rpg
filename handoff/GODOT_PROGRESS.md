@@ -140,3 +140,69 @@ the handoff's docs, references and tools stay in `handoff/`.
     it.
   - Path-finding is conservative: a cell is open only if the 6-unit body fits at its centre. Gaps the body can
     squeeze through off-centre are still walkable by keyboard.
+
+## M6 – World map
+
+- Built:
+  - `WorldGraph` (`core/rules/world_graph.gd`):
+    - nodes and edges from `world.json`; junctions are not selectable;
+    - each edge's polyline oriented from either end, with the node point added when the art's road stops short;
+    - Dijkstra by length, a route as legs, travel hours and the "2 h 15 min" text;
+    - neighbours through junctions, and direction selection (the best cos > 0 from the current node);
+    - the encounter roll and the pool for a danger;
+    - the arrival point (the end of the arriving road's first segment, so the token stands on the road).
+  - `WorldData` (`core/data/world_data.gd`) validates `world.json` and the new `data/battle/encounters.json`:
+    - kinds, points, names, banners and labels, icons, `enter`, edge ends, danger 0–3;
+    - each edge's length within 2% of its polyline, and each end within 16 px of its node;
+    - `spawnByRoad` roads, `playerStart`, ambient light kinds, bats, the UI lists;
+    - encounter pools against `enemies.json` and the formation slots.
+  - `WorldMap` (`scenes/world/world_map.gd`):
+    - the art at 1920×1080 (stage = UI pixels), with a water shimmer (`shaders/water_shimmer.gdshader`, masked by
+      `waterMask`);
+    - dither glows on warm lights (flicker) and red lights (3.2 s pulse);
+    - bats, the route dots from the token to the objective, and the unpainted-road trail (`WorldStageFx`);
+    - the portrait token;
+    - hover shows the info panel, a click selects, a second click (or E) travels; arrows select by direction;
+      Q toggles the legend; Esc deselects;
+    - travel at `pxPerSecond`: time advances per leg, the danger is rolled at each leg's middle, and an ambush
+      shows a banner for 1.2 s, then goes to `{"battle": id, "return": {world, travel: {from, to, s}}}`, so the
+      trip resumes where it stopped;
+    - arriving enters the node's scene (spawn by the arriving road) or Morlaine House, or offers Rest / Trade /
+      Leave;
+    - Rest waits until 06:00, restores HP and autosaves.
+  - `WorldUI` (`scenes/world/world_ui.gd`): parchment banners and outlined labels pinned to the map, icon rows,
+    the compass, the objective panel, the title cartouche, the legend, the flavour scroll, the scale bar, the
+    controls bar, the info panel (danger as skull images, since the font has no ☠) and the action list.
+    `MapIcons` draws the board's SVG icons.
+- Data edits (each one is explained in the file's note):
+  - `world.json`:
+    - `banner` is now the board's banner centre in UI pixels; the old values are kept as `bannerArt`;
+    - `iconsAt` set for Morlaine, Saint Jude, Ashford and the camp;
+    - the Undercroft label moved to where the board draws it (the old value is `labelArt`);
+    - Lake Veridian has `bannerSize: large`, as on the board.
+  - New `data/battle/encounters.json`: `rollPerDanger` 0.08, pools by danger (1 skeletons, 2 ghouls, 3 wraiths
+    and the graveyard host), each encounter an arena plus enemies in formation slots.
+  - New `world.*` strings in `text.json`.
+- Visual check:
+  - Art only vs `world_map_art_1920x1080.png`: **0.00%** at tolerance 0.
+  - The full UI vs `world_map_with_ui_1920x1080.png` (quest active, token at Ashford): **4.76%** at tolerance 24.
+    The differences are:
+    - the objective text: the reference shows an older step;
+    - the route dots: they march, and they follow the current objective;
+    - glyph edges: Godot's font rasteriser vs the browser's.
+    Every panel, banner, label and icon is in place.
+- Checked with the driver:
+  - Ashford's church gate → map, token on the church road at (521.1, 728).
+  - Up selects Saint Jude. Travelling there takes the time on the graph and offers Rest / Leave; Leave closes it.
+  - Left selects the Undercroft, which is entered. Its stairs return to the map at the Undercroft.
+  - Travelling from the Undercroft to Ashford arrives by the church road at `gate_church` (380, 2450).
+  - Ashford → Morlaine takes 2 h 45 min and enters E1. E1's world exit returns to the map at Morlaine, beside the
+    house.
+  - With `rollPerDanger` 1.0, an ambush happens on the first leg. The battle place is the test pattern until M7.
+- TODO(design):
+  - Bats: the spec says 8, but `world.json` says 10 and the data wins. Their speed is 0.25–0.6 rad/s, random
+    direction and phase.
+  - The encounter is chosen uniformly from the pool. The roll happens at each leg's midpoint.
+  - The info panel sits 56 px right of the node (left near the edge).
+  - No shop yet: Trade shows "The trader has nothing to sell yet.". The board draws a coin at Ashford, but its data has no shop.
+  - Esc on the map only deselects. The pause menu (with Rest) and the Tab quest log come in M8.

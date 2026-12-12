@@ -23,8 +23,8 @@
     734.0
    ],
    "banner": [
-    553,
-    785
+    215,
+    650
    ],
    "bannerSize": "large",
    "enter": {
@@ -37,7 +37,15 @@
     }
    },
    "rest": true,
-   "icon": "location"
+   "icon": "location",
+   "bannerArt": [
+    553,
+    785
+   ],
+   "iconsAt": [
+    626,
+    676
+   ]
   },
   {
    "id": "saint_jude",
@@ -49,13 +57,21 @@
     452.0
    ],
    "banner": [
-    243,
-    431
+    282.9,
+    281.4
    ],
    "enter": null,
    "examine": "Saint Jude’s, the old church above Ashford. Its graveyard is older than the town.",
    "rest": true,
-   "icon": "location"
+   "icon": "location",
+   "bannerArt": [
+    243,
+    431
+   ],
+   "iconsAt": [
+    287.9,
+    342.4
+   ]
   },
   {
    "id": "undercroft",
@@ -67,13 +83,17 @@
     470.0
    ],
    "label": [
-    108.0,
-    486.0
+    150.4,
+    489.4
    ],
    "enter": {
     "scene": "undercroft"
    },
-   "icon": "dungeon"
+   "icon": "dungeon",
+   "labelArt": [
+    108.0,
+    486.0
+   ]
   },
   {
    "id": "whispering_path",
@@ -84,10 +104,14 @@
     560.0
    ],
    "banner": [
+    915.7,
+    550.0
+   ],
+   "icon": null,
+   "bannerArt": [
     986,
     560
-   ],
-   "icon": null
+   ]
   },
   {
    "id": "stonebridge",
@@ -98,10 +122,14 @@
     478.6
    ],
    "banner": [
+    1365.7,
+    532.6
+   ],
+   "icon": null,
+   "bannerArt": [
     1236,
     495
-   ],
-   "icon": null
+   ]
   },
   {
    "id": "travellers_camp",
@@ -119,7 +147,11 @@
    "examine": "Two tents and a fire that never quite goes out. Pilgrims rest here before the bridge.",
    "rest": true,
    "shop": true,
-   "icon": "shop"
+   "icon": "shop",
+   "iconsAt": [
+    1534,
+    468
+   ]
   },
   {
    "id": "shadowed_trail",
@@ -130,10 +162,14 @@
     289.8
    ],
    "banner": [
+    1165.7,
+    281.7
+   ],
+   "icon": null,
+   "bannerArt": [
     1286,
     322
-   ],
-   "icon": null
+   ]
   },
   {
    "id": "splitwood",
@@ -144,12 +180,16 @@
     17.8
    ],
    "banner": [
-    1400,
-    190
+    1120,
+    118
    ],
    "enter": null,
    "examine": "The trees grow too close here, and nothing sings.",
-   "icon": "dungeon"
+   "icon": "dungeon",
+   "bannerArt": [
+    1400,
+    190
+   ]
   },
   {
    "id": "morlaine",
@@ -161,13 +201,21 @@
     396.3
    ],
    "banner": [
-    1643,
-    300
+    1632.9,
+    205.3
    ],
    "enter": {
     "manorNode": "E1"
    },
-   "icon": "main_quest"
+   "icon": "main_quest",
+   "bannerArt": [
+    1643,
+    300
+   ],
+   "iconsAt": [
+    1612.9,
+    250.3
+   ]
   },
   {
    "id": "hollow_ridge",
@@ -178,10 +226,14 @@
     291.6
    ],
    "banner": [
+    1745.7,
+    448.9
+   ],
+   "icon": null,
+   "bannerArt": [
     1686,
     409
-   ],
-   "icon": null
+   ]
   },
   {
    "id": "ruined_watchtower",
@@ -208,10 +260,14 @@
     1031.4
    ],
    "banner": [
+    1102.9,
+    977.1
+   ],
+   "icon": null,
+   "bannerArt": [
     1143,
     1017
-   ],
-   "icon": null
+   ]
   },
   {
    "id": "fishers_dock",
@@ -252,11 +308,16 @@
    "subtitle": "The Great Lake",
    "kind": "landmark",
    "at": null,
+   "bannerSize": "large",
    "banner": [
+    1391.4,
+    702.3
+   ],
+   "icon": null,
+   "bannerArt": [
     1371,
     702
-   ],
-   "icon": null
+   ]
   },
   {
    "id": "j_east",
@@ -1639,5 +1700,7 @@
    262,
    452
   ]
- ]
+ ],
+ "bannerNote": "Godot build: banner = the centre of the parchment banner in UI pixels, taken from reference/world/world_map_board.html (the layout of world_map_with_ui_1920x1080.png). The earlier values are kept as bannerArt. iconsAt = top-left of the row of location icons where the board places them; other nodes get the row under their banner or label. The Undercroft icons go under its label (on the board they cover the label text); the camp icons sit right of its label (under it they hide behind the Stonebridge banner).",
+ "labelNote": "Godot build: label = the centre-top of the small label in UI pixels (the Undercroft label moved to where the board draws it; the old value is labelArt)."
 }
