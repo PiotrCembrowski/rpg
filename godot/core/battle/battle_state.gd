@@ -1,0 +1,822 @@
+class_name BattleState
+extends RefCounted
+## A battle in progress (section 12.1): combatants, the CTB timeline, skills, statuses
+## and the outcome. Pure logic: no nodes. Every action returns a list of events
+## (Dictionaries with a "t" type) that the presentation plays back.
+##
+## Events: use, damage, heal, miss, no_effect, res, status_on, status_off, redirect,
+## spared, faith_lost, faith_return, interrupted, windup, death, revive, flee_fail,
+## fled, outcome.
+
+const IMPLEMENTED_STATUSES: Array[String] = [
+	"guard", "braced", "bracing", "sacrament", "burning", "winding", "dominated", "divine_protection",
+]
+## Statuses in faith_system.md §5 that have data hooks but no rules yet.
+## TODO(design): curse_of_decay (−30% Defense, 3 turns), nightmare (random targets, 2 turns),
+## blood_ritual (3-turn channel), corruption gain from enemy spells, possession.
+const STUB_STATUSES: Array[String] = ["curse_of_decay", "nightmare", "blood_ritual", "possession", "poison"]
+## TODO(design): Burning damage per turn is not in the design; 8% of max HP.
+const BURN_PCT: float = 0.08
+
+var rules: BattleRules
+var skills_doc: Dictionary
+var enemies_doc: Dictionary
+var items_doc: Dictionary
+var combatants: Array[Combatant] = []
+var rng := RandomNumberGenerator.new()
+var active: Combatant = null
+var turn_count: int = 0
+var outcome: String = ""          # "" | "win" | "lose" | "fled"
+var xp_total: int = 0
+var no_flee: bool = false
+var inventory: Dictionary = {}
+var unlocked: Array = []
+
+## Test hooks: a fixed variance (−1 = roll), crits on or off, a fixed 0..1 roll for
+## chances (−1 = roll).
+var fixed_variance: float = -1.0
+var crits: bool = true
+var fixed_roll: float = -1.0
+
+
+func _init(r: BattleRules = null, skills: Dictionary = {}, enemies: Dictionary = {}, items: Dictionary = {}) -> void:
+	rules = r if r != null else BattleRules.new()
+	skills_doc = skills
+	enemies_doc = enemies
+	items_doc = items
+
+
+## A battle against encounters.json slots (slot -> enemy id) with the party in GameState.
+static func from_game(enemy_slots: Dictionary, seed_value: int = -1) -> BattleState:
+	var s := BattleState.new(BattleRules.from_data(), Data.skills(), Data.enemies(), Data.items())
+	if seed_value >= 0:
+		s.rng.seed = seed_value
+	else:
+		s.rng.randomize()
+	var slots: Dictionary = {}
+	for h: Dictionary in Data.formation().get("heroes", []):
+		slots[str(h.get("default", ""))] = str(h["slot"])
+	for id: String in Data.hero_ids():
+		if GameState.party.has(id):
+			s.add_hero(id, str(slots.get(id, "")), Data.hero(id).get("stats", {}), GameState.party[id])
+	for e: Dictionary in Data.formation().get("enemies", []):
+		var slot: String = str(e["slot"])
+		if enemy_slots.has(slot):
+			s.add_enemy(slot, str(enemy_slots[slot]))
+	s.inventory = GameState.inventory.duplicate()
+	s.start()
+	return s
+
+
+# --- setup -------------------------------------------------------------------------
+
+func add_hero(hero_id: String, slot: String, ratings: Dictionary, entry: Dictionary = {}) -> Combatant:
+	var st: Dictionary = rules.hero_stats(ratings)
+	var c := Combatant.new()
+	c.id = hero_id
+	c.def_id = hero_id
+	c.side = "hero"
+	c.slot = slot
+	c.name = hero_id.capitalize()
+	if Engine.get_main_loop() != null and Data.hero(hero_id).has("name"):
+		c.name = str(Data.hero(hero_id)["name"]).replace("Father ", "")
+	c.max_hp = st["hp"]
+	var hp: int = int(entry.get("hp", -1))
+	c.hp = c.max_hp if hp < 0 else clampi(hp, 0, c.max_hp)
+	c.attack = st["attack"]
+	c.defense = st["defense"]
+	c.speed = st["speed"]
+	c.faith_base = int(entry.get("faith_base", st["faith"]))
+	c.kinship_cap = int(entry.get("kinship_cap", 0))
+	c.corruption = int(entry.get("corruption", 0))
+	c.skills = skills_doc.get(hero_id, [])
+	for u: Variant in entry.get("unlocked", []):
+		unlocked.append(str(u))
+	_apply_equipment(c, entry.get("equipment", []))
+	var rd: Dictionary = rules.resource_def(hero_id)
+	c.res_id = str(rd.get("id", ""))
+	c.res_max = int(rd.get("max", 0))
+	c.res = mini(c.res_max, int(rd.get("start", 0)) + c.res_start_bonus)
+	c.order = combatants.size()
+	combatants.append(c)
+	return c
+
+
+func add_enemy(slot: String, enemy_id: String, def: Dictionary = {}) -> Combatant:
+	var d: Dictionary = def if not def.is_empty() else enemies_doc.get(enemy_id, {})
+	if d.is_empty():
+		push_error("BattleState: enemies.json has no '%s'" % enemy_id)
+	var c := Combatant.new()
+	c.id = slot
+	c.def_id = enemy_id
+	c.side = "enemy"
+	c.slot = slot
+	c.name = str(d.get("name", enemy_id.capitalize()))
+	c.max_hp = int(d.get("hp", 1))
+	c.hp = c.max_hp
+	c.attack = int(d.get("attack", 0))
+	c.defense = int(d.get("defense", 0))
+	c.speed = float(d.get("speed", 1))
+	c.faith_base = int(d.get("faith", 0))
+	c.unholy = bool(d.get("unholy", false))
+	c.tags = d.get("tags", [])
+	c.weak = d.get("weak", [])
+	c.resist = d.get("resist", [])
+	c.xp = int(d.get("xp", 0))
+	c.actions = d.get("actions", [])
+	c.order = 100 + combatants.size()
+	combatants.append(c)
+	return c
+
+
+func _apply_equipment(c: Combatant, equipment: Array) -> void:
+	for group: String in ["relics", "forbidden"]:
+		for it: Dictionary in items_doc.get(group, []):
+			if not equipment.has(it.get("id", "")):
+				continue
+			c.relic_faith += int(it.get("faith", 0)) + int(it.get("faithWhileWorn", 0))
+			c.defense += int(it.get("defense", 0))
+			c.attack += 4 * int(it.get("strength", 0))
+			for im: Variant in it.get("immune", []):
+				c.immune.append(str(im))
+			c.res_start_bonus += int(it.get("startDevotion", 0))
+
+
+## Sets every timer to one full delay. Call once all combatants are in.
+func start() -> void:
+	for c: Combatant in combatants:
+		c.timer = rules.delay(c.speed)
+
+
+# --- queries ---------------------------------------------------------------------------
+
+func get_c(id: String) -> Combatant:
+	for c: Combatant in combatants:
+		if c.id == id:
+			return c
+	return null
+
+
+func heroes(alive_only: bool = false) -> Array[Combatant]:
+	var out: Array[Combatant] = []
+	for c: Combatant in combatants:
+		if c.is_hero() and (c.alive() or not alive_only):
+			out.append(c)
+	return out
+
+
+func enemies(alive_only: bool = false) -> Array[Combatant]:
+	var out: Array[Combatant] = []
+	for c: Combatant in combatants:
+		if not c.is_hero() and (c.alive() or not alive_only):
+			out.append(c)
+	return out
+
+
+func living() -> Array[Combatant]:
+	var out: Array[Combatant] = []
+	for c: Combatant in combatants:
+		if c.alive():
+			out.append(c)
+	return out
+
+
+## Current Faith: base + relics + passives (Oathbound, Kinship) + buffs (Divine Protection)
+## − Corruption band − Faith drained, never below 0.
+func current_faith(c: Combatant) -> int:
+	var f: int = c.faith_base + c.relic_faith
+	if c.is_hero():
+		if _oathbound(c):
+			f += int(rules.passive("aldric", "oathbound").get("faithBonus", 0))
+		var kin: Dictionary = rules.passive(c.def_id, "kinship")
+		if not kin.is_empty():
+			var standing: int = 0
+			for h: Combatant in heroes(true):
+				if h != c:
+					standing += 1
+			f += mini(c.kinship_cap, standing * int(kin.get("faithPerStandingAlly", 1)))
+		if c.has_status("divine_protection"):
+			f += int(c.statuses["divine_protection"].get("amount", 0))
+		f -= rules.corruption_faith_penalty(c.corruption + c.battle_corruption)
+		f -= c.drained_total()
+	return maxi(0, f)
+
+
+func _oathbound(c: Combatant) -> bool:
+	var p: Dictionary = rules.passive(c.def_id, "oathbound")
+	# TODO(design): arc A raises the threshold to 0.4 (faith.json arcs.aldric.A); not wired yet.
+	return not p.is_empty() and c.alive() and c.hp_ratio() < float(p.get("hpBelow", 0.3))
+
+
+func immune_to(c: Combatant, status: String) -> bool:
+	if c.immune.has(status):
+		return true
+	if status == "domination" and _oathbound(c):
+		return true
+	var clear: Dictionary = rules.passive(c.def_id, "clear_eyes")
+	return not clear.is_empty() and clear.get("immune", []).has(status)
+
+
+func is_front(c: Combatant) -> bool:
+	return c.slot.contains("front")
+
+
+# --- turn order --------------------------------------------------------------------------
+
+func _pick_next(timers: Dictionary) -> Combatant:
+	var best: Combatant = null
+	for c: Combatant in timers:
+		if best == null:
+			best = c
+			continue
+		var t: float = timers[c]
+		var bt: float = timers[best]
+		if t < bt - 1e-6 or (absf(t - bt) <= 1e-6 and c.order < best.order):
+			best = c
+	return best
+
+
+## The next n actors for the turn bar: the acting combatant first (if a turn is under
+## way), then the simulated turns after it, each assuming a delayMult of 1.
+func turn_preview(n: int = 7) -> Array[Combatant]:
+	var out: Array[Combatant] = []
+	var timers: Dictionary = {}
+	for c: Combatant in living():
+		timers[c] = c.timer
+	if active != null and active.alive() and outcome.is_empty():
+		out.append(active)
+		timers[active] = rules.delay(active.speed)
+	if timers.is_empty():
+		return out
+	while out.size() < n:
+		var c: Combatant = _pick_next(timers)
+		var t: float = timers[c]
+		for k: Combatant in timers:
+			timers[k] = float(timers[k]) - t
+		out.append(c)
+		timers[c] = rules.delay(c.speed)
+	return out
+
+
+## Advances the timeline to the next actor and runs its turn-start effects.
+## Returns {actor, events, skip}: skip is true when the actor lost the turn (died burning).
+func next_turn() -> Dictionary:
+	if not outcome.is_empty():
+		return {}
+	var timers: Dictionary = {}
+	for c: Combatant in living():
+		timers[c] = c.timer
+	if timers.is_empty():
+		return {}
+	var a: Combatant = _pick_next(timers)
+	var t: float = a.timer
+	for c: Combatant in living():
+		c.timer -= t
+	active = a
+	turn_count += 1
+	var ev: Array[Dictionary] = []
+	_turn_start(a, ev)
+	var skip: bool = not a.alive()
+	if skip:
+		_check_outcome(ev)
+	return {"actor": a, "events": ev, "skip": skip}
+
+
+func _turn_start(a: Combatant, ev: Array[Dictionary]) -> void:
+	if a.has_status("guard"):
+		_status_off(a, "guard", ev)
+	if a.has_status("bracing"):
+		var ally: Combatant = get_c(str(a.statuses["bracing"].get("ally", "")))
+		if ally != null and ally.has_status("braced"):
+			_status_off(ally, "braced", ev)
+		_status_off(a, "bracing", ev)
+	if a.is_hero():
+		var gain: int = int(rules.resource_def(a.def_id).get("gain", {}).get("turnStart", 0))
+		if gain > 0:
+			_gain_res(a, gain, ev)
+	if a.has_status("burning"):
+		var b: Dictionary = a.statuses["burning"]
+		var dmg: int = maxi(1, int(floor(a.max_hp * float(b.get("pct", BURN_PCT)))))
+		_apply_damage(a, dmg, "normal", false, "burning", ev)
+		b["turns"] = int(b["turns"]) - 1
+		if int(b["turns"]) <= 0 and a.has_status("burning"):
+			_status_off(a, "burning", ev)
+
+
+## Ends the active turn: the next delay is delay(speed) × mult; timed statuses tick.
+func pass_turn(a: Combatant, mult: float = 1.0, ev: Array[Dictionary] = []) -> void:
+	if a.alive():
+		a.timer = rules.delay(a.speed, mult)
+	for s: String in ["divine_protection", "dominated"]:
+		if a.has_status(s):
+			var st: Dictionary = a.statuses[s]
+			st["turns"] = int(st.get("turns", 1)) - 1
+			if int(st["turns"]) <= 0:
+				_status_off(a, s, ev)
+	if active == a:
+		active = null
+
+
+## True when the actor's turn is played by the AI (enemies, dominated heroes).
+func is_auto(a: Combatant) -> bool:
+	return not a.is_hero() or a.has_status("dominated")
+
+
+# --- commands --------------------------------------------------------------------------------
+
+func hero_skill(c: Combatant, skill_id: String) -> Dictionary:
+	for s: Dictionary in c.skills:
+		if s.get("id", "") == skill_id:
+			return s
+	return {}
+
+
+func skill_cost(sk: Dictionary) -> int:
+	var cost: Dictionary = sk.get("cost", {})
+	for k: String in cost:
+		return int(cost[k])  # one resource per skill; devotionPerTurn is the first turn's cost
+	return 0
+
+
+## Whether a hero can use a skill now, and why not: {ok, reason}.
+func can_use(c: Combatant, sk: Dictionary) -> Dictionary:
+	if sk.is_empty():
+		return {"ok": false, "reason": "unknown"}
+	var locked: String = str(sk.get("lockedUntil", ""))
+	if not locked.is_empty() and not unlocked.has(locked):
+		return {"ok": false, "reason": "locked"}
+	if c.res < skill_cost(sk):
+		return {"ok": false, "reason": "cost"}
+	if bool(sk.get("oncePerBattle", false)) and c.used_once.has(sk["id"]):
+		return {"ok": false, "reason": "once"}
+	if valid_targets(c, sk).is_empty():
+		return {"ok": false, "reason": "no_target"}
+	return {"ok": true, "reason": ""}
+
+
+## Who a skill (or item) may target. Melee skills reach the back row only once the
+## front row has fallen, unless they have anyRow. TODO(design): the row rule is ours.
+func valid_targets(c: Combatant, sk: Dictionary) -> Array[Combatant]:
+	var out: Array[Combatant] = []
+	match str(sk.get("target", "enemy")):
+		"self":
+			out.append(c)
+		"enemy":
+			var foes: Array[Combatant] = enemies(true)
+			var front_alive: bool = false
+			for e: Combatant in foes:
+				if is_front(e):
+					front_alive = true
+			for e: Combatant in foes:
+				if bool(sk.get("onlyUnholy", false)) and not e.unholy:
+					continue
+				if str(sk.get("id", "")) == "exorcism" and not (e.tags.has("demon") or e.tags.has("possessed")):
+					continue
+				if _is_melee(sk) and front_alive and not is_front(e):
+					continue
+				out.append(e)
+		"all_enemies":
+			out = enemies(true)
+		"all_unholy":
+			for e: Combatant in enemies(true):
+				if e.unholy:
+					out.append(e)
+		"ally":
+			for h: Combatant in heroes(true):
+				if bool(sk.get("protectAlly", false)) and h == c:
+					continue
+				out.append(h)
+		"all_allies":
+			out = heroes(true)
+		"fallen_ally":
+			for h: Combatant in heroes():
+				if not h.alive():
+					out.append(h)
+	return out
+
+
+func _is_melee(sk: Dictionary) -> bool:
+	return sk.has("power") and not bool(sk.get("anyRow", false)) and str(sk.get("target", "")) == "enemy"
+
+
+func item_def(item_id: String) -> Dictionary:
+	for it: Dictionary in items_doc.get("consumables", []):
+		if it.get("id", "") == item_id:
+			return it
+	return {}
+
+
+func usable_items() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for it: Dictionary in items_doc.get("consumables", []):
+		if int(inventory.get(it["id"], 0)) > 0:
+			out.append(it)
+	return out
+
+
+func can_flee() -> bool:
+	return not no_flee
+
+
+func flee_chance() -> float:
+	var hs: float = 0.0
+	var es: float = 0.0
+	var h: Array[Combatant] = heroes(true)
+	var e: Array[Combatant] = enemies(true)
+	for c: Combatant in h:
+		hs += c.speed
+	for c: Combatant in e:
+		es += c.speed
+	return rules.flee_chance(hs / maxf(1.0, h.size()), es / maxf(1.0, e.size()))
+
+
+## Plays a command. skill_id is a skill id, "item:<id>", "flee", or an enemy action id.
+func perform(a: Combatant, skill_id: String, target_ids: Array = []) -> Array[Dictionary]:
+	var ev: Array[Dictionary] = []
+	if not outcome.is_empty() or not a.alive():
+		return ev
+	var targets: Array[Combatant] = []
+	for t: Variant in target_ids:
+		var c: Combatant = get_c(str(t))
+		if c != null:
+			targets.append(c)
+	var mult: float = 1.0
+	if not a.is_hero():
+		_enemy_action(a, skill_id, targets, ev)
+	elif a.has_status("dominated"):
+		ev.append({"t": "use", "actor": a.id, "skill": "attack", "name": str(hero_skill(a, "attack").get("name", "Attack")), "dominated": true})
+		for t: Combatant in targets:
+			_physical(a, t, hero_skill(a, "attack"), ev)
+	elif skill_id == "flee":
+		ev.append({"t": "use", "actor": a.id, "skill": "flee", "name": "Flee"})
+		if can_flee() and _roll() < flee_chance():
+			outcome = "fled"
+			ev.append({"t": "fled"})
+			ev.append({"t": "outcome", "outcome": "fled"})
+			active = null
+			return ev
+		ev.append({"t": "flee_fail"})
+	elif skill_id.begins_with("item:"):
+		_use_item(a, skill_id.substr(5), targets, ev)
+	else:
+		mult = _hero_skill(a, hero_skill(a, skill_id), targets, ev)
+	pass_turn(a, mult, ev)
+	_check_outcome(ev)
+	return ev
+
+
+func _hero_skill(a: Combatant, sk: Dictionary, targets: Array[Combatant], ev: Array[Dictionary]) -> float:
+	var id: String = str(sk.get("id", ""))
+	ev.append({"t": "use", "actor": a.id, "skill": id, "name": str(sk.get("name", id)), "vfx": str(sk.get("vfx", ""))})
+	var cost: int = skill_cost(sk)
+	if cost > 0:
+		_gain_res(a, -cost, ev)
+	if bool(sk.get("oncePerBattle", false)):
+		a.used_once[id] = true
+	match str(sk.get("target", "")):
+		"all_enemies", "all_unholy", "all_allies":
+			targets = valid_targets(a, sk)
+	match id:
+		"guard":
+			_status_on(a, "guard", {}, ev)
+			var g: int = int(rules.resource_def(a.def_id).get("gain", {}).get("guard", 0))
+			if g > 0:
+				_gain_res(a, g, ev)
+			return rules.guard_delay_mult()
+		"prayer":
+			_earn_devotion(a, "prayer", ev)
+			return 1.0
+		"sanctuary":
+			for t: Combatant in targets:
+				_heal(a, t, int(floor(t.max_hp * float(sk.get("healPctMaxHp", 0.25)))), true, ev)
+			_earn_devotion(a, "heal_ally", ev)
+			return 1.0
+		"absolution":
+			for t: Combatant in targets:
+				for s: Variant in sk.get("cleanse", []):
+					if t.has_status(str(s)):
+						_status_off(t, str(s), ev)
+				if t.battle_corruption > 0:
+					t.battle_corruption = 0
+					ev.append({"t": "status_off", "target": t.id, "status": "battle_corruption"})
+			return 1.0
+		"divine_protection":
+			for t: Combatant in targets:
+				var amount: int = int(sk.get("faithBuff", 4))
+				var bonus: Variant = rules.faith.get("anchors", {}).get(t.def_id, {}).get("divineProtectionBonus")
+				if bonus != null:
+					amount = int(bonus)
+				_status_on(t, "divine_protection", {"turns": int(sk.get("turns", 3)), "amount": amount}, ev)
+			return 1.0
+		"last_sacrament":
+			for t: Combatant in targets:
+				_status_on(t, "sacrament", {"by": a.id, "pct": float(sk.get("priestTakesPct", 0.2))}, ev)
+			return 1.0
+		"brace":
+			for t: Combatant in targets:
+				_status_on(t, "braced", {"by": a.id}, ev)
+				_status_on(a, "bracing", {"ally": t.id}, ev)
+			return 1.0
+		"exorcism":
+			# TODO(design): the 3-turn channel (2 Devotion per turn, broken by Domination or
+			# stun) and freeing the possessed. No demon or possessed enemy exists yet, so the
+			# rite resolves at once as holy damage to a demon.
+			for t: Combatant in targets:
+				_holy(a, t, sk, ev)
+			_earn_devotion(a, "exorcism_complete", ev)
+			return 1.0
+	for t: Combatant in targets:
+		if not t.alive():
+			continue
+		if sk.has("holyBase"):
+			_holy(a, t, sk, ev)
+		elif sk.has("power"):
+			_physical(a, t, sk, ev)
+		if t.alive() and sk.has("delayTarget"):
+			t.timer += rules.delay(t.speed) * float(sk["delayTarget"]) / 100.0
+			ev.append({"t": "delayed", "target": t.id})
+		if t.alive() and bool(sk.get("interruptsChannel", false)) and t.has_status("winding"):
+			_status_off(t, "winding", ev)
+			ev.append({"t": "interrupted", "target": t.id})
+	return 1.0
+
+
+func _use_item(a: Combatant, item_id: String, targets: Array[Combatant], ev: Array[Dictionary]) -> void:
+	var it: Dictionary = item_def(item_id)
+	ev.append({"t": "use", "actor": a.id, "skill": "item:" + item_id, "name": str(it.get("name", item_id)), "vfx": "item"})
+	if int(inventory.get(item_id, 0)) <= 0:
+		return
+	inventory[item_id] = int(inventory[item_id]) - 1
+	for t: Combatant in targets:
+		if it.has("heal") and t.alive():
+			_heal(a, t, int(it["heal"]), false, ev)
+			if a.def_id == "malachai" and t != a:
+				_earn_devotion(a, "heal_ally", ev)
+		elif it.has("holyBase") and t.alive():
+			_holy(a, t, it, ev)
+		elif it.has("revivePct") and not t.alive():
+			t.hp = maxi(1, int(floor(t.max_hp * float(it["revivePct"]))))
+			t.timer = rules.delay(t.speed)
+			ev.append({"t": "revive", "target": t.id, "hp": t.hp})
+		elif it.has("corruption"):
+			t.corruption = clampi(t.corruption + int(it["corruption"]), 0, 100)
+			ev.append({"t": "corruption", "target": t.id, "value": t.corruption})
+
+
+func _enemy_action(a: Combatant, action_id: String, targets: Array[Combatant], ev: Array[Dictionary]) -> void:
+	var act: Dictionary = {}
+	for x: Dictionary in a.actions:
+		if x.get("id", "") == action_id:
+			act = x
+	ev.append({"t": "use", "actor": a.id, "skill": action_id, "name": action_id.replace("_", " ").capitalize()})
+	if act.is_empty():
+		return
+	var windup: int = int(act.get("windup", 0))
+	if windup > 0 and not a.has_status("winding"):
+		var tid: String = targets[0].id if not targets.is_empty() else ""
+		_status_on(a, "winding", {"action": action_id, "target": tid}, ev)
+		ev.append({"t": "windup", "actor": a.id, "target": tid, "action": action_id})
+		return
+	if a.has_status("winding"):
+		_status_off(a, "winding", ev)
+	for t: Combatant in targets:
+		if not t.alive():
+			continue
+		for i: int in int(act.get("hits", 1)):
+			if not t.alive():
+				break
+			if bool(act.get("magic", false)):
+				_enemy_magic(a, t, act, ev)
+			elif act.has("power"):
+				_physical(a, t, act, ev)
+		if t.alive() and act.has("status"):
+			_try_status(a, t, act, ev)
+
+
+func _try_status(a: Combatant, t: Combatant, act: Dictionary, ev: Array[Dictionary]) -> void:
+	var s: String = str(act["status"])
+	var status_key: String = "dominated" if s == "domination" else s
+	if immune_to(t, s):
+		ev.append({"t": "miss", "target": t.id, "status": status_key, "immune": true})
+		return
+	var chance: float = rules.status_chance(current_faith(t), float(act.get("potency", 0)))
+	if _roll() < chance:
+		var data: Dictionary = {"turns": int(act.get("turns", 2)), "by": a.id}
+		if act.has("pct"):
+			data["pct"] = float(act["pct"])
+		_status_on(t, status_key, data, ev)
+	else:
+		ev.append({"t": "miss", "target": t.id, "status": status_key})
+
+
+# --- hits --------------------------------------------------------------------------------------
+
+func _brace_redirect(a: Combatant, t: Combatant, ev: Array[Dictionary]) -> Combatant:
+	if a.is_hero() or not t.has_status("braced"):
+		return t
+	var g: Combatant = get_c(str(t.statuses["braced"].get("by", "")))
+	if g == null or not g.alive() or g == t:
+		return t
+	_status_off(t, "braced", ev)
+	if g.has_status("bracing"):
+		_status_off(g, "bracing", ev)
+	ev.append({"t": "redirect", "from": t.id, "to": g.id})
+	return g
+
+
+func _physical(a: Combatant, t: Combatant, sk: Dictionary, ev: Array[Dictionary]) -> void:
+	t = _brace_redirect(a, t, ev)
+	var type: String = str(sk.get("type", ""))
+	var aff: String = BattleRules.affinity(type, t.weak, t.resist)
+	var power: float = float(sk.get("power", 1.0))
+	if t.unholy and sk.has("vsUndead"):
+		power *= float(sk["vsUndead"])
+	var variance: float = fixed_variance
+	if variance < 0.0:
+		var vr: Vector2 = rules.variance_range()
+		variance = rng.randf_range(vr.x, vr.y)
+	var crit: bool = crits and rng.randf() < rules.crit_chance()
+	var dmg: int = rules.physical_damage(a.attack, power, t.defense, variance, rules.affinity_mult(aff),
+			rules.crit_mult() if crit else 1.0)
+	_land(a, t, dmg, aff, crit, false, ev)
+
+
+func _holy(a: Combatant, t: Combatant, sk: Dictionary, ev: Array[Dictionary]) -> void:
+	if bool(sk.get("onlyUnholy", false)) and not t.unholy:
+		ev.append({"t": "no_effect", "target": t.id})
+		return
+	var aff: String = BattleRules.affinity("holy", t.weak, t.resist)
+	var base: int = rules.magic_damage(float(sk.get("holyBase", 0)), current_faith(t))
+	var dmg: int = maxi(1, int(floor(base * rules.affinity_mult(aff))))
+	_land(a, t, dmg, aff, false, true, ev)
+
+
+func _enemy_magic(a: Combatant, t: Combatant, act: Dictionary, ev: Array[Dictionary]) -> void:
+	t = _brace_redirect(a, t, ev)
+	var dmg: int = rules.magic_damage(float(act.get("base", 0)), current_faith(t), float(act.get("pierce", 0.0)))
+	var dealt: int = _land(a, t, dmg, "normal", false, false, ev)
+	if bool(act.get("tether", false)) and dealt > 0 and a.alive():
+		_heal(a, a, dealt, false, ev)
+	var steal: int = int(act.get("stealsFaith", 0))
+	if steal > 0 and t.alive():
+		if not rules.passive(t.def_id, "unwavering").is_empty():
+			ev.append({"t": "miss", "target": t.id, "status": "faith", "immune": true})
+		else:
+			var n: int = mini(steal, current_faith(t))
+			if n > 0:
+				t.drained_by[a.id] = int(t.drained_by.get(a.id, 0)) + n
+				a.stolen[t.id] = int(a.stolen.get(t.id, 0)) + n
+				ev.append({"t": "faith_lost", "target": t.id, "amount": n, "by": a.id})
+
+
+## Guard, Last Sacrament, HP and death. Returns the damage dealt.
+func _land(a: Combatant, t: Combatant, dmg: int, aff: String, crit: bool, holy: bool, ev: Array[Dictionary]) -> int:
+	if t.has_status("guard"):
+		dmg = maxi(1, int(floor(dmg * float(rules.balance.get("guard", {}).get("damageMult", 0.5)))))
+	var source: String = a.id if a != null else ""
+	return _apply_damage(t, dmg, aff, crit, source, ev, holy)
+
+
+func _apply_damage(t: Combatant, dmg: int, aff: String, crit: bool, source: String,
+		ev: Array[Dictionary], holy: bool = false) -> int:
+	if dmg >= t.hp and t.has_status("sacrament"):
+		var sac: Dictionary = t.statuses["sacrament"]
+		var priest: Combatant = get_c(str(sac.get("by", "")))
+		_status_off(t, "sacrament", ev)
+		var share: int = int(floor(dmg * float(sac.get("pct", 0.2))))
+		var dealt: int = t.hp - 1
+		t.hp = 1
+		ev.append({"t": "damage", "target": t.id, "amount": dmg, "aff": aff, "crit": crit, "holy": holy,
+				"hp": t.hp, "by": source, "killed": false})
+		ev.append({"t": "spared", "target": t.id, "by": sac.get("by", "")})
+		if priest != null and priest.alive() and priest != t and share > 0:
+			_apply_damage(priest, share, "normal", false, "sacrament", ev)
+			_earn_devotion(priest, "take_hit_for_ally", ev)
+		_after_hit(t, ev)
+		return dealt
+	var dealt2: int = mini(dmg, t.hp)
+	t.hp = maxi(0, t.hp - dmg)
+	ev.append({"t": "damage", "target": t.id, "amount": dmg, "aff": aff, "crit": crit, "holy": holy,
+			"hp": t.hp, "by": source, "killed": t.hp <= 0})
+	if t.hp <= 0:
+		_die(t, ev)
+	else:
+		_after_hit(t, ev)
+	return dealt2
+
+
+func _after_hit(t: Combatant, ev: Array[Dictionary]) -> void:
+	if t.is_hero():
+		var g: int = int(rules.resource_def(t.def_id).get("gain", {}).get("hitTaken", 0))
+		if g > 0:
+			_gain_res(t, g, ev)
+
+
+func _die(t: Combatant, ev: Array[Dictionary]) -> void:
+	for s: String in t.statuses.keys():
+		_status_off(t, s, ev)
+	ev.append({"t": "death", "target": t.id})
+	# Soul Drain: kill the drainer and all the stolen Faith returns.
+	for hid: String in t.stolen.keys():
+		var h: Combatant = get_c(hid)
+		if h != null:
+			var n: int = int(h.drained_by.get(t.id, 0))
+			h.drained_by.erase(t.id)
+			if n > 0:
+				ev.append({"t": "faith_return", "target": h.id, "amount": n})
+	t.stolen.clear()
+	for c: Combatant in combatants:
+		if c.has_status("braced") and str(c.statuses["braced"].get("by", "")) == t.id:
+			_status_off(c, "braced", ev)
+
+
+func _heal(a: Combatant, t: Combatant, amount: int, holy: bool, ev: Array[Dictionary]) -> void:
+	if not t.alive():
+		return
+	var band: Dictionary = rules.corruption_band(t.corruption + t.battle_corruption)
+	if holy and band.has("holyHealingMult"):
+		amount = int(floor(amount * float(band["holyHealingMult"])))
+	var before: int = t.hp
+	t.hp = mini(t.max_hp, t.hp + amount)
+	ev.append({"t": "heal", "target": t.id, "amount": t.hp - before, "hp": t.hp, "by": a.id})
+
+
+func _gain_res(c: Combatant, n: int, ev: Array[Dictionary]) -> void:
+	if c.res_id.is_empty():
+		return
+	var before: int = c.res
+	c.res = clampi(c.res + n, 0, c.res_max)
+	if c.res != before:
+		ev.append({"t": "res", "who": c.id, "res": c.res_id, "value": c.res})
+
+
+## Devotion comes only from deeds, and not at all below 5 Faith (Doubt).
+func _earn_devotion(c: Combatant, deed: String, ev: Array[Dictionary]) -> void:
+	if c.res_id != "devotion":
+		return
+	var doubt: Dictionary = rules.passive(c.def_id, "doubt")
+	if not doubt.is_empty() and current_faith(c) < int(doubt.get("noDevotionBelowFaith", 0)):
+		ev.append({"t": "miss", "target": c.id, "status": "devotion", "doubt": true})
+		return
+	_gain_res(c, rules.devotion_earn(deed), ev)
+
+
+func _status_on(c: Combatant, s: String, data: Dictionary, ev: Array[Dictionary]) -> void:
+	c.statuses[s] = data.duplicate()
+	ev.append({"t": "status_on", "target": c.id, "status": s})
+
+
+func _status_off(c: Combatant, s: String, ev: Array[Dictionary]) -> void:
+	if c.statuses.erase(s):
+		ev.append({"t": "status_off", "target": c.id, "status": s})
+
+
+func _roll() -> float:
+	return fixed_roll if fixed_roll >= 0.0 else rng.randf()
+
+
+func _check_outcome(ev: Array[Dictionary]) -> void:
+	if not outcome.is_empty():
+		return
+	if enemies(true).is_empty():
+		outcome = "win"
+		xp_total = 0
+		for e: Combatant in enemies():
+			xp_total += e.xp
+		ev.append({"t": "outcome", "outcome": "win", "xp": xp_total})
+	elif heroes(true).is_empty():
+		outcome = "lose"
+		ev.append({"t": "outcome", "outcome": "lose"})
+
+
+# --- AI ------------------------------------------------------------------------------------------
+
+## The AI's command for an enemy or a dominated hero: {skill, targets}.
+func decide(a: Combatant) -> Dictionary:
+	if a.is_hero():
+		var others: Array[Combatant] = []
+		for h: Combatant in heroes(true):
+			if h != a:
+				others.append(h)
+		if others.is_empty():
+			return {"skill": "attack", "targets": []}
+		return {"skill": "attack", "targets": [others[rng.randi_range(0, others.size() - 1)].id]}
+	return EnemyAI.choose(self, a)
+
+
+# --- after the battle --------------------------------------------------------------------------
+
+## Writes HP, Corruption and items back to GameState-shaped data.
+func write_back(party: Dictionary, inv: Dictionary) -> void:
+	for c: Combatant in heroes():
+		if not party.has(c.id):
+			continue
+		var e: Dictionary = party[c.id]
+		# TODO(design): a hero who fell in a won battle gets up with 1 HP.
+		var hp: int = maxi(1, c.hp)
+		e["hp"] = -1 if hp >= c.max_hp else hp
+		e["corruption"] = clampi(c.corruption + c.battle_corruption, 0, 100)
+	inv.clear()
+	for k: String in inventory:
+		if int(inventory[k]) > 0:
+			inv[k] = int(inventory[k])

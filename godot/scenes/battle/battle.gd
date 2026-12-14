@@ -1,0 +1,258 @@
+class_name BattlePlace
+extends Place
+## The battle place (section 12): a BattleState (rules), a BattleStage in a 640×360
+## PixelStage (presentation) and the BattleUI. Targets:
+##   {"battle": encounter id | "demo", "return": target}
+## Capture and debug keys: "ui": false (no UI), "active": hero id (that hero's command
+## phase without advancing the timeline), "strike_ms": n (Oath Strike paused at n ms),
+## "seed": n.
+
+const AUTO_PAUSE_S: float = 0.35
+
+var state: BattleState
+var stage_node: BattleStage
+var bui: BattleUI
+var timelines: BattleTimelines
+var encounter: Dictionary = {}
+var _tl: Timeline = null
+var _tl_done: bool = false
+var _running: bool = false
+
+signal timeline_finished
+
+
+func _ready() -> void:
+	name = "Battle"
+
+
+func enter(t: Dictionary) -> void:
+	super.enter(t)
+	GameState.busy_reason = "battle"
+	var enc_id: String = str(t.get("battle", "demo"))
+	if enc_id == "demo":
+		encounter = {"name": "Demo", "arena": "graveyard", "slots": Data.formation().get("demo_encounter", {})}
+	else:
+		encounter = Data.doc("encounters").get("encounters", {}).get(enc_id, {})
+		if encounter.is_empty():
+			push_error("battle: encounters.json has no '%s'; using the demo encounter" % enc_id)
+			encounter = {"name": "Demo", "arena": "graveyard", "slots": Data.formation().get("demo_encounter", {})}
+	var seed_value: int = int(t.get("seed", 12345 if Fx.capture_mode else -1))
+	state = BattleState.from_game(encounter.get("slots", {}), seed_value)
+	state.no_flee = bool(encounter.get("noFlee", false)) or bool(t.get("noFlee", false))
+	make_stage(Vector2i(640, 360))
+	stage_node = BattleStage.new()
+	stage.add_to_stage(stage_node)
+	stage_node.setup(str(encounter.get("arena", "graveyard")))
+	if Fx.capture_mode:
+		stage_node.frozen = true
+	var slots: Dictionary = {}
+	for side: String in ["enemies", "heroes"]:
+		for s: Dictionary in Data.formation().get(side, []):
+			slots[s["slot"]] = Vector2(float(s["x"]), float(s["y"]))
+	var i: int = 0
+	for c: Combatant in state.combatants:
+		var a: BattleActor = stage_node.add_actor(c.id, c.def_id, slots.get(c.slot, Vector2(320, 300)), i * 0.37)
+		if not c.alive():
+			a.die()
+			a.flash(Color("#1A1820"), 0.55)
+		i += 1
+	bui = BattleUI.new()
+	ui.add_child(bui)
+	bui.build(self, state, stage)
+	bui.visible = bool(t.get("ui", true))
+	timelines = BattleTimelines.new(self)
+	Audio.music("battle")
+	if t.has("active"):
+		var h: Combatant = state.get_c(str(t["active"]))
+		if h != null:
+			state.active = h
+			_show_turn(h, false)
+			bui.say(Data.text("battle.log.your_turn") % h.name)
+			if bui.visible and not t.has("strike_ms"):
+				bui.open_menu(h)
+
+
+func allows_autosave() -> bool:
+	return false
+
+
+func allows_save() -> bool:
+	return false
+
+
+func freeze_for_capture() -> void:
+	if stage_node != null:
+		stage_node.freeze()
+
+
+func arrived() -> void:
+	if target.has("active") or target.has("strike_ms"):
+		return
+	_run()
+
+
+## Capture: plays the Oath Strike demo up to strike_ms and holds it there.
+func capture_ready() -> void:
+	if not target.has("strike_ms"):
+		return
+	var demo: Dictionary = Data.formation().get("oath_strike_demo", {})
+	var hero: Combatant = state.get_c(str(demo.get("actor", "aldric")))
+	var tgt: Combatant = state.get_c(str(demo.get("target", "E_front_2")))
+	hero.res = maxi(hero.res, state.skill_cost(state.hero_skill(hero, "oath_strike")))
+	state.fixed_variance = 0.92
+	state.crits = false
+	var ev: Array[Dictionary] = state.perform(hero, "oath_strike", [tgt.id])
+	var tl: Timeline = timelines.build(hero.id, "oath_strike", [tgt.id], ev)
+	tl.seek(float(target["strike_ms"]))
+	for k: int in 2:
+		await get_tree().process_frame
+
+
+func _process(delta: float) -> void:
+	if _tl != null and not _tl_done:
+		_tl.advance(delta * 1000.0)
+		if _tl.finished():
+			_tl_done = true
+			timeline_finished.emit()
+
+
+func play(tl: Timeline) -> void:
+	_tl = tl
+	_tl_done = false
+	await timeline_finished
+
+
+func _show_turn(a: Combatant, slide: bool) -> void:
+	bui.show_turns(state.turn_preview(7), slide)
+	bui.set_active(a if a.is_hero() else null)
+	if a.is_hero():
+		var actor: BattleActor = stage_node.actors[a.id]
+		stage_node.ring.feet = actor.draw_feet()
+		stage_node.ring.visible = true
+	else:
+		stage_node.ring.visible = false
+
+
+## The battle loop: next actor, its command (menu or AI), its timeline, until an outcome.
+func _run() -> void:
+	if _running:
+		return
+	_running = true
+	bui.show_turns(state.turn_preview(7), false)
+	while state.outcome.is_empty() and is_inside_tree():
+		var turn: Dictionary = state.next_turn()
+		if turn.is_empty():
+			break
+		var a: Combatant = turn["actor"]
+		_show_turn(a, true)
+		var start_ev: Array[Dictionary] = []
+		start_ev.assign(turn["events"])
+		if _has_visible(start_ev):
+			var tl0 := Timeline.new()
+			for e: Dictionary in start_ev:
+				timelines._apply_event(tl0, 100.0, e)
+			tl0.hold_until(600.0)
+			await play(tl0)
+		if turn.get("skip", false):
+			continue
+		var cmd: Dictionary
+		if state.is_auto(a):
+			bui.say(Data.text("battle.log.enemy_turn") % a.name)
+			await get_tree().create_timer(AUTO_PAUSE_S).timeout
+			cmd = state.decide(a)
+		else:
+			bui.say(Data.text("battle.log.your_turn") % a.name)
+			bui.open_menu(a)
+			cmd = await bui.command_chosen
+		stage_node.ring.visible = false
+		var ev: Array[Dictionary] = state.perform(a, str(cmd["skill"]), cmd.get("targets", []))
+		await play(timelines.build(a.id, str(cmd["skill"]), cmd.get("targets", []), ev))
+		bui.set_active(null)
+	_running = false
+	if is_inside_tree():
+		await _finish()
+
+
+func _has_visible(ev: Array[Dictionary]) -> bool:
+	for e: Dictionary in ev:
+		if e.get("t", "") in ["damage", "death", "res", "heal"]:
+			return true
+	return false
+
+
+func _finish() -> void:
+	var back: Dictionary = target.get("return", {})
+	if back.is_empty():
+		back = {"title": true}
+	match state.outcome:
+		"win":
+			state.write_back(GameState.party, GameState.inventory)
+			# TODO(design): levelling. XP is summed on each hero for now.
+			for h: Combatant in state.heroes():
+				var e: Dictionary = GameState.party[h.id]
+				e["xp"] = int(e.get("xp", 0)) + state.xp_total
+			bui.say(Data.text("battle.log.victory") % state.xp_total)
+			var v := VictoryPanel.new()
+			v.xp = state.xp_total
+			bui.add_child(v)
+			await bui.wait_confirm()
+			GameState.busy_reason = ""
+			GameState.changed.emit()
+			Router.go(back)
+		"fled":
+			state.write_back(GameState.party, GameState.inventory)
+			bui.say(Data.text("battle.log.fled"))
+			await get_tree().create_timer(0.6).timeout
+			GameState.busy_reason = ""
+			Router.go(back)
+		"lose":
+			bui.say(Data.text("battle.log.defeat"))
+			await get_tree().create_timer(1.2).timeout
+			GameState.busy_reason = ""
+			Router.go({"game_over": true})
+
+
+func _exit_tree() -> void:
+	if GameState.busy_reason == "battle":
+		GameState.busy_reason = ""
+
+
+## "Victory": the XP, over the party cards; confirm to go on.
+class VictoryPanel:
+	extends Control
+	var xp: int = 0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		position = Vector2(660, 360)
+		size = Vector2(600, 200)
+
+	func _ready() -> void:
+		var title := Label.new()
+		var ls := LabelSettings.new()
+		ls.font = Palette.display()
+		ls.font_size = 72
+		ls.font_color = Color("#F0DCA0")
+		title.label_settings = ls
+		title.text = Data.text("battle.victory")
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.position = Vector2(0, 14)
+		title.size = Vector2(size.x, 90)
+		add_child(title)
+
+	func _draw() -> void:
+		BattleUI.panel(self, Rect2(Vector2.ZERO, size), BattleUI.GOLD, 3.0)
+		var fr: Font = BattleUI.font_r()
+		var s: String = Data.text("battle.victory_xp") % xp
+		var sw: float = fr.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		draw_string(fr, Vector2((size.x - sw) / 2.0, 140), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, BattleUI.TEXT)
+		var c: String = Data.text("battle.continue")
+		var cw: float = fr.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(fr, Vector2((size.x - cw) / 2.0, 178), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, BattleUI.DIM)
+
+
+## The hero whose command menu is open, or "" (tools and tests).
+func menu_for() -> String:
+	if bui == null or bui._mode != "menu" or state.active == null:
+		return ""
+	return state.active.id

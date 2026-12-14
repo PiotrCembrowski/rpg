@@ -258,3 +258,73 @@ the handoff's docs, references and tools stay in `handoff/`.
   - Grass meadows, mist banks and the moon (top-left, mostly behind the compass) are the generator's own choices.
 - Also fixed: the map no longer calls `grab_focus()` on the action list. That list reads keys without focus, and the
   call only printed a warning.
+
+## M7 – Battle
+
+- **Rules** (`res://core/battle/`, pure, no nodes; `tests/test_m7_battle.gd`, 26 tests):
+  - `BattleRules`: every formula, read from `balance.json` and `faith.json`. Hero scaling, CTB delay, physical
+    damage, magic resistance and damage, status chance, affinities, Corruption bands, flee chance.
+  - `BattleState`: combatants, the CTB timeline (`next_turn`, `pass_turn`, `turn_preview(7)`), skills, items, flee,
+    statuses and outcomes. Every command returns a list of events (`damage`, `heal`, `res`, `death`, `faith_lost`,
+    …) for the presentation to play.
+  - `Combatant` and `EnemyAI` (a weighted action; 30% the lowest-HP hero; casters go for Marked heroes first).
+  - Implemented: Guard, Brace, Burning, the Domination wind-up (with interrupts and immunities), Soul Drain and its
+    return of Faith, Last Sacrament, Divine Protection, Holy Absolution, Oathbound, Kinship, Doubt and Unwavering.
+    Devotion comes only from deeds. Corruption bands lower Faith and persist through `write_back`.
+  - The tests cover:
+    - the Faith examples (3/6/7/10/14 → 20/33/37/45/54%; Elira 3 vs a witch 7 → 22%);
+    - the demo party's CTB order, and that the preview matches the real order;
+    - Oath Strike one-shotting a skeleton at minimum variance (57 vs 56 HP);
+    - Devotion only from deeds; Corruption penalties; Soul Drain and its return;
+    - Guard, Brace, Last Sacrament, Burning, Domination, items, the row rule;
+    - a full demo fight won, a fight lost, and the data validators (`BattleData`).
+- **Presentation** (`res://scenes/battle/`), per `5_battle.md` §1–§6:
+  - `BattleStage` is the World node in the 640×360 PixelStage, with its ten layers, the shake (whole pixels),
+    hit-stop (the stage clock stops for 90 ms) and the radial screen flash (`shaders/screen_flash.gdshader`).
+  - `BattleActor`: the sprite, contact shadow, glows and ground light (`dither_glow.gdshader`, which gained a gain
+    before quantising and a local Bayer origin), idle life, flicker, flashes, knockback and the dissolve
+    (`shaders/battle_sprite.gdshader`).
+  - `Timeline`: steps at ms with a duration and a callable, advanced by `_process`; `seek()` for capture.
+    `BattleTimelines` builds Oath Strike, Aldric's attack, Garron's and Malachai's lunges, Elira's arrows and volley,
+    Malachai's holy column and rites, prayer, Guard, the undead lunge and the wraith glide, and deaths.
+  - `BattleVfx`: slash arcs, sparks and bone shards, arrows, the holy column (`shaders/holy_column.gdshader`), motes.
+  - `BattleUI`: turn bar (sliding), log line, command menu beside the hero (a Rites submenu for Malachai), target
+    brackets with name, weakness chips and HP bar, party cards (lift, HP drain, pips), damage numbers and the skill
+    banner.
+  - `BattlePlace` runs the loop: next actor, its command (menu or AI), its timeline, until win, loss or flight.
+    - Win: HP, Corruption and items are written back, the XP is summed on each hero, and "Victory" is shown. Then
+      it returns to the travel target, and the Router autosaves on arrival.
+    - Loss: the Game Over place (`scenes/battle/game_over.gd`), with Load last save and Title.
+- **Encounters**: the world map's ambush goes to `{"battle": id, "return": …}`, and the battle reads the slots and
+  arena from `encounters.json`. The debug battle (F1 → Actions → Start the demo battle) is the demo encounter.
+- **Checks**:
+  - The debug battle with no UI (`--place={"battle":"demo","ui":false,"active":"aldric"}`) against
+    `battle_command_1920x1080.png`: 0.45% of pixels differ by more than 8.
+    - All of that is under the feet. The spec's shadow is two ellipses, the inner one at 0.67. The reference
+      generator drew its outer ellipse over the inner one, so its shadows are a single 0.24 ellipse. The game
+      follows the spec.
+    - Every other pixel is within 8 of the reference: glows, fog, vignette, positions and the ring.
+  - Oath Strike paused at 360 ms (`"strike_ms":360`) against `battle_strike_1920x1080.png`: 1.60% differ by more
+    than 8.
+    - 1.22% is the back skeleton: the reference composer moved it from its slot (228,276) to (248,270) for that
+      picture, and the game keeps it in its slot.
+    - The rest is the shadows (as above), the random sparks and arc edges.
+  - In-game drives (the driver gained a `wait_until` step):
+    - a demo fight won, back to the world map with an autosave;
+    - a fight lost, to Game Over, where Load last save works;
+    - Pinning Shot, Garron's attack, the Rites submenu, Holy Water and a live Oath Strike;
+    - a world-map ambush to a battle and back.
+- TODO(design):
+  - Every hero starts a battle with one full delay on the CTB timer, so Elira acts first and Aldric ninth in the
+    demo.
+  - Pinning Shot's `delayTarget: 30` adds 30% of the target's delay.
+  - Burning deals 8% of max HP a turn.
+  - Melee skills without `anyRow` reach the back row only once the front row has fallen.
+  - Holy damage uses the magic formula against the target's Faith, times the holy weakness.
+  - Exorcism has no channel yet and needs a demon or possessed target; none exist.
+  - Last Sacrament's 20% can kill Malachai.
+  - A hero who falls in a won battle gets up with 1 HP.
+  - XP is summed on each hero; levelling is not designed.
+  - The command menu shows up to two skills inline; more go in a "Rites" submenu.
+  - Arc A for Aldric (Oathbound below 40%) and Malachai's Humility are not wired.
+  - Statuses not yet in the rules: Curse of Decay, Nightmare, Blood Ritual, possession, enemy Corruption.

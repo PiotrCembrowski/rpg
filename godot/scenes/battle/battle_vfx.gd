@@ -1,0 +1,164 @@
+class_name BattleVfx
+extends RefCounted
+## Battle effects drawn in stage pixels (5_battle.md §5): slash arcs, sparks and bone
+## shards, arrows and the holy column. Every pixel lands on a whole stage pixel.
+
+const SPARK_COLORS: Array[Color] = [Color8(255, 240, 200), Color8(232, 200, 120), Color8(220, 214, 190)]
+const BONE := Color8(190, 180, 150)
+const HOLY := Color("#E8B860")
+const IVORY := Color("#F4ECD2")
+
+
+## Three concentric arcs (radii, widths and colours from the spec), swept clockwise from
+## deg[0] to deg[1]. `shown` hides the arc before `from_deg` (an erasing sweep).
+class SlashArc:
+	extends Node2D
+	var center := Vector2i.ZERO
+	var from_deg: float = 120.0
+	var to_deg: float = 300.0
+	var head_deg: float = 300.0   # drawn up to here
+	var tail_deg: float = 120.0   # drawn from here
+	var bands: Array[Dictionary] = []
+
+	func setup(c: Vector2i, radii: Array, deg: Array) -> void:
+		center = c
+		from_deg = float(deg[0])
+		to_deg = float(deg[1])
+		tail_deg = from_deg
+		head_deg = to_deg
+		var spec: Array = [[Color8(255, 246, 214, 255), 3], [Color8(232, 200, 120, 230), 2], [Color8(201, 169, 97, 160), 1]]
+		for i: int in 3:
+			bands.append({"r": int(radii[i]), "color": spec[i][0], "w": int(spec[i][1]), "px": _ring(int(radii[i]), int(spec[i][1]))})
+
+	func _ring(r: int, w: int) -> Array[Vector3]:
+		var out: Array[Vector3] = []
+		var ro: float = r + 0.5
+		var ri: float = r - w + 0.5
+		for y: int in range(-r - 1, r + 2):
+			for x: int in range(-r - 1, r + 2):
+				var d2: float = x * x + y * y
+				if d2 <= ro * ro and d2 > ri * ri:
+					var a: float = fposmod(rad_to_deg(atan2(y, x)), 360.0)
+					out.append(Vector3(x, y, a))
+		return out
+
+	func _draw() -> void:
+		for b: Dictionary in bands:
+			for p: Vector3 in b["px"]:
+				if _in_sweep(p.z):
+					draw_rect(Rect2(center.x + p.x, center.y + p.y, 1, 1), b["color"])
+
+	func _in_sweep(a: float) -> bool:
+		var lo: float = tail_deg
+		var hi: float = head_deg
+		if a < from_deg - 0.001:
+			a += 360.0
+		return a >= lo - 0.001 and a <= hi + 0.001
+
+
+## Pixel particles with gravity, fading out over life. step() runs on the stage clock.
+class Particles:
+	extends Node2D
+	var parts: Array[Dictionary] = []   # {p: Vector2, v: Vector2, c: Color, w: int, life: float, age: float, line: bool}
+	var gravity: float = 260.0
+
+	func add(p: Vector2, v: Vector2, c: Color, life: float, w: int = 1, line: bool = false) -> void:
+		parts.append({"p": p, "v": v, "c": c, "w": w, "life": life, "age": 0.0, "line": line})
+
+	func step(dt: float) -> void:
+		if dt <= 0.0:
+			return
+		var alive: Array[Dictionary] = []
+		for q: Dictionary in parts:
+			q["age"] = float(q["age"]) + dt
+			if float(q["age"]) >= float(q["life"]):
+				continue
+			q["v"] = (q["v"] as Vector2) + Vector2(0, gravity * dt)
+			q["p"] = (q["p"] as Vector2) + (q["v"] as Vector2) * dt
+			alive.append(q)
+		parts = alive
+		queue_redraw()
+		if parts.is_empty():
+			queue_free()
+
+	func _draw() -> void:
+		for q: Dictionary in parts:
+			var c: Color = q["c"]
+			c.a *= clampf(1.0 - float(q["age"]) / float(q["life"]), 0.0, 1.0)
+			var p := Vector2i(roundi((q["p"] as Vector2).x), roundi((q["p"] as Vector2).y))
+			if q["line"]:
+				# A bone shard: (x,y)–(x+2,y−1)
+				draw_rect(Rect2(p.x, p.y, 2, 1), c)
+				draw_rect(Rect2(p.x + 2, p.y - 1, 1, 1), c)
+			else:
+				draw_rect(Rect2(p.x, p.y, int(q["w"]), 1), c)
+
+
+## Elira's arrow: a 1 px line with a 3 px head, from a to b.
+class Arrow:
+	extends Node2D
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+	var p: float = 0.0
+
+	func _draw() -> void:
+		var dir: Vector2 = (b - a).normalized()
+		var head: Vector2 = a.lerp(b, p)
+		for i: int in 12:
+			var q: Vector2 = head - dir * i
+			var col: Color = Color("#E8DFC8") if i < 3 else Color("#8C7A5A")
+			draw_rect(Rect2(roundi(q.x), roundi(q.y), 1, 1), col)
+		var n := Vector2(-dir.y, dir.x)
+		for s: float in [-1.0, 1.0]:
+			var q2: Vector2 = head - dir * 2 + n * s
+			draw_rect(Rect2(roundi(q2.x), roundi(q2.y), 1, 1), Color("#E8DFC8"))
+
+
+## Malachai's holy column: a thin dithered warm column that falls from above onto a point.
+class HolyColumn:
+	extends ColorRect
+	func setup(foot: Vector2i, width: int, color: Color) -> void:
+		size = Vector2(width, foot.y + 4)
+		position = Vector2(foot.x - width / 2, 0)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/holy_column.gdshader")
+		m.set_shader_parameter("color", color)
+		m.set_shader_parameter("origin", position)
+		material = m
+		set_progress(0.0, 1.0)
+
+	## fall: 0..1, how far down the column has fallen; k: brightness.
+	func set_progress(fall: float, k: float) -> void:
+		var m: ShaderMaterial = material
+		m.set_shader_parameter("fall", fall)
+		m.set_shader_parameter("k", k)
+
+
+## Sparks and bone shards bursting from a point (Oath Strike, 5_battle.md §5).
+static func burst(stage: BattleStage, at: Vector2, sparks: int, shards: int, rng: RandomNumberGenerator) -> Particles:
+	var ps := Particles.new()
+	for i: int in sparks:
+		var a: float = rng.randf() * TAU
+		var rr: float = rng.randf_range(6.0, 36.0)
+		var p := Vector2(at.x + 6 + rr * cos(a), at.y + 16 + rr * sin(a) * 0.8)
+		var v := Vector2(cos(a), sin(a) * 0.8) * rng.randf_range(30.0, 90.0)
+		ps.add(p, v, SPARK_COLORS[rng.randi_range(0, 2)], 0.4, 1 + (i % 2))
+	for i: int in shards:
+		var a2: float = rng.randf_range(3.6, 5.6)
+		var r0: float = rng.randf_range(10.0, 30.0)
+		var p2 := Vector2(at.x + r0 * cos(a2), at.y + 20 + r0 * sin(a2))
+		ps.add(p2, Vector2(cos(a2), sin(a2)) * rng.randf_range(50.0, 110.0), BONE, 0.4, 1, true)
+	stage.add_particles(ps)
+	return ps
+
+
+## Pale motes rising (prayer, holy skills): restrained, ivory and gold.
+static func motes(stage: BattleStage, around: Rect2, n: int, rng: RandomNumberGenerator) -> Particles:
+	var ps := Particles.new()
+	ps.gravity = -20.0
+	for i: int in n:
+		var p := Vector2(rng.randf_range(around.position.x, around.end.x), rng.randf_range(around.position.y + around.size.y * 0.3, around.end.y))
+		ps.add(p, Vector2(0, -rng.randf_range(8.0, 20.0)), IVORY if i % 2 == 0 else HOLY, rng.randf_range(0.6, 1.0))
+	stage.add_particles(ps)
+	return ps

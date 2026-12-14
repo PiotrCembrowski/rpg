@@ -4,6 +4,7 @@ extends SceneTree
 ## Steps: {"go": target}, {"wait": frames}, {"secs": s}, {"press": action}, {"hold": action, "secs": s},
 ## {"key": "KEY_X"}, {"click": [x, y]}, {"move_mouse": [x, y]}, {"capture": name}, {"eval": "expr"},
 ## {"print": "expr"}, {"state": {...}} (flags/time/quest like capture mode), {"instant": true},
+## {"wait_until": "expr", "timeout": s},
 ## {"click_stage": [x, y]} (stage pixels of the current place), {"click_exit": "exit_id"}, {"fps": label}.
 
 var steps: Array = []
@@ -42,6 +43,10 @@ func _run() -> void:
 			await router.go(s["go"])
 		if s.has("wait"):
 			for i: int in int(s["wait"]):
+				await process_frame
+		if s.has("wait_until"):  # {"wait_until": "expr", "timeout": s}
+			var t0: int = Time.get_ticks_msec()
+			while _eval(str(s["wait_until"])) != true and Time.get_ticks_msec() - t0 < int(float(s.get("timeout", 20.0)) * 1000.0):
 				await process_frame
 		if s.has("press"):
 			# {"press": a, "repeat": n, "every": s, "until": "expr"} presses up to n times.

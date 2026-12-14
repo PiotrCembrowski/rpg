@@ -11,6 +11,11 @@ uniform float steps = 4.0;
 uniform float falloff_pow = 2.0;
 // bands: full inside 0.45, half to 0.75, then a dithered half to the rim (flat-scene candle glow).
 uniform bool bands = false;
+// gain multiplies the falloff before quantising (battle glows: k·0.55; ground lights: k).
+uniform float gain = 1.0;
+// Bayer in stage pixels from the rect's local pixel + origin, instead of FRAGCOORD.
+uniform bool bayer_local = false;
+uniform vec2 bayer_origin = vec2(0.0);
 
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -35,8 +40,9 @@ void fragment() {
 		else if (d < 0.75) { q = 0.5; }
 		else { q = bayer4(floor(local_pos)) < 1.0 - (d - 0.75) / 0.25 ? 0.5 : 0.0; }
 	} else {
-		float v = pow(max(0.0, 1.0 - d), falloff_pow);
-		q = floor(v * steps + bayer4(floor(FRAGCOORD.xy))) / steps;
+		float v = pow(max(0.0, 1.0 - d), falloff_pow) * gain;
+		vec2 bp = bayer_local ? floor(local_pos) + bayer_origin : floor(FRAGCOORD.xy);
+		q = floor(v * steps + bayer4(bp)) / steps;
 	}
 	COLOR = vec4(color.rgb * q * strength, 1.0);
 }
