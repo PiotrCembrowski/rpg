@@ -80,6 +80,11 @@ func allows_save() -> bool:
 	return control_enabled and GameState.busy_reason.is_empty()
 
 
+## Morlaine House rest points (manor.json restPoints: G16; G18 once reconsecrated).
+func can_rest() -> bool:
+	return allows_save() and not manor_node.is_empty() and LocationGraph.shared().is_rest_point(manor_node, GameState)
+
+
 func freeze_for_capture() -> void:
 	frozen = true
 
@@ -430,6 +435,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("cancel") and examine.visible:
 		examine.close()
 		get_viewport().set_input_as_handled()
+	# TODO(design): Tab is both "cycle hotspots" (flat scenes) and "quest log"; in a flat scene with
+	# hotspots the key cycles them, and the log stays on gamepad Y and in the pause menu.
 	elif event.is_action_pressed("quests") and not hotspots.is_empty() and event is InputEventKey:
 		tab_index = (tab_index + 1) % hotspots.size()
 		stage_ui.queue_redraw()

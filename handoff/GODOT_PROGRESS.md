@@ -10,7 +10,12 @@ the handoff's docs, references and tools stay in `handoff/`.
   writes `user://captures/<name>.png`; compare with
   `python3 handoff/tools/compare_capture.py <capture> <reference> --tol 24 --out diff.png`.
 - Scripted run: `xvfb-run -a godot --path godot --resolution 1920x1080 -s res://tests/tools/drive.gd -- --steps=<file.json>`
-  (steps are listed at the top of `tests/tools/drive.gd`; start with a `go`). Note: it uses the real `user://` saves.
+  (steps are listed at the top of `tests/tools/drive.gd`; start with a `go` or `ensure_title`). Note: it uses the real
+  `user://` saves.
+- Exports: `godot --headless --path godot --export-release "Linux" export/linux/TheAshenVow.x86_64` (also
+  `"Windows Desktop"`, `"macOS"`, `"Web"`; output goes to `godot/export/`, which git ignores). Templates 4.8.stable
+  must be installed. `<build> --headless -- --verify-export` checks that the build carries its data. A debug export runs
+  the same driver: `<build> -- --drive=<abs path to drive_runner.gd> --steps=<file.json>`.
 
 ## M0 – project, autoloads, pixel stage, saves
 
@@ -328,3 +333,43 @@ the handoff's docs, references and tools stay in `handoff/`.
   - The command menu shows up to two skills inline; more go in a "Rites" submenu.
   - Arc A for Aldric (Oathbound below 40%) and Malachai's Humility are not wired.
   - Statuses not yet in the rules: Curse of Decay, Nightmare, Blood Ritual, possession, enemy Corruption.
+
+## M8 – Flow, saving, pause menu, quest log, exports
+
+- Built:
+  - `PauseMenu` (`scenes/ui/pause_menu.gd`): Esc / Start. Shows the place, "Night · 01:40" and the play time; rows
+    Resume, Save (slot picker, "Saved" toast), Load, Rest until dawn (only at rest points), Options, Quests, Quit to
+    title (asks first). Save is off in cutscenes, battles and mid-trip. The tree is paused while it is open.
+  - `QuestLog` (`scenes/ui/quest_log.gd`): Tab / Y (also from the pause menu). Main quest, then side quests; done
+    steps dim, the current step bright, later steps hidden; finished quests say Done.
+  - The Router owns both, on its own layer (40), and opens them only when the place did not use the key first
+    (closing a box, leaving a battle submenu, Tab cycling hotspots) and the place allows it (not on the title or Game
+    Over). Places are now pausable (`PlaceRoot` is `PROCESS_MODE_PAUSABLE`); battle and ambush timers respect pause.
+  - Rest: `GameState.rest_until_morning()` (next 06:00, full HP) shared by the world map and the pause menu.
+    `FlatScene.can_rest()` uses `manor.json` rest points; the world map offers it at rest nodes.
+  - `SymbolFont` (`core/ui/symbol_font.gd`): Pixelify and Jacquard lack ↑ ↓ ← → ▶ ▼ ▸ ■ □ ✓. A pixel bitmap font
+    built in code is their fallback, so the Web build (no system fonts) draws them too. `liga` is off: Pixelify's
+    "fi" ligature read as "A" ("conArm").
+  - Exports: `export_presets.cfg` with Windows Desktop, Linux, macOS (universal, unsigned) and Web (no threads);
+    every preset has `include_filter="*.json, *.bin"` and leaves out `tests/*` and `addons/gut/*`.
+  - `ExportCheck` (`core/util/export_check.gd`) and `-- --verify-export`: reads every JSON under res://data through
+    FileAccess, every `.bin`, and every data image through `load().get_image()`, then quits 0 or 1.
+  - The driver is now a Node (`tests/tools/drive_runner.gd`, wrapped by `drive.gd`) so a debug export can run it
+    (`-- --drive=<path>`); it gained `ensure_title`, and `here()` / `prop()` for null-safe expressions.
+- Checks:
+  - Export self-check: **OK · 34 JSON · 8 .bin · 33 data images** in the editor, the Linux release build and the
+    Web build (in Chromium). Windows and macOS builds export without errors (not run here: no Windows or Mac).
+  - The Web build reaches the title in headless Chromium.
+  - Full flow, scripted with real inputs, in the editor and in the exported Linux debug build: title → New Game →
+    prologue (skipped with Esc → Yes) → chapel square → `to_town` → Ashford → walk to the church gate → world map →
+    travel to Morlaine with a forced ambush → battle won by pressing confirm → the trip resumes → Morlaine E1 (quest
+    step `road` done) → autosave → pause → Save to slot 1.
+  - Pause in the world map, a flat scene, a battle and at G16 (Rest 22:00 → 06:00 with an autosave); load from the
+    pause menu; quit to title.
+  - Tests: 149 / 149 (`tests/test_m8_flow.gd`, 12 new: pause rules, status line, quest log reveal, presets, export
+    check, font coverage of every UI string, rest).
+- TODO(design):
+  - The pause menu adds Quests and (at rest points) Rest to the spec's five rows.
+  - Tab cycles hotspots in flat scenes that have them; there the quest log is on gamepad Y and in the pause menu.
+  - Saving is disabled while travelling on the world map (the save stores a node, not a point on a road).
+  - In a battle the pause menu shows the last place's name.

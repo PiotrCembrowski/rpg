@@ -75,6 +75,11 @@ func allows_save() -> bool:
 	return allows_autosave() and GameState.busy_reason.is_empty()
 
 
+## The pause menu offers Rest at a rest node when the token stands still.
+func can_rest() -> bool:
+	return allows_save() and bool(graph.node(current).get("rest", false)) if graph != null and not current.is_empty() else false
+
+
 func return_target() -> Dictionary:
 	var r: Dictionary = {"world": current}
 	if not trip.is_empty():
@@ -460,7 +465,7 @@ func _ambush(danger: int) -> void:
 	var banner := AmbushBanner.new()
 	banner.text = Data.text("world.ambush")
 	ui.add_child(banner)
-	await get_tree().create_timer(AMBUSH_SECONDS).timeout
+	await get_tree().create_timer(AMBUSH_SECONDS, false).timeout
 	Router.go({"battle": enc, "return": return_target()})
 
 
@@ -522,10 +527,7 @@ func _choose() -> Array:
 
 ## Rest until the next 06:00, restore HP, autosave.
 func rest() -> void:
-	var h: float = GameState.time_hours
-	GameState.advance_hours(fposmod(6.0 - h, 24.0) if absf(h - 6.0) > 0.001 else 24.0)
-	for id: String in GameState.party:
-		GameState.party[id]["hp"] = -1
+	GameState.rest_until_morning()
 	SaveService.autosave()
 	Toast.show_on(ui, Data.text("world.rested"), GameState.clock_text())
 

@@ -28,6 +28,10 @@ func allows_autosave() -> bool:
 	return false
 
 
+func allows_pause() -> bool:
+	return false
+
+
 func allows_save() -> bool:
 	return false
 

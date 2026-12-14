@@ -310,10 +310,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			menu.move(1)
 		elif event.is_action_pressed("confirm"):
 			_choose_row(menu.selected)
-		elif event.is_action_pressed("cancel"):
-			if _mode == "sub":
-				_mode = "menu"
-				menu.open(_hero, _rows, menu.parent_index)
+		elif event.is_action_pressed("cancel") and _mode == "sub":
+			_mode = "menu"
+			menu.open(_hero, _rows, menu.parent_index)
 		else:
 			handled = false
 	elif _mode == "target":

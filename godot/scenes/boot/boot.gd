@@ -5,6 +5,14 @@ extends Node
 
 func _ready() -> void:
 	var args: Dictionary = parse_args(OS.get_cmdline_user_args())
+	if args.has("verify-export"):
+		_verify_export()
+		return
+	if args.has("drive") and OS.is_debug_build():
+		# Dev driver from a file outside the build (exported debug builds ignore -s).
+		var runner: Node = (load(str(args["drive"])) as GDScript).new()
+		runner.name = "DriveRunner"
+		get_tree().root.add_child.call_deferred(runner)
 	if OS.is_debug_build() and not Data.errors.is_empty():
 		_show_errors()
 		if not args.has("capture"):
@@ -50,6 +58,15 @@ func _capture(capture_name: String, place_json: String, args: Dictionary) -> voi
 	await RenderingServer.frame_post_draw
 	Debug.capture_now(capture_name)
 	get_tree().quit()
+
+
+## -- --verify-export: prints the ExportCheck result and quits (0 = ok, 1 = failed).
+func _verify_export() -> void:
+	var r: Dictionary = ExportCheck.run()
+	print("export check: %s · %d json · %d bin · %d data images" % ["OK" if r["ok"] else "FAILED", r["json"], r["bin"], r["images"]])
+	for e: String in r["errors"]:
+		printerr("export check: " + e)
+	get_tree().quit(0 if r["ok"] else 1)
 
 
 func _show_errors() -> void:

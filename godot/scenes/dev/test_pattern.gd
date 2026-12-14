@@ -25,6 +25,10 @@ func allows_autosave() -> bool:
 	return false
 
 
+func allows_pause() -> bool:
+	return false
+
+
 static func pattern(size_px: Vector2i) -> Image:
 	var img := Image.create(size_px.x, size_px.y, false, Image.FORMAT_RGBA8)
 	img.fill(Color("#101014"))

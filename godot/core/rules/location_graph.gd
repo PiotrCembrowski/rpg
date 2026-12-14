@@ -154,7 +154,7 @@ static func scene_for(node_id: String) -> String:
 
 
 ## manor.json restPoints: [{node, when?}] where `when` is a LockRules condition.
-## TODO(design): the Rest action itself arrives with the pause menu (M8). The hedge maze's
+## The pause menu offers Rest here (FlatScene.can_rest). TODO(design): the hedge maze's
 ## midnight shift (rules[1]) has no behaviour until E6 gets a scene.
 func is_rest_point(id: String, gs: Node) -> bool:
 	for r: Dictionary in rest_points:

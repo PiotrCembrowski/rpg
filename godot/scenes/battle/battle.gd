@@ -158,7 +158,7 @@ func _run() -> void:
 		var cmd: Dictionary
 		if state.is_auto(a):
 			bui.say(Data.text("battle.log.enemy_turn") % a.name)
-			await get_tree().create_timer(AUTO_PAUSE_S).timeout
+			await get_tree().create_timer(AUTO_PAUSE_S, false).timeout
 			cmd = state.decide(a)
 		else:
 			bui.say(Data.text("battle.log.your_turn") % a.name)
@@ -202,12 +202,12 @@ func _finish() -> void:
 		"fled":
 			state.write_back(GameState.party, GameState.inventory)
 			bui.say(Data.text("battle.log.fled"))
-			await get_tree().create_timer(0.6).timeout
+			await get_tree().create_timer(0.6, false).timeout
 			GameState.busy_reason = ""
 			Router.go(back)
 		"lose":
 			bui.say(Data.text("battle.log.defeat"))
-			await get_tree().create_timer(1.2).timeout
+			await get_tree().create_timer(1.2, false).timeout
 			GameState.busy_reason = ""
 			Router.go({"game_over": true})
 

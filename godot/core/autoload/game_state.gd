@@ -119,6 +119,14 @@ func clock_text() -> String:
 	return TimeOfDay.clock_text(time_hours)
 
 
+## Rest: wait until the next 06:00 (a full day if it is 06:00 now) and restore every hero's HP.
+func rest_until_morning() -> void:
+	var h: float = time_hours
+	advance_hours(fposmod(6.0 - h, 24.0) if absf(h - 6.0) > 0.001 else 24.0)
+	for id: String in party:
+		party[id]["hp"] = -1
+
+
 # --- serialisation -----------------------------------------------------------
 
 func to_dict() -> Dictionary:

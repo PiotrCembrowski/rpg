@@ -37,6 +37,8 @@
  "pause.load": "Load",
  "pause.options": "Options",
  "pause.quit": "Quit to title",
+ "pause.rest": "Rest until dawn",
+ "pause.played": "played %s",
  "pause.quit_confirm": "Quit to the title? Unsaved progress since the last save is lost.",
  "quests.title": "Quests",
  "quests.none": "No quests yet.",

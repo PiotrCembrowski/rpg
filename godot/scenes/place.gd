@@ -57,6 +57,16 @@ func allows_save() -> bool:
 	return true
 
 
+## True where the pause menu offers Rest (a rest point, outside cutscenes).
+func can_rest() -> bool:
+	return false
+
+
+## False where Esc / Tab must not open the pause menu or quest log (title, Game Over).
+func allows_pause() -> bool:
+	return true
+
+
 ## A Router target that brings the player back here as they are now (after a battle).
 func return_target() -> Dictionary:
 	return target

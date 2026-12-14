@@ -26,13 +26,19 @@ var instant: bool = false  # capture mode: no fades
 var _root: Node
 var _fade_layer: CanvasLayer
 var _fade: ColorRect
+var _menu_layer: CanvasLayer
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_root = Node.new()
 	_root.name = "PlaceRoot"
+	_root.process_mode = Node.PROCESS_MODE_PAUSABLE  # the pause menu stops the place
 	add_child(_root)
+	_menu_layer = CanvasLayer.new()
+	_menu_layer.name = "MenuLayer"
+	_menu_layer.layer = 40
+	add_child(_menu_layer)
 	_fade_layer = CanvasLayer.new()
 	_fade_layer.layer = 50
 	add_child(_fade_layer)
@@ -111,6 +117,63 @@ func go(t: Dictionary, fade_s: float = FADE) -> void:
 	arrived.emit(place)
 	if place.allows_autosave() and GameState.busy_reason.is_empty() and not Fx.capture_mode:
 		SaveService.autosave()
+
+
+# --- pause menu and quest log ------------------------------------------------
+
+## Esc / Start opens the pause menu and Tab / Y the quest log, unless the place used the
+## key first (closing a box, leaving a battle submenu, Tab cycling hotspots).
+func _unhandled_input(event: InputEvent) -> void:
+	if not can_open_overlay():
+		return
+	if event.is_action_pressed("menu"):
+		get_viewport().set_input_as_handled()
+		open_pause()
+	elif event.is_action_pressed("quests"):
+		get_viewport().set_input_as_handled()
+		open_quests()
+
+
+func can_open_overlay() -> bool:
+	if busy or current == null or overlay_open() or get_tree().paused or Fx.capture_mode:
+		return false
+	return current.has_method("allows_pause") and current.allows_pause()
+
+
+## True while a pause-layer dialog is up (toasts on that layer don't count).
+func overlay_open() -> bool:
+	return overlay_open_except(null)
+
+
+func open_pause() -> PauseMenu:
+	var save_ok: bool = current != null and current.allows_save() and GameState.busy_reason.is_empty()
+	var m := PauseMenu.new(save_ok, save_ok and current.can_rest())
+	get_tree().paused = true
+	_menu_layer.add_child(m)
+	return m
+
+
+func open_quests() -> QuestLog:
+	var q := QuestLog.new()
+	get_tree().paused = true
+	q.closed.connect(func() -> void:
+		if not overlay_open_except(q):
+			get_tree().paused = false)
+	_menu_layer.add_child(q)
+	return q
+
+
+func overlay_open_except(n: Node) -> bool:
+	for c: Node in _menu_layer.get_children():
+		if c is Modal and c != n and not c.is_queued_for_deletion():
+			return true
+	return false
+
+
+func close_overlays() -> void:
+	for c: Node in _menu_layer.get_children():
+		c.queue_free()
+	get_tree().paused = false
 
 
 func _tween_fade(alpha: float, d: float) -> void:

@@ -12,6 +12,7 @@ var _flash: ColorRect
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	SymbolFont.install()  # pixel arrows, triangles and squares the UI fonts lack; no `liga`
 	_flash_layer = CanvasLayer.new()
 	_flash_layer.layer = 45
 	add_child(_flash_layer)
