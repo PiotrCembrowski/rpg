@@ -8,7 +8,7 @@
  ],
  "waterMask": "res://assets/world/water_mask.png",
  "projection": {
-  "formula": "screen = (x - y + 2048 - 1088, (x + y)/2 - z + 440 - 927) for the generator world; the game only needs screen pixels",
+  "formula": "screen = (x - y + 2112 - 1152, (x + y)/2 - z + 440 - 932) for the generator world; the game only needs screen pixels",
   "note": "All coordinates in this file are pixels of bg.png (1920x1080, top-left origin)."
  },
  "playerStart": "ashford",
@@ -19,12 +19,12 @@
    "subtitle": "Your town · 200 souls",
    "kind": "town",
    "at": [
-    511.1,
-    734.0
+    808.6,
+    300.5
    ],
    "banner": [
-    215,
-    650
+    566,
+    282
    ],
    "bannerSize": "large",
    "enter": {
@@ -37,15 +37,7 @@
     }
    },
    "rest": true,
-   "icon": "location",
-   "bannerArt": [
-    553,
-    785
-   ],
-   "iconsAt": [
-    626,
-    676
-   ]
+   "icon": "location"
   },
   {
    "id": "saint_jude",
@@ -53,25 +45,16 @@
    "subtitle": "The old church on the hill",
    "kind": "location",
    "at": [
-    262.0,
-    452.0
+    702.6,
+    220.8
    ],
    "banner": [
-    282.9,
-    281.4
+    420,
+    178
    ],
-   "enter": null,
    "examine": "Saint Jude’s, the old church above Ashford. Its graveyard is older than the town.",
    "rest": true,
-   "icon": "location",
-   "bannerArt": [
-    243,
-    431
-   ],
-   "iconsAt": [
-    287.9,
-    342.4
-   ]
+   "icon": "location"
   },
   {
    "id": "undercroft",
@@ -79,38 +62,29 @@
    "subtitle": "Beneath Saint Jude’s graveyard",
    "kind": "dungeon",
    "at": [
-    148.0,
-    470.0
+    593.6,
+    121.3
    ],
    "label": [
-    150.4,
-    489.4
+    593.6,
+    135.3
    ],
    "enter": {
     "scene": "undercroft"
    },
-   "icon": "dungeon",
-   "labelArt": [
-    108.0,
-    486.0
-   ]
+   "icon": "dungeon"
   },
   {
    "id": "whispering_path",
    "name": "The Whispering Path",
    "kind": "road",
    "at": [
-    985.7,
-    560.0
+    942.8,
+    234.2
    ],
    "banner": [
-    915.7,
-    550.0
-   ],
-   "icon": null,
-   "bannerArt": [
-    986,
-    560
+    1000,
+    282
    ]
   },
   {
@@ -118,17 +92,12 @@
    "name": "Stonebridge Crossing",
    "kind": "landmark",
    "at": [
-    1235.7,
-    478.6
+    1132.0,
+    171.0
    ],
    "banner": [
-    1365.7,
-    532.6
-   ],
-   "icon": null,
-   "bannerArt": [
-    1236,
-    495
+    1128,
+    214
    ]
   },
   {
@@ -136,39 +105,29 @@
    "name": "Traveller’s Camp",
    "kind": "location",
    "at": [
-    1428.6,
-    491.4
+    1261.6,
+    178.9
    ],
    "label": [
-    1468,
-    474
+    1261.6,
+    190.9
    ],
-   "enter": null,
    "examine": "Two tents and a fire that never quite goes out. Pilgrims rest here before the bridge.",
    "rest": true,
    "shop": true,
-   "icon": "shop",
-   "iconsAt": [
-    1534,
-    468
-   ]
+   "icon": "shop"
   },
   {
    "id": "shadowed_trail",
    "name": "The Shadowed Trail",
    "kind": "road",
    "at": [
-    1264.3,
-    289.8
+    1188.2,
+    122.0
    ],
    "banner": [
-    1165.7,
-    281.7
-   ],
-   "icon": null,
-   "bannerArt": [
-    1286,
-    322
+    1000,
+    74
    ]
   },
   {
@@ -176,19 +135,27 @@
    "name": "The Splitwood Forest",
    "kind": "dungeon",
    "at": [
-    1414.3,
-    17.8
+    1153.8,
+    60.4
    ],
    "banner": [
-    1120,
-    118
+    1210,
+    28
    ],
-   "enter": null,
    "examine": "The trees grow too close here, and nothing sings.",
-   "icon": "dungeon",
-   "bannerArt": [
-    1400,
-    190
+   "icon": "dungeon"
+  },
+  {
+   "id": "hollow_ridge",
+   "name": "The Hollow Ridge Path",
+   "kind": "road",
+   "at": [
+    1390.1,
+    114.2
+   ],
+   "banner": [
+    1290,
+    112
    ]
   },
   {
@@ -197,76 +164,55 @@
    "subtitle": "The vampire’s estate",
    "kind": "quest",
    "at": [
-    1572.9,
-    396.3
+    1540.3,
+    226.2
    ],
    "banner": [
-    1632.9,
-    205.3
+    1612,
+    258
    ],
    "enter": {
     "manorNode": "E1"
    },
-   "icon": "main_quest",
-   "bannerArt": [
-    1643,
-    300
-   ],
-   "iconsAt": [
-    1612.9,
-    250.3
-   ]
-  },
-  {
-   "id": "hollow_ridge",
-   "name": "The Hollow Ridge Path",
-   "kind": "road",
-   "at": [
-    1828.6,
-    291.6
-   ],
-   "banner": [
-    1745.7,
-    448.9
-   ],
-   "icon": null,
-   "bannerArt": [
-    1686,
-    409
-   ]
+   "icon": "main_quest"
   },
   {
    "id": "ruined_watchtower",
    "name": "Ruined Watchtower",
    "kind": "location",
    "at": [
-    1907.1,
-    442.3
+    1791.5,
+    230.4
    ],
    "label": [
-    1820,
-    372
+    1791.5,
+    244.4
    ],
-   "enter": null,
    "examine": "Half a tower and a staircase to nowhere. Someone has been sleeping in it.",
    "icon": "location"
+  },
+  {
+   "id": "lake_veridian",
+   "name": "Lake Veridian",
+   "subtitle": "The Great Lake",
+   "kind": "landmark",
+   "banner": [
+    1270,
+    282
+   ],
+   "bannerSize": "large"
   },
   {
    "id": "lakeside_road",
    "name": "Lakeside Road",
    "kind": "road",
    "at": [
-    1214.3,
-    1031.4
+    1078.1,
+    401.4
    ],
    "banner": [
-    1102.9,
-    977.1
-   ],
-   "icon": null,
-   "bannerArt": [
-    1143,
-    1017
+    1078,
+    446
    ]
   },
   {
@@ -274,14 +220,13 @@
    "name": "Fisher’s Dock",
    "kind": "location",
    "at": [
-    1128.6,
-    794.0
+    1147.0,
+    363.3
    ],
    "label": [
-    1128,
-    808
+    1147.0,
+    377.3
    ],
-   "enter": null,
    "examine": "Three boats, one of them sound. The fisherman will not row out after dark.",
    "shop": true,
    "icon": "shop"
@@ -291,56 +236,167 @@
    "name": "The Old Mill",
    "kind": "location",
    "at": [
-    235.7,
-    871.4
+    683.6,
+    332.6
    ],
    "label": [
-    318,
-    836
+    683.6,
+    348.6
    ],
-   "enter": null,
    "examine": "The Hollin boy was taken here. The sails still turn, though no one works them.",
    "icon": "side_quest"
   },
   {
-   "id": "lake_veridian",
-   "name": "Lake Veridian",
-   "subtitle": "The Great Lake",
-   "kind": "landmark",
-   "at": null,
-   "bannerSize": "large",
-   "banner": [
-    1391.4,
-    702.3
+   "id": "frostcrown",
+   "name": "Frostcrown Ridge",
+   "subtitle": "The frozen pass",
+   "kind": "dungeon",
+   "at": [
+    394.6,
+    601.0
    ],
-   "icon": null,
-   "bannerArt": [
-    1371,
-    702
+   "banner": [
+    214,
+    330
+   ],
+   "examine": "Snow all year above the tree line. The pass over the ridge is older than any map of it.",
+   "icon": "dungeon"
+  },
+  {
+   "id": "watchers_keep",
+   "name": "The Watcher’s Keep",
+   "subtitle": "The last garrison",
+   "kind": "location",
+   "at": [
+    526.1,
+    543.7
+   ],
+   "banner": [
+    628,
+    470
+   ],
+   "examine": "A beacon burns on the tower every night. Few remember who ordered it lit.",
+   "rest": true,
+   "icon": "location"
+  },
+  {
+   "id": "ironspine",
+   "name": "The Ironspine Pass",
+   "kind": "road",
+   "at": [
+    931.3,
+    605.6
+   ],
+   "banner": [
+    944,
+    652
    ]
+  },
+  {
+   "id": "greenholt",
+   "name": "Greenholt Fields",
+   "subtitle": "Farms and a windmill",
+   "kind": "location",
+   "at": [
+    769.9,
+    791.0
+   ],
+   "banner": [
+    812,
+    872
+   ],
+   "examine": "Barley, sheep and a mill that still works. The farmers bar their doors at dusk.",
+   "rest": true,
+   "shop": true,
+   "icon": "location"
+  },
+  {
+   "id": "fallen_shrine",
+   "name": "The Fallen Shrine",
+   "subtitle": "A saint’s broken altar",
+   "kind": "location",
+   "at": [
+    427.3,
+    805.4
+   ],
+   "banner": [
+    430,
+    832
+   ],
+   "examine": "A broken arch over a statue no one can name. Someone still lights the candles.",
+   "rest": true,
+   "icon": "location"
+  },
+  {
+   "id": "drowned_ruins",
+   "name": "The Drowned Ruins",
+   "subtitle": "Ancient relics",
+   "kind": "dungeon",
+   "at": [
+    1504.0,
+    601.6
+   ],
+   "banner": [
+    1640,
+    652
+   ],
+   "examine": "A castle the river took back. Blue light moves in the flooded hall.",
+   "icon": "dungeon"
+  },
+  {
+   "id": "sorrowing_marsh",
+   "name": "The Sorrowing Marsh",
+   "subtitle": "Where the drowned walk",
+   "kind": "dungeon",
+   "at": [
+    1360.3,
+    904.3
+   ],
+   "banner": [
+    1404,
+    944
+   ],
+   "examine": "Dead trees and black water. Lights move out on the marsh where no one walks.",
+   "icon": "dungeon"
   },
   {
    "id": "j_east",
    "kind": "junction",
    "at": [
-    1378.6,
-    445.4
+    1218.1,
+    172.0
    ]
   },
   {
    "id": "j_south",
    "kind": "junction",
    "at": [
-    892.9,
-    878.6
+    869.4,
+    369.3
    ]
   },
   {
    "id": "j_shore",
    "kind": "junction",
    "at": [
-    1757.1,
-    463.1
+    1442.9,
+    222.4
+   ]
+  },
+  {
+   "id": "j_cross",
+   "kind": "junction",
+   "at": [
+    791.4,
+    502.8
+   ]
+  },
+  {
+   "id": "j_fields",
+   "kind": "junction",
+   "at": [
+    855.6,
+    755.7
    ]
   }
  ],
@@ -355,39 +411,27 @@
    "painted": true,
    "points": [
     [
-     521.1,
-     728.0
+     808.6,
+     300.5
     ],
     [
-     520,
-     640
+     777.6,
+     295.9
     ],
     [
-     470,
-     600
+     740.6,
+     279.8
     ],
     [
-     400,
-     572
+     724.6,
+     255.8
     ],
     [
-     350,
-     548
-    ],
-    [
-     318,
-     528
-    ],
-    [
-     290,
-     488
-    ],
-    [
-     262,
-     452
+     702.6,
+     220.8
     ]
    ],
-   "length": 415.1
+   "length": 141.9
   },
   {
    "id": "graveyard_steps",
@@ -398,82 +442,70 @@
    "painted": false,
    "points": [
     [
-     262.0,
-     452.0
+     702.6,
+     220.8
     ],
     [
-     205,
-     470
-    ],
-    [
-     148.0,
-     470.0
+     593.6,
+     121.3
     ]
    ],
-   "length": 116.8
+   "length": 147.6
   },
   {
    "id": "whisper_1",
    "a": "ashford",
    "b": "whispering_path",
    "road": "whisper",
-   "hours": 0.75,
+   "hours": 0.5,
    "danger": 1,
    "painted": true,
    "points": [
     [
-     511.1,
-     734.0
+     808.6,
+     300.5
     ],
     [
-     690,
-     795
+     843.0,
+     289.0
     ],
     [
-     860,
-     760
+     883.2,
+     270.7
     ],
     [
-     930,
-     620
-    ],
-    [
-     985.7,
-     560.0
+     942.8,
+     234.2
     ]
    ],
-   "length": 601.0
+   "length": 150.3
   },
   {
    "id": "whisper_2",
    "a": "whispering_path",
    "b": "stonebridge",
-   "hours": 0.75,
+   "hours": 0.5,
    "danger": 2,
    "painted": true,
    "points": [
     [
-     985.7,
-     560.0
+     942.8,
+     234.2
     ],
     [
-     1085.7,
-     533.4
+     1009.3,
+     227.6
     ],
     [
-     1142.9,
-     514.9
+     1064.4,
+     209.3
     ],
     [
-     1188.6,
-     519.4
-    ],
-    [
-     1235.7,
-     478.6
+     1132.0,
+     171.0
     ]
    ],
-   "length": 271.8
+   "length": 202.6
   },
   {
    "id": "bridge_east",
@@ -484,19 +516,19 @@
    "painted": true,
    "points": [
     [
-     1235.7,
-     478.6
+     1132.0,
+     171.0
     ],
     [
-     1331.4,
-     458.2
+     1199.7,
+     180.6
     ],
     [
-     1378.6,
-     445.4
+     1218.1,
+     172.0
     ]
    ],
-   "length": 146.8
+   "length": 88.7
   },
   {
    "id": "camp_spur",
@@ -507,115 +539,115 @@
    "painted": false,
    "points": [
     [
-     1378.6,
-     445.4
+     1218.1,
+     172.0
     ],
     [
-     1428.6,
-     491.4
+     1261.6,
+     178.9
     ]
    ],
-   "length": 67.9
+   "length": 44.0
   },
   {
    "id": "shadowed_1",
    "a": "j_east",
    "b": "shadowed_trail",
-   "hours": 0.75,
+   "hours": 0.25,
    "danger": 3,
    "painted": true,
    "points": [
     [
-     1378.6,
-     445.4
+     1218.1,
+     172.0
     ],
     [
-     1328.6,
-     366.8
-    ],
-    [
-     1264.3,
-     289.8
+     1188.2,
+     122.0
     ]
    ],
-   "length": 193.5
+   "length": 58.3
   },
   {
    "id": "shadowed_2",
    "a": "shadowed_trail",
    "b": "splitwood",
-   "hours": 1.0,
+   "hours": 0.25,
    "danger": 3,
    "painted": true,
    "points": [
     [
-     1264.3,
-     289.8
+     1188.2,
+     122.0
     ],
     [
-     1292.9,
-     221.9
+     1167.6,
+     86.0
     ],
     [
-     1357.1,
-     150.9
-    ],
-    [
-     1378.6,
-     63.6
-    ],
-    [
-     1414.3,
-     17.8
+     1153.8,
+     60.4
     ]
    ],
-   "length": 317.4
+   "length": 70.6
   },
   {
    "id": "ridge_1",
    "a": "j_east",
-   "b": "morlaine",
-   "hours": 1.0,
+   "b": "hollow_ridge",
+   "hours": 0.5,
    "danger": 2,
    "painted": true,
    "points": [
     [
-     1378.6,
-     445.4
+     1218.1,
+     172.0
     ],
     [
-     1485.7,
-     361.1
+     1273.1,
+     152.1
     ],
     [
-     1572.9,
-     396.3
+     1341.9,
+     125.9
+    ],
+    [
+     1390.1,
+     114.2
     ]
    ],
-   "length": 230.3
+   "length": 181.7
   },
   {
    "id": "ridge_2",
-   "a": "morlaine",
-   "b": "hollow_ridge",
+   "a": "hollow_ridge",
+   "b": "morlaine",
    "hours": 0.75,
    "danger": 3,
    "painted": true,
    "points": [
     [
-     1572.9,
-     396.3
+     1390.1,
+     114.2
     ],
     [
-     1714.3,
-     332.5
+     1447.5,
+     144.9
     ],
     [
-     1828.6,
-     291.6
+     1504.8,
+     129.8
+    ],
+    [
+     1555.3,
+     165.7
+    ],
+    [
+     1540.3,
+     226.2
     ]
    ],
-   "length": 276.5
+   "length": 248.6
   },
   {
    "id": "lakeside_1",
@@ -627,203 +659,506 @@
    "painted": true,
    "points": [
     [
-     511.1,
-     734.0
+     808.6,
+     300.5
     ],
     [
-     800.0,
-     857.1
+     816.6,
+     323.4
     ],
     [
-     892.9,
-     878.6
+     843.0,
+     349.8
+    ],
+    [
+     869.4,
+     369.3
     ]
    ],
-   "length": 409.4
+   "length": 94.4
   },
   {
    "id": "lakeside_2",
    "a": "j_south",
    "b": "lakeside_road",
-   "hours": 1.0,
+   "hours": 0.5,
    "danger": 1,
    "painted": true,
    "points": [
     [
-     892.9,
-     878.6
+     869.4,
+     369.3
     ],
     [
-     964.3,
-     928.6
+     917.6,
+     402.0
     ],
     [
-     1000.0,
-     987.7
+     965.7,
+     398.9
     ],
     [
-     1085.7,
-     1015.6
+     1020.8,
+     397.7
     ],
     [
-     1214.3,
-     1031.4
+     1078.1,
+     401.4
     ]
    ],
-   "length": 375.9
+   "length": 219.0
   },
   {
    "id": "lakeside_3",
    "a": "lakeside_road",
    "b": "j_shore",
-   "hours": 2.0,
+   "hours": 1.25,
    "danger": 2,
    "painted": true,
    "points": [
     [
-     1214.3,
-     1031.4
+     1078.1,
+     401.4
     ],
     [
-     1371.4,
-     1037.1
+     1147.0,
+     403.7
     ],
     [
-     1542.9,
-     1015.8
+     1238.7,
+     402.0
     ],
     [
-     1685.7,
-     959.8
+     1330.5,
+     390.9
     ],
     [
-     1785.7,
-     869.3
+     1401.6,
+     345.0
     ],
     [
-     1821.4,
-     742.9
+     1433.7,
+     318.9
     ],
     [
-     1802.9,
-     627.4
-    ],
-    [
-     1757.1,
-     463.1
+     1442.9,
+     222.4
     ]
    ],
-   "length": 1037.2
+   "length": 476.1
   },
   {
    "id": "lakeside_4",
    "a": "j_shore",
    "b": "morlaine",
-   "hours": 0.75,
+   "hours": 0.5,
    "danger": 3,
    "painted": true,
    "points": [
     [
-     1757.1,
-     463.1
+     1442.9,
+     222.4
     ],
     [
-     1671.4,
-     422.0
+     1497.9,
+     207.6
     ],
     [
-     1572.9,
-     396.3
+     1559.9,
+     195.4
+    ],
+    [
+     1540.3,
+     226.2
     ]
    ],
-   "length": 196.8
+   "length": 156.7
   },
   {
    "id": "tower_spur",
-   "a": "j_shore",
+   "a": "morlaine",
    "b": "ruined_watchtower",
-   "hours": 0.5,
+   "hours": 0.75,
    "danger": 2,
    "painted": false,
    "points": [
     [
-     1757.1,
-     463.1
+     1540.3,
+     226.2
     ],
     [
-     1842.9,
-     450.3
+     1709.0,
+     213.7
     ],
     [
-     1907.1,
-     442.3
+     1791.5,
+     230.4
     ]
    ],
-   "length": 151.4
+   "length": 253.3
   },
   {
    "id": "dock_spur",
-   "a": "j_south",
+   "a": "lakeside_road",
    "b": "fishers_dock",
-   "hours": 0.5,
+   "hours": 0.25,
    "danger": 0,
    "painted": false,
    "points": [
     [
-     892.9,
-     878.6
+     1078.1,
+     401.4
     ],
     [
-     971.4,
-     814.3
+     1135.5,
+     403.7
     ],
     [
-     1128.6,
-     794.0
+     1147.0,
+     363.3
     ]
    ],
-   "length": 260.0
+   "length": 99.5
   },
   {
    "id": "mill_path",
    "a": "ashford",
    "b": "old_mill",
    "road": "mill",
-   "hours": 0.5,
+   "hours": 0.25,
    "danger": 1,
    "painted": false,
    "points": [
     [
-     511.1,
-     734.0
+     808.6,
+     300.5
     ],
     [
-     542.9,
-     857.1
+     779.9,
+     312.0
     ],
     [
-     371.4,
-     913.9
+     734.1,
+     325.7
     ],
     [
-     235.7,
-     871.4
+     683.6,
+     332.6
     ]
    ],
-   "length": 450.0
+   "length": 129.7
+  },
+  {
+   "id": "south_1",
+   "a": "j_south",
+   "b": "j_cross",
+   "hours": 0.5,
+   "danger": 1,
+   "painted": true,
+   "points": [
+    [
+     869.4,
+     369.3
+    ],
+    [
+     835.0,
+     403.7
+    ],
+    [
+     802.9,
+     447.8
+    ],
+    [
+     786.8,
+     469.0
+    ],
+    [
+     791.4,
+     502.8
+    ]
+   ],
+   "length": 163.9
+  },
+  {
+   "id": "keep_road",
+   "a": "j_cross",
+   "b": "watchers_keep",
+   "hours": 0.75,
+   "danger": 2,
+   "painted": true,
+   "points": [
+    [
+     791.4,
+     502.8
+    ],
+    [
+     734.1,
+     521.1
+    ],
+    [
+     672.1,
+     543.1
+    ],
+    [
+     607.9,
+     571.7
+    ],
+    [
+     557.4,
+     564.2
+    ],
+    [
+     526.1,
+     543.7
+    ]
+   ],
+   "length": 284.7
+  },
+  {
+   "id": "frost_road",
+   "a": "watchers_keep",
+   "b": "frostcrown",
+   "hours": 0.5,
+   "danger": 3,
+   "painted": true,
+   "points": [
+    [
+     526.1,
+     543.7
+    ],
+    [
+     481.7,
+     519.8
+    ],
+    [
+     442.7,
+     564.8
+    ],
+    [
+     394.6,
+     601.0
+    ]
+   ],
+   "length": 170.2
+  },
+  {
+   "id": "south_2",
+   "a": "j_cross",
+   "b": "ironspine",
+   "hours": 0.5,
+   "danger": 2,
+   "painted": true,
+   "points": [
+    [
+     791.4,
+     502.8
+    ],
+    [
+     825.8,
+     550.0
+    ],
+    [
+     871.7,
+     584.9
+    ],
+    [
+     931.3,
+     605.6
+    ]
+   ],
+   "length": 179.2
+  },
+  {
+   "id": "south_3",
+   "a": "ironspine",
+   "b": "j_fields",
+   "hours": 0.5,
+   "danger": 1,
+   "painted": true,
+   "points": [
+    [
+     931.3,
+     605.6
+    ],
+    [
+     954.3,
+     636.1
+    ],
+    [
+     931.3,
+     700.9
+    ],
+    [
+     887.7,
+     743.6
+    ],
+    [
+     855.6,
+     755.7
+    ]
+   ],
+   "length": 202.3
+  },
+  {
+   "id": "fields_spur",
+   "a": "j_fields",
+   "b": "greenholt",
+   "hours": 0.25,
+   "danger": 0,
+   "painted": true,
+   "points": [
+    [
+     855.6,
+     755.7
+    ],
+    [
+     821.2,
+     781.6
+    ],
+    [
+     769.9,
+     791.0
+    ]
+   ],
+   "length": 95.2
+  },
+  {
+   "id": "shrine_road",
+   "a": "j_fields",
+   "b": "fallen_shrine",
+   "hours": 1.25,
+   "danger": 2,
+   "painted": true,
+   "points": [
+    [
+     855.6,
+     755.7
+    ],
+    [
+     791.4,
+     764.1
+    ],
+    [
+     711.1,
+     778.6
+    ],
+    [
+     619.4,
+     795.8
+    ],
+    [
+     539.1,
+     802.0
+    ],
+    [
+     463.4,
+     798.3
+    ],
+    [
+     427.3,
+     805.4
+    ]
+   ],
+   "length": 432.8
+  },
+  {
+   "id": "ruins_road",
+   "a": "ironspine",
+   "b": "drowned_ruins",
+   "hours": 1.75,
+   "danger": 3,
+   "painted": true,
+   "points": [
+    [
+     931.3,
+     605.6
+    ],
+    [
+     1009.3,
+     618.9
+    ],
+    [
+     1101.1,
+     614.1
+    ],
+    [
+     1192.8,
+     603.3
+    ],
+    [
+     1261.6,
+     596.4
+    ],
+    [
+     1348.8,
+     601.0
+    ],
+    [
+     1433.7,
+     613.2
+    ],
+    [
+     1509.4,
+     594.2
+    ],
+    [
+     1504.0,
+     601.6
+    ]
+   ],
+   "length": 592.8
+  },
+  {
+   "id": "marsh_road",
+   "a": "j_fields",
+   "b": "sorrowing_marsh",
+   "hours": 1.5,
+   "danger": 3,
+   "painted": true,
+   "points": [
+    [
+     855.6,
+     755.7
+    ],
+    [
+     917.6,
+     790.4
+    ],
+    [
+     1009.3,
+     819.5
+    ],
+    [
+     1101.1,
+     846.5
+    ],
+    [
+     1192.8,
+     879.1
+    ],
+    [
+     1284.6,
+     895.2
+    ],
+    [
+     1360.3,
+     904.3
+    ]
+   ],
+   "length": 529.7
   }
  ],
  "travel": {
   "pxPerSecond": 120,
   "hoursPerPixel": null,
-  "note": "hours per edge are in the edge; the token moves at pxPerSecond along the polyline"
+  "note": "hours per edge are in the edge (its length at 360 px an hour, in quarter hours); the token moves at pxPerSecond along the polyline"
  },
  "ambient": {
   "lights": [
    {
     "at": [
-     457.3,
-     681.4
+     861.6,
+     261.5
     ],
     "color": "#FFB060",
     "radius": 16,
@@ -831,8 +1166,8 @@
    },
    {
     "at": [
-     475.3,
-     690.4
+     797.6,
+     267.0
     ],
     "color": "#FFB060",
     "radius": 16,
@@ -840,71 +1175,8 @@
    },
    {
     "at": [
-     511.3,
-     708.4
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     529.3,
-     717.4
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     615.9,
-     690.1
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     597.9,
-     699.1
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     579.9,
-     708.1
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     561.9,
-     717.1
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     488.3,
-     705.4
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     521.1,
-     627.0
+     809.6,
+     211.0
     ],
     "color": "#FFF6D3",
     "radius": 16,
@@ -912,8 +1184,8 @@
    },
    {
     "at": [
-     561.1,
-     627.0
+     849.6,
+     211.0
     ],
     "color": "#FFF6D3",
     "radius": 16,
@@ -921,8 +1193,8 @@
    },
    {
     "at": [
-     644.5,
-     763.9
+     861.6,
+     281.0
     ],
     "color": "#FFB060",
     "radius": 16,
@@ -930,125 +1202,8 @@
    },
    {
     "at": [
-     671.5,
-     777.4
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     680.5,
-     781.9
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     689.5,
-     786.4
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     655.5,
-     767.4
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     676.3,
-     694.6
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     703.3,
-     708.1
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     712.3,
-     712.6
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     732.1,
-     731.5
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     759.1,
-     745.0
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     768.1,
-     749.5
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     615.1,
-     747.2
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     489.7,
-     775.8
-    ],
-    "color": "#94FF7F",
-    "radius": 16,
-    "kind": "cold"
-   },
-   {
-    "at": [
-     512.3,
-     785.6
-    ],
-    "color": "#94FF7F",
-    "radius": 16,
-    "kind": "cold"
-   },
-   {
-    "at": [
-     262.8,
-     790.7
+     875.1,
+     300.8
     ],
     "color": "#FF3F35",
     "radius": 16,
@@ -1056,8 +1211,8 @@
    },
    {
     "at": [
-     271.8,
-     795.2
+     884.1,
+     305.3
     ],
     "color": "#FF3F35",
     "radius": 16,
@@ -1065,8 +1220,8 @@
    },
    {
     "at": [
-     280.8,
-     799.7
+     893.1,
+     309.8
     ],
     "color": "#FF3F35",
     "radius": 16,
@@ -1074,8 +1229,71 @@
    },
    {
     "at": [
-     289.8,
-     804.2
+     752.6,
+     251.5
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     834.6,
+     334.5
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     818.6,
+     324.5
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     802.6,
+     261.5
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     858.6,
+     289.5
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     758.6,
+     283.5
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     814.6,
+     311.5
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     551.1,
+     140.1
     ],
     "color": "#FF3F35",
     "radius": 16,
@@ -1083,8 +1301,8 @@
    },
    {
     "at": [
-     298.8,
-     808.7
+     565.1,
+     147.1
     ],
     "color": "#FF3F35",
     "radius": 16,
@@ -1092,8 +1310,8 @@
    },
    {
     "at": [
-     532.3,
-     854.6
+     579.1,
+     154.1
     ],
     "color": "#FF3F35",
     "radius": 16,
@@ -1101,98 +1319,8 @@
    },
    {
     "at": [
-     493.3,
-     881.1
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     612.1,
-     880.5
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     441.8,
-     684.6
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     552.3,
-     708.0
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     715.3,
-     790.6
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     826.5,
-     750.4
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     887.2,
-     728.4
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     476.9,
-     805.2
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     385.5,
-     790.6
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     656.8,
-     757.7
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     180.4,
-     445.2
+     593.1,
+     161.1
     ],
     "color": "#FF3F35",
     "radius": 16,
@@ -1200,8 +1328,8 @@
    },
    {
     "at": [
-     194.4,
-     452.2
+     607.1,
+     168.1
     ],
     "color": "#FF3F35",
     "radius": 16,
@@ -1209,8 +1337,8 @@
    },
    {
     "at": [
-     208.4,
-     459.2
+     621.1,
+     175.1
     ],
     "color": "#FF3F35",
     "radius": 16,
@@ -1218,8 +1346,8 @@
    },
    {
     "at": [
-     222.4,
-     466.2
+     683.6,
+     169.3
     ],
     "color": "#FF3F35",
     "radius": 16,
@@ -1227,8 +1355,17 @@
    },
    {
     "at": [
-     236.4,
-     473.2
+     689.6,
+     188.3
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     587.6,
+     116.3
     ],
     "color": "#FF3F35",
     "radius": 16,
@@ -1236,26 +1373,8 @@
    },
    {
     "at": [
-     250.4,
-     480.2
-    ],
-    "color": "#FF3F35",
-    "radius": 16,
-    "kind": "red"
-   },
-   {
-    "at": [
-     312.9,
-     474.4
-    ],
-    "color": "#FF3F35",
-    "radius": 16,
-    "kind": "red"
-   },
-   {
-    "at": [
-     318.9,
-     493.4
+     519.6,
+     157.3
     ],
     "color": "#FFB060",
     "radius": 16,
@@ -1263,17 +1382,8 @@
    },
    {
     "at": [
-     201.9,
-     408.9
-    ],
-    "color": "#FF3F35",
-    "radius": 16,
-    "kind": "red"
-   },
-   {
-    "at": [
-     98.9,
-     467.4
+     713.6,
+     165.3
     ],
     "color": "#FFB060",
     "radius": 16,
@@ -1281,8 +1391,8 @@
    },
    {
     "at": [
-     382.9,
-     485.4
+     1059.4,
+     155.2
     ],
     "color": "#FFB060",
     "radius": 16,
@@ -1290,8 +1400,8 @@
    },
    {
     "at": [
-     1132.3,
-     467.3
+     1069.3,
+     171.4
     ],
     "color": "#FFB060",
     "radius": 16,
@@ -1299,8 +1409,8 @@
    },
    {
     "at": [
-     1147.7,
-     482.4
+     1194.8,
+     134.5
     ],
     "color": "#FFB060",
     "radius": 16,
@@ -1308,8 +1418,8 @@
    },
    {
     "at": [
-     1323.7,
-     418.7
+     1204.7,
+     150.7
     ],
     "color": "#FFB060",
     "radius": 16,
@@ -1317,17 +1427,8 @@
    },
    {
     "at": [
-     1339.1,
-     433.9
-    ],
-    "color": "#FFB060",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1584.9,
-     341.8
+     1552.3,
+     171.7
     ],
     "color": "#FF351F",
     "radius": 16,
@@ -1335,8 +1436,8 @@
    },
    {
     "at": [
-     1610.9,
-     354.8
+     1578.3,
+     184.7
     ],
     "color": "#FF351F",
     "radius": 16,
@@ -1344,8 +1445,8 @@
    },
    {
     "at": [
-     1636.9,
-     367.8
+     1604.3,
+     197.7
     ],
     "color": "#FF351F",
     "radius": 16,
@@ -1353,8 +1454,8 @@
    },
    {
     "at": [
-     1564.4,
-     372.0
+     1531.8,
+     202.0
     ],
     "color": "#FF351F",
     "radius": 16,
@@ -1362,8 +1463,8 @@
    },
    {
     "at": [
-     1585.4,
-     382.5
+     1552.8,
+     212.5
     ],
     "color": "#FF351F",
     "radius": 16,
@@ -1371,8 +1472,8 @@
    },
    {
     "at": [
-     1592.9,
-     361.3
+     1560.3,
+     191.2
     ],
     "color": "#FF351F",
     "radius": 26,
@@ -1380,8 +1481,8 @@
    },
    {
     "at": [
-     1714.9,
-     377.3
+     1682.3,
+     207.2
     ],
     "color": "#FF351F",
     "radius": 16,
@@ -1389,125 +1490,8 @@
    },
    {
     "at": [
-     885.7,
-     589.1
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1000.0,
-     539.1
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1050.0,
-     982.0
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1257.1,
-     1013.4
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1442.9,
-     1016.3
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1721.4,
-     917.7
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1814.3,
-     724.9
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1421.4,
-     393.9
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1314.3,
-     334.1
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1542.9,
-     359.4
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1764.3,
-     472.9
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     771.4,
-     853.4
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     542.9,
-     656.6
-    ],
-    "color": "#FF9A40",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     217.7,
-     866.4
+     515.1,
+     453.2
     ],
     "color": "#FFB060",
     "radius": 16,
@@ -1515,8 +1499,8 @@
    },
    {
     "at": [
-     1128.6,
-     778.0
+     477.1,
+     427.2
     ],
     "color": "#FFB060",
     "radius": 16,
@@ -1524,8 +1508,296 @@
    },
    {
     "at": [
-     1422.6,
-     488.4
+     496.1,
+     402.7
+    ],
+    "color": "#FF9A40",
+    "radius": 26,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     528.6,
+     525.0
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     518.6,
+     530.0
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1626.0,
+     574.6
+    ],
+    "color": "#5AA0FF",
+    "radius": 16,
+    "kind": "cold"
+   },
+   {
+    "at": [
+     1642.0,
+     582.6
+    ],
+    "color": "#5AA0FF",
+    "radius": 16,
+    "kind": "cold"
+   },
+   {
+    "at": [
+     1600.0,
+     591.6
+    ],
+    "color": "#5AA0FF",
+    "radius": 26,
+    "kind": "cold"
+   },
+   {
+    "at": [
+     417.3,
+     792.4
+    ],
+    "color": "#FFC070",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     861.0,
+     271.0
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     960.8,
+     216.3
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1096.1,
+     383.4
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1256.7,
+     384.7
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1348.5,
+     373.3
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1451.7,
+     279.9
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1291.1,
+     135.0
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1408.1,
+     94.5
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     843.8,
+     532.5
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     949.3,
+     587.6
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     752.1,
+     504.0
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1119.1,
+     595.8
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1451.7,
+     579.8
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     905.7,
+     725.5
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     729.1,
+     761.9
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1027.3,
+     802.2
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     453.8,
+     536.5
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     557.1,
+     783.9
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1185.6,
+     68.5
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1704.0,
+     194.2
+    ],
+    "color": "#FF9A40",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     665.6,
+     327.6
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     940.9,
+     835.9
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     782.0,
+     785.7
+    ],
+    "color": "#94FF7F",
+    "radius": 16,
+    "kind": "cold"
+   },
+   {
+    "at": [
+     795.9,
+     791.2
+    ],
+    "color": "#94FF7F",
+    "radius": 16,
+    "kind": "cold"
+   },
+   {
+    "at": [
+     1147.0,
+     347.3
+    ],
+    "color": "#FFB060",
+    "radius": 16,
+    "kind": "warm"
+   },
+   {
+    "at": [
+     1255.6,
+     175.9
     ],
     "color": "#FF8A30",
     "radius": 26,
@@ -1533,75 +1805,72 @@
    },
    {
     "at": [
-     808.0,
-     666.4
+     412.6,
+     575.0
     ],
-    "color": "#FFC070",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1386.6,
-     444.4
-    ],
-    "color": "#FFC070",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     993.7,
-     924.3
-    ],
-    "color": "#FFC070",
-    "radius": 16,
-    "kind": "warm"
-   },
-   {
-    "at": [
-     1765.1,
-     483.9
-    ],
-    "color": "#FFC070",
+    "color": "#FF9940",
     "radius": 16,
     "kind": "warm"
    }
   ],
   "smoke": [
    [
-    534.9,
-    588.1
+    824.6,
+    193.5
    ],
    [
-    604.9,
-    621.1
+    850.6,
+    204.5
    ],
    [
-    691.1,
-    684.6
+    756.6,
+    188.5
    ],
    [
-    713.3,
-    625.1
+    838.6,
+    271.5
    ],
    [
-    778.1,
-    650.5
+    742.6,
+    248.5
    ],
    [
-    505.3,
-    724.7
+    774.6,
+    277.5
+   ],
+   [
+    884.6,
+    283.5
+   ],
+   [
+    712.6,
+    233.5
+   ],
+   [
+    769.9,
+    702.2
+   ],
+   [
+    823.9,
+    716.2
+   ],
+   [
+    793.9,
+    747.2
+   ],
+   [
+    719.9,
+    713.2
    ]
   ],
   "moon": [
-   1735,
-   58
+   232,
+   46
   ],
   "bats": {
    "center": [
-    1643,
-    270
+    1610.3,
+    71.2
    ],
    "radius": [
     120,
@@ -1667,40 +1936,6 @@
    "Drive back the forces of Hell"
   ]
  },
- "referenceBoardRoute": [
-  [
-   521.1,
-   728.0
-  ],
-  [
-   520,
-   640
-  ],
-  [
-   470,
-   600
-  ],
-  [
-   400,
-   572
-  ],
-  [
-   350,
-   548
-  ],
-  [
-   318,
-   528
-  ],
-  [
-   290,
-   488
-  ],
-  [
-   262,
-   452
-  ]
- ],
- "bannerNote": "Godot build: banner = the centre of the parchment banner in UI pixels, taken from reference/world/world_map_board.html (the layout of world_map_with_ui_1920x1080.png). The earlier values are kept as bannerArt. iconsAt = top-left of the row of location icons where the board places them; other nodes get the row under their banner or label. The Undercroft icons go under its label (on the board they cover the label text); the camp icons sit right of its label (under it they hide behind the Stonebridge banner).",
- "labelNote": "Godot build: label = the centre-top of the small label in UI pixels (the Undercroft label moved to where the board draws it; the old value is labelArt)."
+ "bannerNote": "Expanded map (reference/world/world_map_expanded_concept.png): banner = the centre of the parchment banner in UI pixels, placed beside what it names on the rendered map and clear of the map panels. Ashford stands where the concept says \"Elderwood Village\"; Morlaine House is not on the concept and sits at the end of the Hollow Ridge Path.",
+ "labelNote": "label = the centre-top of the small label in UI pixels, just under the place."
 }

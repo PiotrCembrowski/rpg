@@ -206,3 +206,55 @@ the handoff's docs, references and tools stay in `handoff/`.
   - The info panel sits 56 px right of the node (left near the edge).
   - No shop yet: Trade shows "The trader has nothing to sell yet.". The board draws a coin at Ashford, but its data has no shop.
   - Esc on the map only deselects. The pause menu (with Rest) and the Tab quest log come in M8.
+
+## Expanded world map (after M6)
+
+- Asked for: a new world map based on the expanded painted concept, made like the existing one.
+- The concept is kept as `reference/world/world_map_expanded_concept.png`.
+- How it was made: with the same voxel diorama generator as the first map (`tools/voxel_generator`), which reproduces
+  the shipped `world_map_art_1920x1080.png` at 0.00%.
+  - `worldmap_expanded.py` builds the new scene with the same materials, buildings (`wmb.py`), night light, sky, mist
+    and post-processing. Every layout position is a pixel of the concept.
+  - `export_world_expanded.py OUT` writes `bg.png`, `water_mask.png` and `world.json` in the game's format.
+  - Running the export again reproduces the shipped files byte for byte.
+  - To run it:
+    - `gcc -O3 -march=native -fopenmp -shared -fPIC vox.c -o libvox.so -lm`
+    - `pip install numpy scipy matplotlib pillow`
+    - about 2 minutes on 4 cores.
+  - The new art is also kept as `reference/world/world_map_expanded_art_1920x1080.png`. The game's art-only capture
+    matches it at 0.00%. The old map's art and references stay in `reference/world/`.
+- What is on the map:
+  - Kept from the first map: Saint Jude's with its graveyard and the Undercroft, Ashford (a compact town: hall, market,
+    chapel, six houses, the square), the Old Mill, the Whispering Path, the Stonebridge, the Traveller's Camp, the
+    Shadowed Trail, the Splitwood, the Hollow Ridge Path, Morlaine House, the Ruined Watchtower, Lake Veridian with
+    Fisher's Dock, and the Lakeside Road.
+  - New from the concept:
+    - Frostcrown Ridge, a snowy range;
+    - the Watcher's Keep, a beacon tower on a crag;
+    - the Ironspine Pass;
+    - the Fallen Shrine, below a waterfall;
+    - Greenholt Fields, with farms and a windmill;
+    - the Drowned Ruins, a flooded castle with blue light;
+    - the Sorrowing Marsh, with dead trees, gothic ruins and a boat.
+  - Also new: rivers with three waterfalls, four plank bridges and torches along the new roads.
+- The travel graph has 21 places (it was 14), 5 junctions and 26 roads. Each place has a banner or label, as
+  before. Banners are placed by hand beside what they name, clear of the map's panels.
+- `Data` and the game code are unchanged; only `assets/world/*.png`, `data/world.json` and the M6 tests (new
+  distances, routes and directions) changed. The in-game driver went from the Ashford church gate to the map
+  (token on the church road), then to the Watcher's Keep (Rest / Leave), then to Morlaine (enters E1).
+- TODO(design):
+  - Ashford stands where the concept says "Elderwood Village", because the game's town is Ashford. Morlaine House is
+    not on the concept; it sits at the end of the Hollow Ridge Path, as on the first map.
+  - The new places have no scenes yet. On arrival they offer Rest, Trade or Leave:
+    - Frostcrown, the Drowned Ruins and the Sorrowing Marsh are dungeons (Leave only);
+    - the Keep and the Shrine are rest points;
+    - Greenholt is a rest point and a shop.
+  - Travel time is now each road's length at 360 px an hour, in quarter hours. The new map covers about twice the
+    ground at the same pixel size, so per-pixel time is about 2.2 times the first map's. The two short walks (the
+    graveyard steps and the camp spur) keep their 0.1 h.
+  - The new dangers: Keep, Ironspine and Shrine roads 2; Frostcrown, ruins and marsh roads 3; the fields 0–1.
+  - The scale bar still says "4 leagues".
+  - The concept's legend entry "Ancient" and its "km" scale are not used; the game keeps its own legend.
+  - Grass meadows, mist banks and the moon (top-left, mostly behind the compass) are the generator's own choices.
+- Also fixed: the map no longer calls `grab_focus()` on the action list. That list reads keys without focus, and the
+  call only printed a warning.

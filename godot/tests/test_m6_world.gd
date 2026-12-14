@@ -39,24 +39,24 @@ func test_every_non_junction_node_reachable_from_ashford() -> void:
 	for id: String in g.order:
 		if g.node(id).get("at") is Array:
 			assert_has(r, id)
-	assert_eq(g.selectable_ids().size(), 14, "14 places to travel to")
+	assert_eq(g.selectable_ids().size(), 21, "21 places to travel to")
 
 
 func test_junctions_and_the_lake_are_not_selectable() -> void:
-	for id: String in ["j_east", "j_south", "j_shore", "lake_veridian"]:
+	for id: String in ["j_east", "j_south", "j_shore", "j_cross", "j_fields", "lake_veridian"]:
 		assert_false(g.selectable(id), id)
 	assert_true(g.selectable("morlaine"))
 
 
 func test_dijkstra_path_and_time() -> void:
-	# Ashford → Morlaine: by the Whispering Path and the bridge (1149.9) beats the lake road
+	# Ashford → Morlaine: by the Whispering Path, the bridge and the Hollow Ridge (871.9) beats the lake road (946.2)
 	var r: Array[Dictionary] = g.route("ashford", "morlaine")
 	var via: Array[String] = []
 	for leg: Dictionary in r:
 		via.append(str(leg["to"]))
-	assert_eq(via, ["whispering_path", "stonebridge", "j_east", "morlaine"] as Array[String])
-	assert_almost_eq(g.route_length("ashford", "morlaine"), 601.0 + 271.8 + 146.8 + 230.3, 0.01)
-	assert_almost_eq(g.route_hours("ashford", "morlaine"), 0.75 + 0.75 + 0.25 + 1.0, 1e-6)
+	assert_eq(via, ["whispering_path", "stonebridge", "j_east", "hollow_ridge", "morlaine"] as Array[String])
+	assert_almost_eq(g.route_length("ashford", "morlaine"), 150.3 + 202.6 + 88.7 + 181.7 + 248.6, 0.01)
+	assert_almost_eq(g.route_hours("ashford", "morlaine"), 0.5 + 0.5 + 0.25 + 0.5 + 0.75, 1e-6)
 	assert_eq(WorldGraph.hours_text(2.75), "2 h 45 min")
 	assert_eq(WorldGraph.hours_text(0.5), "30 min")
 	assert_eq(WorldGraph.hours_text(1.0), "1 h")
@@ -68,22 +68,31 @@ func test_dijkstra_path_and_time() -> void:
 
 
 func test_route_follows_the_drawn_roads() -> void:
-	# every point of the church road route is one of the edge's own points (plus Ashford's point)
+	# the church road route is the edge's own points, from Ashford's point to Saint Jude's
 	var e: Dictionary = g.road_edge("ashford", "church")
 	var pts: PackedVector2Array = g.route_points("ashford", "saint_jude")
-	assert_eq(pts.size(), e["points"].size() + 1)
+	assert_eq(pts.size(), e["points"].size())
 	for i: int in e["points"].size():
-		assert_eq(pts[i + 1], Vector2(float(e["points"][i][0]), float(e["points"][i][1])))
+		assert_eq(pts[i], Vector2(float(e["points"][i][0]), float(e["points"][i][1])))
+	assert_eq(pts[0], g.at("ashford"))
+	assert_eq(pts[pts.size() - 1], g.at("saint_jude"))
 
 
 func test_selection_moves_by_direction() -> void:
-	assert_eq(g.neighbours("ashford").size(), 5, str(g.neighbours("ashford")))  # through j_south
-	assert_eq(g.neighbour_toward("ashford", Vector2.UP), "saint_jude")
+	var n: Array[String] = g.neighbours("ashford")
+	n.sort()
+	assert_eq(n, ["ironspine", "lakeside_road", "old_mill", "saint_jude", "watchers_keep", "whispering_path"] as Array[String],
+		"through j_south and j_cross")
+	assert_eq(g.neighbour_toward("ashford", Vector2(-1, -1)), "saint_jude")
 	assert_eq(g.neighbour_toward("ashford", Vector2(1, -1)), "whispering_path")
-	assert_eq(g.neighbour_toward("ashford", Vector2.RIGHT), "fishers_dock", "through the junction")
+	assert_eq(g.neighbour_toward("ashford", Vector2.RIGHT), "lakeside_road", "through the junction")
 	assert_eq(g.neighbour_toward("ashford", Vector2.LEFT), "old_mill")
+	assert_eq(g.neighbour_toward("ashford", Vector2(-1, 1)), "watchers_keep")
+	assert_eq(g.neighbour_toward("ashford", Vector2.DOWN), "ironspine")
 	assert_eq(g.neighbour_toward("stonebridge", Vector2.RIGHT), "travellers_camp")
 	assert_eq(g.neighbour_toward("travellers_camp", Vector2.UP), "shadowed_trail")
+	assert_eq(g.neighbour_toward("ironspine", Vector2.RIGHT), "drowned_ruins")
+	assert_eq(g.neighbour_toward("watchers_keep", Vector2.LEFT), "frostcrown")
 
 
 func test_encounter_roll_bounds() -> void:
@@ -126,7 +135,7 @@ func test_spawn_by_road_keys_exist_in_ashford() -> void:
 
 func test_arrival_point_shows_the_road_taken() -> void:
 	var p: Vector2 = g.arrival_point("ashford", "church")
-	assert_eq(p, Vector2(521.1, 728.0))  # end of the church road's first segment (from Ashford's point)
+	assert_eq(p, Vector2(777.6, 295.9))  # end of the church road's first segment (from Ashford's point)
 	assert_eq(g.arrival_point("ashford", ""), g.at("ashford"))
 	assert_ne(g.arrival_point("ashford", "lakeside"), g.at("ashford"))
 
@@ -150,16 +159,16 @@ func test_travel_advances_time_and_arrives() -> void:
 		m._step_trip(1.0 / 30.0)
 		guard += 1
 	assert_eq(m.current, "fishers_dock")
-	assert_almost_eq(GameState.time_hours, 22.75, 1e-4)  # 0.25 + 0.5
+	assert_almost_eq(GameState.time_hours, 23.0, 1e-4)  # 0.25 + 0.5 + 0.25, by the lake road
 	assert_eq(GameState.location["world_node"], "fishers_dock")
 	Debug.encounters_off = false
 
 
 func test_resume_after_battle_keeps_progress() -> void:
-	var m: WorldMap = await _load({"world": "ashford", "travel": {"from": "ashford", "to": "stonebridge", "s": 700.0}})
-	assert_eq(m.current, "whispering_path", "the first leg (601) is behind")
+	var m: WorldMap = await _load({"world": "ashford", "travel": {"from": "ashford", "to": "stonebridge", "s": 200.0}})
+	assert_eq(m.current, "whispering_path", "the first leg (150.3) is behind")
 	assert_true(m.trip["legs"][0]["timed"])
-	assert_false(m.trip["legs"][1]["rolled"], "the second leg's middle (736.9) is ahead")
+	assert_false(m.trip["legs"][1]["rolled"], "the second leg's middle (251.6) is ahead")
 	assert_eq(m.return_target()["travel"]["to"], "stonebridge")
 
 

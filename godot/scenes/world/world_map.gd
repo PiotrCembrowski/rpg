@@ -493,7 +493,6 @@ func arrive(id: String, road: String) -> void:
 	choices.append(Data.text("world.leave"))
 	acts.append("leave")
 	await _show_info(id, choices)
-	wui.actions.grab_focus()
 	var r: Array = await _choose()
 	_acting = false
 	match acts[r[0]] if r[0] >= 0 else "leave":
