@@ -1,0 +1,223 @@
+{
+ "note": "Skill list for the battle menu. power = physical multiplier; holy/magic skills use base values and the Faith formulas. vfx = timeline id in the battle presentation.",
+ "aldric": [
+  {
+   "id": "attack",
+   "name": "Attack",
+   "type": "slash",
+   "power": 1.0,
+   "target": "enemy",
+   "vfx": "melee_dash"
+  },
+  {
+   "id": "oath_strike",
+   "name": "Oath Strike",
+   "type": "slash",
+   "power": 1.6,
+   "vsUndead": 1.5,
+   "cost": {
+    "resolve": 2
+   },
+   "target": "enemy",
+   "vfx": "oath_strike",
+   "desc": "A sworn blow. Heavy damage to one foe, +50% against the undead."
+  },
+  {
+   "id": "guard",
+   "name": "Guard",
+   "target": "self",
+   "vfx": "guard"
+  }
+ ],
+ "elira": [
+  {
+   "id": "attack",
+   "name": "Attack",
+   "type": "pierce",
+   "power": 0.9,
+   "target": "enemy",
+   "anyRow": true,
+   "vfx": "arrow"
+  },
+  {
+   "id": "pinning_shot",
+   "name": "Pinning Shot",
+   "type": "pierce",
+   "power": 1.1,
+   "cost": {
+    "focus": 2
+   },
+   "target": "enemy",
+   "anyRow": true,
+   "delayTarget": 30,
+   "interruptsChannel": true,
+   "vfx": "arrow",
+   "desc": "Pins a foe in place. Delays its next turn and breaks a wind-up."
+  },
+  {
+   "id": "volley",
+   "name": "Volley",
+   "type": "pierce",
+   "power": 0.6,
+   "cost": {
+    "focus": 3
+   },
+   "target": "all_enemies",
+   "vfx": "arrow_volley",
+   "desc": "Arrows over the whole enemy line."
+  },
+  {
+   "id": "guard",
+   "name": "Guard",
+   "target": "self",
+   "vfx": "guard"
+  }
+ ],
+ "malachai": [
+  {
+   "id": "attack",
+   "name": "Attack",
+   "type": "blunt",
+   "power": 0.5,
+   "target": "enemy",
+   "vfx": "melee_short"
+  },
+  {
+   "id": "prayer",
+   "name": "Prayer",
+   "devotionGain": 2,
+   "target": "self",
+   "vfx": "prayer"
+  },
+  {
+   "id": "sanctuary",
+   "name": "Prayer of Sanctuary",
+   "cost": {
+    "devotion": 3
+   },
+   "healPctMaxHp": 0.25,
+   "target": "all_allies",
+   "vfx": "holy_columns"
+  },
+  {
+   "id": "exorcism",
+   "name": "Rite of Exorcism",
+   "cost": {
+    "devotionPerTurn": 2
+   },
+   "channelTurns": 3,
+   "holyBase": 90,
+   "target": "enemy",
+   "breaksOn": [
+    "dominated",
+    "stunned"
+   ],
+   "vfx": "exorcism_ring",
+   "desc": "Casts out, not damages. Frees the possessed; heavy holy damage to pure demons."
+  },
+  {
+   "id": "absolution",
+   "name": "Holy Absolution",
+   "cost": {
+    "devotion": 2
+   },
+   "cleanse": [
+    "curse",
+    "possession",
+    "poison",
+    "burning",
+    "battle_corruption"
+   ],
+   "target": "ally",
+   "vfx": "absolution"
+  },
+  {
+   "id": "divine_protection",
+   "name": "Divine Protection",
+   "cost": {
+    "devotion": 2
+   },
+   "faithBuff": 4,
+   "turns": 3,
+   "target": "ally",
+   "vfx": "outline_ivory"
+  },
+  {
+   "id": "last_sacrament",
+   "name": "Last Sacrament",
+   "cost": {
+    "devotion": 4
+   },
+   "oncePerBattle": true,
+   "priestTakesPct": 0.2,
+   "target": "ally",
+   "vfx": "gold_thread"
+  },
+  {
+   "id": "smite",
+   "name": "Holy Water",
+   "type": "holy",
+   "holyBase": 30,
+   "cost": {
+    "devotion": 1
+   },
+   "onlyUnholy": true,
+   "target": "enemy",
+   "vfx": "holy_column",
+   "desc": "Blessed water on the unholy. Harms only the undead and the possessed."
+  },
+  {
+   "id": "wrath_of_heaven",
+   "name": "Wrath of Heaven",
+   "cost": {
+    "devotion": 8
+   },
+   "holyBase": 70,
+   "target": "all_unholy",
+   "lockedUntil": "wrath_of_heaven",
+   "vfx": "wrath"
+  }
+ ],
+ "garron": [
+  {
+   "id": "attack",
+   "name": "Attack",
+   "type": "pierce",
+   "power": 1.1,
+   "target": "enemy",
+   "reach": true,
+   "vfx": "lunge"
+  },
+  {
+   "id": "brace",
+   "name": "Brace",
+   "cost": {
+    "guard": 1
+   },
+   "protectAlly": true,
+   "target": "ally",
+   "vfx": "guard",
+   "desc": "Steps in front of an ally. Takes the next blow aimed at them."
+  },
+  {
+   "id": "reach_thrust",
+   "name": "Reach Thrust",
+   "type": "pierce",
+   "power": 1.3,
+   "cost": {
+    "guard": 2
+   },
+   "target": "enemy",
+   "anyRow": true,
+   "breaksRitual": true,
+   "vfx": "lunge",
+   "desc": "Hits the back row from range and breaks a ritual circle."
+  },
+  {
+   "id": "guard",
+   "name": "Guard",
+   "target": "self",
+   "vfx": "guard"
+  }
+ ]
+}

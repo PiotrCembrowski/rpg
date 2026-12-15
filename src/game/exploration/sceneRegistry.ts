@@ -6,7 +6,8 @@ import type { SceneData } from './sceneTypes';
 import { WalkMask } from './walkMask';
 
 /** Every assets/scenes/<id>/scene.json, bundled at build time. */
-const SCENE_FILES = import.meta.glob<unknown>('../../../assets/scenes/*/scene.json', {
+/** The old 2D Ashford (scenes/ashford_*) is kept in the repo but no longer loaded (see baked/). */
+const SCENE_FILES = import.meta.glob<unknown>(['../../../assets/scenes/*/scene.json', '!../../../assets/scenes/ashford_*/scene.json'], {
   eager: true,
   import: 'default',
 });

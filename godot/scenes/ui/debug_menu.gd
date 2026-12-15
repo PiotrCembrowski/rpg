@@ -1,0 +1,210 @@
+class_name DebugMenu
+extends CanvasLayer
+## F1 (debug builds): teleport to any scene, world node or manor node; set and clear flags;
+## give items; set the time; start the demo battle; replay the prologue; overlays.
+## A developer tool: plain Godot controls, English labels in code on purpose.
+
+var tabs: TabContainer
+var teleport: ItemList
+var flag_edit: LineEdit
+var flag_list: ItemList
+var item_list: ItemList
+var info: Label
+var _targets: Array[Dictionary] = []
+var _was_paused: bool = false
+
+
+func _ready() -> void:
+	layer = 90
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_was_paused = get_tree().paused
+	get_tree().paused = true
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.6)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(260, 90)
+	panel.custom_minimum_size = Vector2(1400, 900)
+	add_child(panel)
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	info = Label.new()
+	box.add_child(info)
+	tabs = TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(tabs)
+	_build_teleport()
+	_build_flags()
+	_build_items()
+	_build_time()
+	_build_actions()
+	_build_overlays()
+	_refresh()
+	teleport.grab_focus()
+
+
+func _exit_tree() -> void:
+	get_tree().paused = _was_paused
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("cancel") or event.is_action_pressed("debug_menu"):
+		close()
+		get_viewport().set_input_as_handled()
+
+
+func close() -> void:
+	Debug._menu = null
+	queue_free()
+
+
+func _refresh() -> void:
+	info.text = "F1 debug · %s · %s · at %s" % [TimeOfDay.phase(GameState.time_hours), GameState.clock_text(),
+		JSON.stringify(Router.current_target)]
+	flag_list.clear()
+	var keys: Array = GameState.flags.keys()
+	keys.sort()
+	for k: String in keys:
+		flag_list.add_item("%s = %s" % [k, str(GameState.flags[k])])
+	if item_list != null:
+		for i: int in item_list.item_count:
+			var id: String = str(item_list.get_item_metadata(i))
+			item_list.set_item_text(i, "%s  ×%d" % [id, int(GameState.inventory.get(id, 0))])
+
+
+func _page(title: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.name = title
+	tabs.add_child(v)
+	return v
+
+
+func _button(parent: Node, text: String, f: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(f)
+	parent.add_child(b)
+	return b
+
+
+# --- pages ---------------------------------------------------------------------
+
+func _build_teleport() -> void:
+	var v := _page("Teleport")
+	teleport = ItemList.new()
+	teleport.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(teleport)
+	for id: String in Data.scene_ids(""):
+		_targets.append({"scene": id})
+		teleport.add_item("scene  %s  (%s)" % [id, Data.scene_entry(id).get("kind", "")])
+	for n: Dictionary in Data.world().get("nodes", []):
+		_targets.append({"world": str(n["id"])})
+		teleport.add_item("world  %s  %s" % [n["id"], n.get("name", "")])
+	var g := LocationGraph.shared()
+	for id: String in g.order:
+		_targets.append({"manor": id})
+		var seen: String = "  ✓" if GameState.visited.get(id, false) else ""
+		teleport.add_item("manor  %s  %s%s" % [id, g.name_of(id), seen])
+	teleport.item_activated.connect(func(i: int) -> void: _go(_targets[i]))
+
+
+func _build_flags() -> void:
+	var v := _page("Flags")
+	var row := HBoxContainer.new()
+	v.add_child(row)
+	flag_edit = LineEdit.new()
+	flag_edit.placeholder_text = "flag id"
+	flag_edit.custom_minimum_size = Vector2(500, 0)
+	row.add_child(flag_edit)
+	_button(row, "Set", func() -> void: _set_flag(flag_edit.text, true))
+	_button(row, "Clear", func() -> void: _set_flag(flag_edit.text, false))
+	var quick := HBoxContainer.new()
+	v.add_child(quick)
+	_button(quick, "Reconsecrate the chapel", func() -> void: _set_flag("chapel_reconsecrated", true))
+	_button(quick, "Organ solved", func() -> void: _set_flag("organ_solved", true))
+	_button(quick, "Act 2", func() -> void: _set_flag("act2", true))
+	_button(quick, "Prologue done", func() -> void: _set_flag("prologue_done", true))
+	flag_list = ItemList.new()
+	flag_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	flag_list.item_activated.connect(func(i: int) -> void:
+		flag_edit.text = flag_list.get_item_text(i).split(" = ")[0])
+	v.add_child(flag_list)
+
+
+func _set_flag(id: String, on: bool) -> void:
+	id = id.strip_edges()
+	if id.is_empty():
+		return
+	if on:
+		GameState.set_flag(id)
+	else:
+		GameState.flags.erase(id)
+	_refresh()
+
+
+func _build_items() -> void:
+	var v := _page("Items")
+	item_list = ItemList.new()
+	item_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(item_list)
+	var ids: Array[String] = []
+	for k: String in Data.locks().get("keyItems", {}):
+		ids.append(str(Data.locks()["keyItems"][k]))
+	for it: Dictionary in Data.items().get("consumables", []):
+		ids.append(str(it.get("id", "")))
+	for id: String in ids:
+		var i: int = item_list.add_item(id)
+		item_list.set_item_metadata(i, id)
+	item_list.item_activated.connect(func(i: int) -> void:
+		GameState.give_item(str(item_list.get_item_metadata(i)))
+		_refresh())
+
+
+func _build_time() -> void:
+	var v := _page("Time")
+	for p: Array in [["Day 12:00", 12.0], ["Dusk 18:30", 18.5], ["Night 22:00", 22.0], ["Midnight 00:30", 0.5]]:
+		var hours: float = p[1]
+		_button(v, p[0], func() -> void:
+			GameState.time_hours = hours
+			_refresh())
+	_button(v, "+1 hour", func() -> void:
+		GameState.advance_hours(1.0)
+		_refresh())
+
+
+func _build_actions() -> void:
+	var v := _page("Actions")
+	_button(v, "Start the demo battle", func() -> void:
+		_go({"battle": "demo", "return": Router.current_target}))
+	_button(v, "Replay the prologue", func() -> void:
+		GameState.reset()
+		_go({"scene": "chapel_square", "cutscene": "prologue_chapel"}))
+	_button(v, "Morlaine House: E1 (gate)", func() -> void: _go({"manor": "E1"}))
+	_button(v, "Save to slot 1", func() -> void:
+		SaveService.save("1")
+		_refresh())
+
+
+func _build_overlays() -> void:
+	var v := _page("Overlays")
+	for p: Array in [["Walk grid", "walk", Debug.show_walk], ["Exits", "exits", Debug.show_exits],
+			["Hotspots", "hotspots", Debug.show_hotspots]]:
+		var cb := CheckButton.new()
+		cb.text = p[0]
+		cb.button_pressed = p[2]
+		var which: String = p[1]
+		cb.toggled.connect(func(on: bool) -> void: Debug.set_overlay(which, on))
+		v.add_child(cb)
+	var enc := CheckButton.new()
+	enc.text = "Encounters off"
+	enc.button_pressed = Debug.encounters_off
+	enc.toggled.connect(func(on: bool) -> void: Debug.encounters_off = on)
+	v.add_child(enc)
+
+
+func _go(t: Dictionary) -> void:
+	close()
+	get_tree().paused = _was_paused
+	if not Router.busy:
+		Router.go(t)

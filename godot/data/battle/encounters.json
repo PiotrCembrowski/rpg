@@ -1,0 +1,72 @@
+{
+ "note": "Random encounters on world-map roads (section 11.2). Each crossing of an edge's midpoint rolls rollPerDanger × danger. The pool for a danger is the union of pools up to it (1: skeletons; 2: + ghoul; 3: + wraith). Slots are formation.json enemy slots. TODO(design): group sizes and mixes are placeholders.",
+ "rollPerDanger": 0.08,
+ "pools": {
+  "1": [
+   "skeleton_pair",
+   "skeleton_trio"
+  ],
+  "2": [
+   "ghoul_and_skeleton",
+   "ghoul_pack"
+  ],
+  "3": [
+   "wraith_band",
+   "graveyard_host"
+  ]
+ },
+ "encounters": {
+  "skeleton_pair": {
+   "name": "Skeletons",
+   "arena": "graveyard",
+   "slots": {
+    "E_front_1": "skeleton",
+    "E_front_2": "skeleton"
+   }
+  },
+  "skeleton_trio": {
+   "name": "Skeletons",
+   "arena": "graveyard",
+   "slots": {
+    "E_front_1": "skeleton",
+    "E_front_2": "skeleton",
+    "E_back_2": "skeleton"
+   }
+  },
+  "ghoul_and_skeleton": {
+   "name": "A ghoul",
+   "arena": "graveyard",
+   "slots": {
+    "E_front_1": "ghoul",
+    "E_front_2": "skeleton"
+   }
+  },
+  "ghoul_pack": {
+   "name": "Ghouls",
+   "arena": "graveyard",
+   "slots": {
+    "E_front_1": "ghoul",
+    "E_front_2": "skeleton",
+    "E_back_2": "skeleton"
+   }
+  },
+  "wraith_band": {
+   "name": "A wraith",
+   "arena": "graveyard",
+   "slots": {
+    "E_back_1": "wraith",
+    "E_front_2": "skeleton"
+   }
+  },
+  "graveyard_host": {
+   "name": "The restless dead",
+   "arena": "graveyard",
+   "slots": {
+    "E_back_1": "wraith",
+    "E_back_2": "skeleton",
+    "E_front_1": "ghoul",
+    "E_front_2": "skeleton"
+   }
+  }
+ }
+}

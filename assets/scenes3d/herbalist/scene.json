@@ -1,0 +1,109 @@
+{
+ "id": "herbalist",
+ "title": "The herbalist's hut",
+ "kind": "interior",
+ "image": "bg.png",
+ "size": [
+  512,
+  424
+ ],
+ "projection": {
+  "ox": 224,
+  "oy": 168,
+  "formula": "sx = x - y + ox ; sy = (x + y) / 2 - z + oy"
+ },
+ "unitsPerMetre": 32,
+ "world": [
+  288,
+  224
+ ],
+ "groundZ": 4,
+ "depth": {
+  "bin": "depth.bin",
+  "png_rg": "depth_rg.png",
+  "width": 512,
+  "height": 424,
+  "encoding": "depth = x + y + z (world units) of the visible surface at each pixel; 0 = nothing. depth.bin = Uint16 little-endian, row-major. depth_rg.png = R*256 + G (use this in the browser; 16-bit PNGs lose precision when decoded)."
+ },
+ "walk": {
+  "image": "walk.png",
+  "cell": 4,
+  "note": "top-down world grid, row = y / cell, col = x / cell; 255 = walkable"
+ },
+ "floor": {
+  "image": "floor.png",
+  "note": "floor height (world units) per walk cell, for feet z"
+ },
+ "lights": [
+  {
+   "x": 166,
+   "y": 126,
+   "z": 38,
+   "color": [
+    0.861,
+    1.581,
+    0.678
+   ],
+   "radius": 220
+  },
+  {
+   "x": 166,
+   "y": 126,
+   "z": 10,
+   "color": [
+    0.9,
+    0.487,
+    0.205
+   ],
+   "radius": 140
+  },
+  {
+   "x": 244.2,
+   "y": 60.2,
+   "z": 39.5,
+   "color": [
+    0.7,
+    0.527,
+    0.307
+   ],
+   "radius": 120
+  }
+ ],
+ "ambient": [
+  0.133,
+  0.157,
+  0.141
+ ],
+ "npcs": [
+  {
+   "sprite": "sprites/npc_herbalist.png",
+   "preset": "herbalist",
+   "x": 170,
+   "y": 160,
+   "z": 4
+  }
+ ],
+ "spawn": {
+  "door": [
+   160,
+   196,
+   4
+  ]
+ },
+ "exits": [
+  {
+   "id": "door",
+   "rect": [
+    130,
+    206,
+    190,
+    224
+   ],
+   "to": "ashford",
+   "spawn": "herbalist_door",
+   "prompt": "Leave",
+   "edge": true
+  }
+ ],
+ "links": null
+}

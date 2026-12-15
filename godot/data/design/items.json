@@ -1,0 +1,94 @@
+{
+ "consumables": [
+  {
+   "id": "healing_draught",
+   "name": "Healing Draught",
+   "heal": 60,
+   "target": "ally",
+   "start": 3
+  },
+  {
+   "id": "holy_water_vial",
+   "name": "Vial of Holy Water",
+   "holyBase": 40,
+   "onlyUnholy": true,
+   "target": "enemy",
+   "start": 2
+  },
+  {
+   "id": "smelling_salts",
+   "name": "Smelling Salts",
+   "revivePct": 0.25,
+   "target": "fallen_ally",
+   "start": 1
+  },
+  {
+   "id": "ashes_of_a_holy_martyr",
+   "name": "Ashes of a Holy Martyr",
+   "corruption": -25,
+   "target": "ally",
+   "start": 0
+  }
+ ],
+ "relics": [
+  {
+   "id": "rosary_of_the_martyrs",
+   "name": "Rosary of the Martyrs",
+   "faith": 2
+  },
+  {
+   "id": "relic_of_saint_michael",
+   "name": "Relic of Saint Michael",
+   "faith": 1,
+   "immune": [
+    "domination"
+   ]
+  },
+  {
+   "id": "blessed_iron_medallion",
+   "name": "Blessed Iron Medallion",
+   "defense": 1,
+   "immune": [
+    "curse_of_decay"
+   ]
+  },
+  {
+   "id": "scripture_of_the_last_confessor",
+   "name": "Scripture of the Last Confessor",
+   "only": "malachai",
+   "startDevotion": 1
+  },
+  {
+   "id": "ring_of_divine_providence",
+   "name": "Ring of Divine Providence",
+   "autoResistFirstStatus": true
+  }
+ ],
+ "forbidden": [
+  {
+   "id": "witchbone_blade",
+   "name": "Witchbone Blade",
+   "strength": 4,
+   "corruptionPerBattle": 5
+  },
+  {
+   "id": "pact_signed_gauntlet",
+   "name": "Pact-Signed Gauntlet",
+   "revivePerBattle": 1,
+   "corruptionPerUse": 15
+  },
+  {
+   "id": "eye_of_the_drowned_seer",
+   "name": "Eye of the Drowned Seer",
+   "seeIntentsTurns": 2,
+   "faithWhileWorn": -2
+  },
+  {
+   "id": "bloodglass_vial",
+   "name": "Bloodglass Vial",
+   "fullHeal": true,
+   "corruptionPerUse": 20
+  }
+ ],
+ "keyItems": "see manor.json keyItems"
+}

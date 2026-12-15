@@ -1,0 +1,375 @@
+# The Ashen Vow, Godot build: progress notes
+
+Running notes kept per milestone, for the final report. The project is `godot/` (res://);
+the handoff's docs, references and tools stay in `handoff/`.
+
+## How to check
+
+- Tests: `cd godot && ./run_tests.sh` (GUT, headless).
+- Capture: `xvfb-run -a godot --path godot --resolution 1920x1080 -- --capture=<name> '--place=<json>' [--state=<json>]`
+  writes `user://captures/<name>.png`; compare with
+  `python3 handoff/tools/compare_capture.py <capture> <reference> --tol 24 --out diff.png`.
+- Scripted run: `xvfb-run -a godot --path godot --resolution 1920x1080 -s res://tests/tools/drive.gd -- --steps=<file.json>`
+  (steps are listed at the top of `tests/tools/drive.gd`; start with a `go` or `ensure_title`). Note: it uses the real
+  `user://` saves.
+- Exports: `godot --headless --path godot --export-release "Linux" export/linux/TheAshenVow.x86_64` (also
+  `"Windows Desktop"`, `"macOS"`, `"Web"`; output goes to `godot/export/`, which git ignores). Templates 4.8.stable
+  must be installed. `<build> --headless -- --verify-export` checks that the build carries its data. A debug export runs
+  the same driver: `<build> -- --drive=<abs path to drive_runner.gd> --steps=<file.json>`.
+
+## M0 – project, autoloads, pixel stage, saves
+
+- Test pattern at 1920×1080, 1366×768, 2560×1440, 1280×720 and 640×360: whole-number scale 3/2/4/2/1,
+  0 non-uniform pixel blocks, letterbox offset correct.
+- Assumption: `data/text.json` (new) holds UI strings, so no menu text lives in code.
+
+## M1 – title
+
+- Stage area matches `reference/title/title_scene_1920x1080.png` with 0 differing pixels outside the text.
+
+## M2 – flat scenes, Undercroft
+
+- `compare_capture` vs `reference/undercroft/…`: 0.01% of pixels differ by more than 24 (candle glow only).
+- Data edit: `undercroft/scene.json` exit `stairs_up` gets `"chevron": true`.
+
+## M3 – cutscenes, dialogue box, prologue
+
+- Built: `CutscenePlayer`, `CutsceneContext`, one class per command (`scenes/cutscene/`), `DialogueView`,
+  `DialogueLayout`, `spotlight.gdshader`, the exit `onLeave` hook, story cast restored after the prologue.
+- Prologue cast vs `reference/prologue/prologue_cast_1920x1080.png`: **1.06%** of pixels differ by more than 24.
+  All of it is on the four characters: the reference draws them untinted, while the spec (section 7 and
+  legacy 4, "exactly like the playable hero") asks for the light-map tint (0.67–0.79 on the marks). Kept the tint.
+- TODO(design): Garron's mark lies inside two townsfolk figure props (`figure_12.6_5.6`, `figure_13.0_6.4`);
+  the reference shows them gone, so a story actor placed on a mark hides any figure prop under its feet.
+- Data edit: `chapel_square/scene.json` exit `road_to_manor` gets `onLeave` (caption "First light", 2.5 s,
+  time 06:00, companions leave, flag `party_left_square`, once).
+- Checked with the driver: New Game → prologue; all lines and the 3-way choice; skip at the start and after the
+  choice give the same state as watching (also a unit test); talking to Elira; the locked chapel door; the road
+  exit shows "First light", sets 06:00 and goes to the world map (the test pattern until M6); coming back, only
+  Aldric is in the square.
+- Not done yet: `to_town` and `to_chapel` lead to baked scenes (M5); until then they open the test pattern.
+
+## M4 – Morlaine House
+
+- Built: `LocationGraph` (`core/rules/location_graph.gd`: neighbours, BFS path, reachability, lock state, rest
+  points, key items per room), `ManorData` validation, the placeholder generator (`core/explore/placeholder_room.gd`,
+  one small file) with `ManorPlaceholder` (`scenes/manor/`), the map screen (`scenes/manor/manor_map.gd`, M), room
+  effects from scene.json `fx` (`scenes/explore_flat/flat_room_fx.gd`), the F1 debug menu (`scenes/ui/debug_menu.gd`).
+- The six rooms vs `reference/manor/*` with the hero hidden (capture key `hide_hero`): **0.00%** of pixels differ by
+  more than 24 in all six. With the hero shown the difference (0.48–0.63%) is the hero and the move marker only.
+- Data edits (each carries a note in the file):
+  - `manor.json`: estate `mapRect`/`mapCenter` read off `estate.png`; new edge G18–G4 (the chapel scene already has a
+    door to the west gallery); `lockedFrom` on `front_door` (a), `E` (a) and `F` (b), so "opens after dusk",
+    "bolted from below" and "opened from the crypt side" lock one side only; `restPoints` (G16; G18 once
+    `chapel_reconsecrated`) as data.
+  - `manor_ballroom`, `manor_library`, `manor_chapel` scene.json: `fx` blocks (midnight bob, green pulse,
+    consecrated warm multiply).
+  - `text.json`: floor subtitles, map tabs and hint, "Taken: …".
+- TODO(design):
+  - Key items do not lock anything yet: the data's edges carry no item locks (gate, galleries…), so keys are only
+    picked up (placeholder "Take", flag `taken_<item>_<node>`).
+  - Link letters on the map appear once both ends of the link have been visited.
+  - The ballroom bob is 2-frame (0 / −1 px), all dancers together.
+  - The hedge maze's midnight shift has no behaviour yet (no maze scene).
+  - Rest is queryable (`LocationGraph.is_rest_point`); the Rest action itself comes with the pause menu (M8).
+- The debug menu is a developer tool built from stock Godot controls with English labels in code.
+- Checked with the driver: E1 from the world spawns at "The road back"; examining the gate-lodge plinth offers
+  "Take Gate key" and gives `gate_key`; E1 → E2 and foyer → Long Hall → foyer spawn at the matching doors; the
+  library's secret stair shows its lock text and leads to B7 once `organ_solved` is set; the ballroom dancers bob
+  only at midnight; the map opens with M (visited rooms clear, current room outlined, link letters A/B1); F1 opens
+  the debug menu (teleport list of every scene, world node and manor node).
+- Unit tests (`tests/test_m4_manor.gd`): data validation, 59 nodes / 6 scenes, all nodes reachable from E1 by the
+  exits the player can use, symmetric adjacency except the one-way drop, every exit has a door back, locks on one
+  side, rest points, key items, placeholder build (~100 ms, spawns and exits walkable), map rects, save/load.
+
+## M5 – Baked scenes: Ashford, seven interiors, three gates
+
+- Built:
+  - `BakedRules` (`core/baked/baked_rules.gd`): projection both ways, screen → world directions, sprite placement
+    with Python rounding, the depth rule, the light tint, a light grid (`LightIndex`) and the walk grid
+    (`WalkGrid`: circle collision resolved x then y, NPC blockers, nearest free spot, A* over cells the body fits
+    in, line-of-sight smoothing).
+  - `BakedDepth` (`core/baked/baked_depth.gd`): depth.bin as one `PackedByteArray`; crops are copied row by row.
+  - `BakedActor` (`scenes/explore_baked/baked_actor.gd`): a sprite with a depth crop (rebuilt only when its rect or
+    depth changes), a contact shadow (`shaders/contact_shadow.gdshader`, blend_mul 0.6, depth-tested on the floor
+    plane) and a tint.
+  - `BakedScene` (`scenes/explore_baked/baked_scene.gd`):
+    - background chunks or `bg.png`, and a `Camera2D` that lerps (0.15 per 60 fps frame), clamps, centres small
+      rooms and rounds;
+    - x + y ranking into `z_index`;
+    - keyboard and click-to-move, run ×1.8, floor height eased over 80 ms;
+    - NPC bob (1.4 s, own phase) and a player step bob (0.16 s);
+    - talking (28 units, facing), exits with prompt or edge, gates to the world with their road, `spawnByRoad`
+      on arrival, the location card and the save location.
+  - `data/npc_lines.json`: one placeholder line per preset (validated: every preset used has one).
+- `actor.gdshader` gained `depth_lo_hi`. The crop is copied straight from little-endian depth.bin (R = low byte)
+  instead of being repacked to R = high byte; the decoded depth is the same.
+- Visual check:
+  - `handoff/tools/preview_baked_bin.py` is `preview_baked_scene.py` reading depth.bin. With dots it reproduces
+    `reference/ashford/debug/<interior>_walk_and_sprites.png` at **0.00%** for all seven interiors, so it is the
+    oracle for the game's captures.
+  - Game captures vs the oracle (camera at both corners of each interior, player at the door spawn):
+    tavern 0.07%, library 0.05%, storeroom 0.00/0.01%, chapel, cottage, council and herbalist 0.00%.
+    The only differences are contact shadows the game hides behind furniture (the bar, a table, a desk):
+    the spec depth-tests the shadow, the Python preview does not.
+  - Ashford views (cameras found by matching the views against `ashford_town_full_4290x2517.png`):
+    - square (1280,820) with the player at `start`: 0.00% vs the oracle, 0.81% vs the supplied view;
+    - tavern (2380,1060): 0.06% vs the oracle, 0.20% vs the supplied view;
+    - chapel, park and cemetery (no people): 0.00% vs the supplied views.
+    The supplied views add a baked moon cast-shadow behind each character, which the runtime rules don't
+    specify. That is the whole difference.
+- Performance:
+  - The per-frame actor work (9 characters all moving, every crop rebuilt, tint, sort) is **0.24 ms** in a unit
+    test.
+  - The town's A* grid is built on entry (~150 ms) instead of on the first click.
+  - Under software rendering in this container (llvmpipe, 4 cores, 1920×1080) the town with 9 characters on
+    screen runs at 47 fps, and the flat Undercroft at 44 fps. So the limit here is the missing GPU, not the
+    scene. 60 fps on a real GPU was not measured here.
+- Checked with the driver:
+  - Keyboard: right moves (+x, −y), and the sprite flips when moving screen-left.
+  - Town Hall: the door shows "Enter the Town Hall" and E enters the council. Its edge exit leads back to
+    `hall_door`.
+  - Tavern: click-path from the hall to the tavern door, then E enters. Inside, "Leave" plus E returns to
+    `tavern_door`.
+  - Talking to the elder (prompt "Elder", line shown, prompt hidden while talking).
+  - Chapel square `to_town` arrives at `chapel_door`, and arriving by the Lakeside road puts the player at
+    `gate_south`.
+  - The church gate leads to `{"world": "ashford", "road": "church"}`. That shows the test pattern until M6.
+  - Nine characters in a crowd sort correctly.
+- TODO(design):
+  - NPC lines are placeholders per preset (`npc_lines.json`, the old web build's generic lines).
+  - Talking needs the player to face the NPC within ±69° (cos 0.35, as the web build did).
+  - The camera follows the body, 28 px above the feet.
+  - The flicker is ±4% on each warm light's share of the tint (r > g > b); capture mode freezes it.
+  - A click on an NPC walks up to 16 units short of them and talks; a click inside an exit rect walks in and takes
+    it.
+  - Path-finding is conservative: a cell is open only if the 6-unit body fits at its centre. Gaps the body can
+    squeeze through off-centre are still walkable by keyboard.
+
+## M6 – World map
+
+- Built:
+  - `WorldGraph` (`core/rules/world_graph.gd`):
+    - nodes and edges from `world.json`; junctions are not selectable;
+    - each edge's polyline oriented from either end, with the node point added when the art's road stops short;
+    - Dijkstra by length, a route as legs, travel hours and the "2 h 15 min" text;
+    - neighbours through junctions, and direction selection (the best cos > 0 from the current node);
+    - the encounter roll and the pool for a danger;
+    - the arrival point (the end of the arriving road's first segment, so the token stands on the road).
+  - `WorldData` (`core/data/world_data.gd`) validates `world.json` and the new `data/battle/encounters.json`:
+    - kinds, points, names, banners and labels, icons, `enter`, edge ends, danger 0–3;
+    - each edge's length within 2% of its polyline, and each end within 16 px of its node;
+    - `spawnByRoad` roads, `playerStart`, ambient light kinds, bats, the UI lists;
+    - encounter pools against `enemies.json` and the formation slots.
+  - `WorldMap` (`scenes/world/world_map.gd`):
+    - the art at 1920×1080 (stage = UI pixels), with a water shimmer (`shaders/water_shimmer.gdshader`, masked by
+      `waterMask`);
+    - dither glows on warm lights (flicker) and red lights (3.2 s pulse);
+    - bats, the route dots from the token to the objective, and the unpainted-road trail (`WorldStageFx`);
+    - the portrait token;
+    - hover shows the info panel, a click selects, a second click (or E) travels; arrows select by direction;
+      Q toggles the legend; Esc deselects;
+    - travel at `pxPerSecond`: time advances per leg, the danger is rolled at each leg's middle, and an ambush
+      shows a banner for 1.2 s, then goes to `{"battle": id, "return": {world, travel: {from, to, s}}}`, so the
+      trip resumes where it stopped;
+    - arriving enters the node's scene (spawn by the arriving road) or Morlaine House, or offers Rest / Trade /
+      Leave;
+    - Rest waits until 06:00, restores HP and autosaves.
+  - `WorldUI` (`scenes/world/world_ui.gd`): parchment banners and outlined labels pinned to the map, icon rows,
+    the compass, the objective panel, the title cartouche, the legend, the flavour scroll, the scale bar, the
+    controls bar, the info panel (danger as skull images, since the font has no ☠) and the action list.
+    `MapIcons` draws the board's SVG icons.
+- Data edits (each one is explained in the file's note):
+  - `world.json`:
+    - `banner` is now the board's banner centre in UI pixels; the old values are kept as `bannerArt`;
+    - `iconsAt` set for Morlaine, Saint Jude, Ashford and the camp;
+    - the Undercroft label moved to where the board draws it (the old value is `labelArt`);
+    - Lake Veridian has `bannerSize: large`, as on the board.
+  - New `data/battle/encounters.json`: `rollPerDanger` 0.08, pools by danger (1 skeletons, 2 ghouls, 3 wraiths
+    and the graveyard host), each encounter an arena plus enemies in formation slots.
+  - New `world.*` strings in `text.json`.
+- Visual check:
+  - Art only vs `world_map_art_1920x1080.png`: **0.00%** at tolerance 0.
+  - The full UI vs `world_map_with_ui_1920x1080.png` (quest active, token at Ashford): **4.76%** at tolerance 24.
+    The differences are:
+    - the objective text: the reference shows an older step;
+    - the route dots: they march, and they follow the current objective;
+    - glyph edges: Godot's font rasteriser vs the browser's.
+    Every panel, banner, label and icon is in place.
+- Checked with the driver:
+  - Ashford's church gate → map, token on the church road at (521.1, 728).
+  - Up selects Saint Jude. Travelling there takes the time on the graph and offers Rest / Leave; Leave closes it.
+  - Left selects the Undercroft, which is entered. Its stairs return to the map at the Undercroft.
+  - Travelling from the Undercroft to Ashford arrives by the church road at `gate_church` (380, 2450).
+  - Ashford → Morlaine takes 2 h 45 min and enters E1. E1's world exit returns to the map at Morlaine, beside the
+    house.
+  - With `rollPerDanger` 1.0, an ambush happens on the first leg. The battle place is the test pattern until M7.
+- TODO(design):
+  - Bats: the spec says 8, but `world.json` says 10 and the data wins. Their speed is 0.25–0.6 rad/s, random
+    direction and phase.
+  - The encounter is chosen uniformly from the pool. The roll happens at each leg's midpoint.
+  - The info panel sits 56 px right of the node (left near the edge).
+  - No shop yet: Trade shows "The trader has nothing to sell yet.". The board draws a coin at Ashford, but its data has no shop.
+  - Esc on the map only deselects. The pause menu (with Rest) and the Tab quest log come in M8.
+
+## Expanded world map (after M6)
+
+- Asked for: a new world map based on the expanded painted concept, made like the existing one.
+- The concept is kept as `reference/world/world_map_expanded_concept.png`.
+- How it was made: with the same voxel diorama generator as the first map (`tools/voxel_generator`), which reproduces
+  the shipped `world_map_art_1920x1080.png` at 0.00%.
+  - `worldmap_expanded.py` builds the new scene with the same materials, buildings (`wmb.py`), night light, sky, mist
+    and post-processing. Every layout position is a pixel of the concept.
+  - `export_world_expanded.py OUT` writes `bg.png`, `water_mask.png` and `world.json` in the game's format.
+  - Running the export again reproduces the shipped files byte for byte.
+  - To run it:
+    - `gcc -O3 -march=native -fopenmp -shared -fPIC vox.c -o libvox.so -lm`
+    - `pip install numpy scipy matplotlib pillow`
+    - about 2 minutes on 4 cores.
+  - The new art is also kept as `reference/world/world_map_expanded_art_1920x1080.png`. The game's art-only capture
+    matches it at 0.00%. The old map's art and references stay in `reference/world/`.
+- What is on the map:
+  - Kept from the first map: Saint Jude's with its graveyard and the Undercroft, Ashford (a compact town: hall, market,
+    chapel, six houses, the square), the Old Mill, the Whispering Path, the Stonebridge, the Traveller's Camp, the
+    Shadowed Trail, the Splitwood, the Hollow Ridge Path, Morlaine House, the Ruined Watchtower, Lake Veridian with
+    Fisher's Dock, and the Lakeside Road.
+  - New from the concept:
+    - Frostcrown Ridge, a snowy range;
+    - the Watcher's Keep, a beacon tower on a crag;
+    - the Ironspine Pass;
+    - the Fallen Shrine, below a waterfall;
+    - Greenholt Fields, with farms and a windmill;
+    - the Drowned Ruins, a flooded castle with blue light;
+    - the Sorrowing Marsh, with dead trees, gothic ruins and a boat.
+  - Also new: rivers with three waterfalls, four plank bridges and torches along the new roads.
+- The travel graph has 21 places (it was 14), 5 junctions and 26 roads. Each place has a banner or label, as
+  before. Banners are placed by hand beside what they name, clear of the map's panels.
+- `Data` and the game code are unchanged; only `assets/world/*.png`, `data/world.json` and the M6 tests (new
+  distances, routes and directions) changed. The in-game driver went from the Ashford church gate to the map
+  (token on the church road), then to the Watcher's Keep (Rest / Leave), then to Morlaine (enters E1).
+- TODO(design):
+  - Ashford stands where the concept says "Elderwood Village", because the game's town is Ashford. Morlaine House is
+    not on the concept; it sits at the end of the Hollow Ridge Path, as on the first map.
+  - The new places have no scenes yet. On arrival they offer Rest, Trade or Leave:
+    - Frostcrown, the Drowned Ruins and the Sorrowing Marsh are dungeons (Leave only);
+    - the Keep and the Shrine are rest points;
+    - Greenholt is a rest point and a shop.
+  - Travel time is now each road's length at 360 px an hour, in quarter hours. The new map covers about twice the
+    ground at the same pixel size, so per-pixel time is about 2.2 times the first map's. The two short walks (the
+    graveyard steps and the camp spur) keep their 0.1 h.
+  - The new dangers: Keep, Ironspine and Shrine roads 2; Frostcrown, ruins and marsh roads 3; the fields 0–1.
+  - The scale bar still says "4 leagues".
+  - The concept's legend entry "Ancient" and its "km" scale are not used; the game keeps its own legend.
+  - Grass meadows, mist banks and the moon (top-left, mostly behind the compass) are the generator's own choices.
+- Also fixed: the map no longer calls `grab_focus()` on the action list. That list reads keys without focus, and the
+  call only printed a warning.
+
+## M7 – Battle
+
+- **Rules** (`res://core/battle/`, pure, no nodes; `tests/test_m7_battle.gd`, 26 tests):
+  - `BattleRules`: every formula, read from `balance.json` and `faith.json`. Hero scaling, CTB delay, physical
+    damage, magic resistance and damage, status chance, affinities, Corruption bands, flee chance.
+  - `BattleState`: combatants, the CTB timeline (`next_turn`, `pass_turn`, `turn_preview(7)`), skills, items, flee,
+    statuses and outcomes. Every command returns a list of events (`damage`, `heal`, `res`, `death`, `faith_lost`,
+    …) for the presentation to play.
+  - `Combatant` and `EnemyAI` (a weighted action; 30% the lowest-HP hero; casters go for Marked heroes first).
+  - Implemented: Guard, Brace, Burning, the Domination wind-up (with interrupts and immunities), Soul Drain and its
+    return of Faith, Last Sacrament, Divine Protection, Holy Absolution, Oathbound, Kinship, Doubt and Unwavering.
+    Devotion comes only from deeds. Corruption bands lower Faith and persist through `write_back`.
+  - The tests cover:
+    - the Faith examples (3/6/7/10/14 → 20/33/37/45/54%; Elira 3 vs a witch 7 → 22%);
+    - the demo party's CTB order, and that the preview matches the real order;
+    - Oath Strike one-shotting a skeleton at minimum variance (57 vs 56 HP);
+    - Devotion only from deeds; Corruption penalties; Soul Drain and its return;
+    - Guard, Brace, Last Sacrament, Burning, Domination, items, the row rule;
+    - a full demo fight won, a fight lost, and the data validators (`BattleData`).
+- **Presentation** (`res://scenes/battle/`), per `5_battle.md` §1–§6:
+  - `BattleStage` is the World node in the 640×360 PixelStage, with its ten layers, the shake (whole pixels),
+    hit-stop (the stage clock stops for 90 ms) and the radial screen flash (`shaders/screen_flash.gdshader`).
+  - `BattleActor`: the sprite, contact shadow, glows and ground light (`dither_glow.gdshader`, which gained a gain
+    before quantising and a local Bayer origin), idle life, flicker, flashes, knockback and the dissolve
+    (`shaders/battle_sprite.gdshader`).
+  - `Timeline`: steps at ms with a duration and a callable, advanced by `_process`; `seek()` for capture.
+    `BattleTimelines` builds Oath Strike, Aldric's attack, Garron's and Malachai's lunges, Elira's arrows and volley,
+    Malachai's holy column and rites, prayer, Guard, the undead lunge and the wraith glide, and deaths.
+  - `BattleVfx`: slash arcs, sparks and bone shards, arrows, the holy column (`shaders/holy_column.gdshader`), motes.
+  - `BattleUI`: turn bar (sliding), log line, command menu beside the hero (a Rites submenu for Malachai), target
+    brackets with name, weakness chips and HP bar, party cards (lift, HP drain, pips), damage numbers and the skill
+    banner.
+  - `BattlePlace` runs the loop: next actor, its command (menu or AI), its timeline, until win, loss or flight.
+    - Win: HP, Corruption and items are written back, the XP is summed on each hero, and "Victory" is shown. Then
+      it returns to the travel target, and the Router autosaves on arrival.
+    - Loss: the Game Over place (`scenes/battle/game_over.gd`), with Load last save and Title.
+- **Encounters**: the world map's ambush goes to `{"battle": id, "return": …}`, and the battle reads the slots and
+  arena from `encounters.json`. The debug battle (F1 → Actions → Start the demo battle) is the demo encounter.
+- **Checks**:
+  - The debug battle with no UI (`--place={"battle":"demo","ui":false,"active":"aldric"}`) against
+    `battle_command_1920x1080.png`: 0.45% of pixels differ by more than 8.
+    - All of that is under the feet. The spec's shadow is two ellipses, the inner one at 0.67. The reference
+      generator drew its outer ellipse over the inner one, so its shadows are a single 0.24 ellipse. The game
+      follows the spec.
+    - Every other pixel is within 8 of the reference: glows, fog, vignette, positions and the ring.
+  - Oath Strike paused at 360 ms (`"strike_ms":360`) against `battle_strike_1920x1080.png`: 1.60% differ by more
+    than 8.
+    - 1.22% is the back skeleton: the reference composer moved it from its slot (228,276) to (248,270) for that
+      picture, and the game keeps it in its slot.
+    - The rest is the shadows (as above), the random sparks and arc edges.
+  - In-game drives (the driver gained a `wait_until` step):
+    - a demo fight won, back to the world map with an autosave;
+    - a fight lost, to Game Over, where Load last save works;
+    - Pinning Shot, Garron's attack, the Rites submenu, Holy Water and a live Oath Strike;
+    - a world-map ambush to a battle and back.
+- TODO(design):
+  - Every hero starts a battle with one full delay on the CTB timer, so Elira acts first and Aldric ninth in the
+    demo.
+  - Pinning Shot's `delayTarget: 30` adds 30% of the target's delay.
+  - Burning deals 8% of max HP a turn.
+  - Melee skills without `anyRow` reach the back row only once the front row has fallen.
+  - Holy damage uses the magic formula against the target's Faith, times the holy weakness.
+  - Exorcism has no channel yet and needs a demon or possessed target; none exist.
+  - Last Sacrament's 20% can kill Malachai.
+  - A hero who falls in a won battle gets up with 1 HP.
+  - XP is summed on each hero; levelling is not designed.
+  - The command menu shows up to two skills inline; more go in a "Rites" submenu.
+  - Arc A for Aldric (Oathbound below 40%) and Malachai's Humility are not wired.
+  - Statuses not yet in the rules: Curse of Decay, Nightmare, Blood Ritual, possession, enemy Corruption.
+
+## M8 – Flow, saving, pause menu, quest log, exports
+
+- Built:
+  - `PauseMenu` (`scenes/ui/pause_menu.gd`): Esc / Start. Shows the place, "Night · 01:40" and the play time; rows
+    Resume, Save (slot picker, "Saved" toast), Load, Rest until dawn (only at rest points), Options, Quests, Quit to
+    title (asks first). Save is off in cutscenes, battles and mid-trip. The tree is paused while it is open.
+  - `QuestLog` (`scenes/ui/quest_log.gd`): Tab / Y (also from the pause menu). Main quest, then side quests; done
+    steps dim, the current step bright, later steps hidden; finished quests say Done.
+  - The Router owns both, on its own layer (40), and opens them only when the place did not use the key first
+    (closing a box, leaving a battle submenu, Tab cycling hotspots) and the place allows it (not on the title or Game
+    Over). Places are now pausable (`PlaceRoot` is `PROCESS_MODE_PAUSABLE`); battle and ambush timers respect pause.
+  - Rest: `GameState.rest_until_morning()` (next 06:00, full HP) shared by the world map and the pause menu.
+    `FlatScene.can_rest()` uses `manor.json` rest points; the world map offers it at rest nodes.
+  - `SymbolFont` (`core/ui/symbol_font.gd`): Pixelify and Jacquard lack ↑ ↓ ← → ▶ ▼ ▸ ■ □ ✓. A pixel bitmap font
+    built in code is their fallback, so the Web build (no system fonts) draws them too. `liga` is off: Pixelify's
+    "fi" ligature read as "A" ("conArm").
+  - Exports: `export_presets.cfg` with Windows Desktop, Linux, macOS (universal, unsigned) and Web (no threads);
+    every preset has `include_filter="*.json, *.bin"` and leaves out `tests/*` and `addons/gut/*`.
+  - `ExportCheck` (`core/util/export_check.gd`) and `-- --verify-export`: reads every JSON under res://data through
+    FileAccess, every `.bin`, and every data image through `load().get_image()`, then quits 0 or 1.
+  - The driver is now a Node (`tests/tools/drive_runner.gd`, wrapped by `drive.gd`) so a debug export can run it
+    (`-- --drive=<path>`); it gained `ensure_title`, and `here()` / `prop()` for null-safe expressions.
+- Checks:
+  - Export self-check: **OK · 34 JSON · 8 .bin · 33 data images** in the editor, the Linux release build and the
+    Web build (in Chromium). Windows and macOS builds export without errors (not run here: no Windows or Mac).
+  - The Web build reaches the title in headless Chromium.
+  - Full flow, scripted with real inputs, in the editor and in the exported Linux debug build: title → New Game →
+    prologue (skipped with Esc → Yes) → chapel square → `to_town` → Ashford → walk to the church gate → world map →
+    travel to Morlaine with a forced ambush → battle won by pressing confirm → the trip resumes → Morlaine E1 (quest
+    step `road` done) → autosave → pause → Save to slot 1.
+  - Pause in the world map, a flat scene, a battle and at G16 (Rest 22:00 → 06:00 with an autosave); load from the
+    pause menu; quit to title.
+  - Tests: 149 / 149 (`tests/test_m8_flow.gd`, 12 new: pause rules, status line, quest log reveal, presets, export
+    check, font coverage of every UI string, rest).
+- TODO(design):
+  - The pause menu adds Quests and (at rest points) Rest to the spec's five rows.
+  - Tab cycles hotspots in flat scenes that have them; there the quest log is on gamepad Y and in the pause menu.
+  - Saving is disabled while travelling on the world map (the save stores a node, not a point on a road).
+  - In a battle the pause menu shows the last place's name.

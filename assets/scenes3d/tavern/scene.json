@@ -1,0 +1,191 @@
+{
+ "id": "tavern",
+ "title": "The Ashen Cup",
+ "kind": "interior",
+ "image": "bg.png",
+ "size": [
+  672,
+  516
+ ],
+ "projection": {
+  "ox": 288,
+  "oy": 180,
+  "formula": "sx = x - y + ox ; sy = (x + y) / 2 - z + oy"
+ },
+ "unitsPerMetre": 32,
+ "world": [
+  384,
+  288
+ ],
+ "groundZ": 4,
+ "depth": {
+  "bin": "depth.bin",
+  "png_rg": "depth_rg.png",
+  "width": 672,
+  "height": 516,
+  "encoding": "depth = x + y + z (world units) of the visible surface at each pixel; 0 = nothing. depth.bin = Uint16 little-endian, row-major. depth_rg.png = R*256 + G (use this in the browser; 16-bit PNGs lose precision when decoded)."
+ },
+ "walk": {
+  "image": "walk.png",
+  "cell": 4,
+  "note": "top-down world grid, row = y / cell, col = x / cell; 255 = walkable"
+ },
+ "floor": {
+  "image": "floor.png",
+  "note": "floor height (world units) per walk cell, for feet z"
+ },
+ "lights": [
+  {
+   "x": 168.0,
+   "y": 26,
+   "z": 16,
+   "color": [
+    2.4,
+    1.299,
+    0.546
+   ],
+   "radius": 300
+  },
+  {
+   "x": 70.2,
+   "y": 132.2,
+   "z": 45.5,
+   "color": [
+    0.8,
+    0.602,
+    0.351
+   ],
+   "radius": 120
+  },
+  {
+   "x": 170.2,
+   "y": 133.2,
+   "z": 39.5,
+   "color": [
+    0.9,
+    0.678,
+    0.395
+   ],
+   "radius": 120
+  },
+  {
+   "x": 272.2,
+   "y": 174.2,
+   "z": 39.5,
+   "color": [
+    0.9,
+    0.678,
+    0.395
+   ],
+   "radius": 120
+  },
+  {
+   "x": 180.2,
+   "y": 227.2,
+   "z": 39.5,
+   "color": [
+    0.9,
+    0.678,
+    0.395
+   ],
+   "radius": 120
+  },
+  {
+   "x": 210,
+   "y": 170,
+   "z": 104,
+   "color": [
+    1.5,
+    1.129,
+    0.659
+   ],
+   "radius": 300
+  },
+  {
+   "x": 11.2,
+   "y": 122.2,
+   "z": 71.5,
+   "color": [
+    0.9,
+    0.678,
+    0.395
+   ],
+   "radius": 120
+  },
+  {
+   "x": 136,
+   "y": 251,
+   "z": 24,
+   "color": [
+    1.4,
+    0.966,
+    0.439
+   ],
+   "radius": 220
+  }
+ ],
+ "ambient": [
+  0.173,
+  0.165,
+  0.212
+ ],
+ "npcs": [
+  {
+   "sprite": "sprites/npc_barkeep.png",
+   "preset": "barkeep",
+   "x": 40,
+   "y": 78,
+   "z": 4
+  },
+  {
+   "sprite": "sprites/npc_patron.png",
+   "preset": "patron",
+   "x": 172,
+   "y": 108,
+   "z": 4
+  },
+  {
+   "sprite": "sprites/npc_maid.png",
+   "preset": "maid",
+   "x": 228,
+   "y": 210,
+   "z": 4
+  },
+  {
+   "sprite": "sprites/npc_hooded.png",
+   "preset": "hooded",
+   "x": 300,
+   "y": 250,
+   "z": 4
+  },
+  {
+   "sprite": "sprites/npc_watchman.png",
+   "preset": "watchman",
+   "x": 130,
+   "y": 245,
+   "z": 4
+  }
+ ],
+ "spawn": {
+  "door": [
+   40,
+   262,
+   4
+  ]
+ },
+ "exits": [
+  {
+   "id": "door",
+   "rect": [
+    8,
+    246,
+    34,
+    278
+   ],
+   "to": "ashford",
+   "spawn": "tavern_door",
+   "prompt": "Leave"
+  }
+ ],
+ "links": null
+}

@@ -31,6 +31,8 @@ export class DebugPanel {
     private readonly state: GameState,
     actions: DebugActions,
     private readonly onClose: () => void,
+    /** Places off the house map (Ashford and its buildings), listed first. */
+    places: ReadonlyArray<{ readonly id: string; readonly name: string }> = [],
   ) {
     this.root = el('div', { className: 'debug-panel', attrs: { role: 'dialog', 'aria-label': 'Debug' } });
     // Keys typed here are for the form, not the game.
@@ -44,6 +46,11 @@ export class DebugPanel {
     this.root.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     this.select = el('select', { attrs: { 'aria-label': 'Teleport to' } });
+    if (places.length) {
+      const group = el('optgroup', { attrs: { label: 'Ashford' } });
+      for (const p of places) group.append(el('option', { text: `${p.id} · ${p.name}`, attrs: { value: p.id } }));
+      this.select.append(group);
+    }
     for (const floor of MAP_FLOORS) {
       const group = el('optgroup', { attrs: { label: MAP_TAB_LABELS[floor] } });
       for (const n of graph.nodes.filter((x) => x.floor === floor)) {
@@ -95,6 +102,10 @@ export class DebugPanel {
   }
 
   private showRoute(): void {
+    if (!this.graph.has(this.select.value) || !this.graph.has(this.state.node)) {
+      this.route.textContent = '';
+      return;
+    }
     const r = this.graph.findRoute(this.state.node, this.select.value);
     this.route.textContent = r ? `Route: ${r.join(' → ')}` : 'No route';
   }

@@ -1,0 +1,105 @@
+{
+ "id": "cottage",
+ "title": "Widow Hale's cottage",
+ "kind": "interior",
+ "image": "bg.png",
+ "size": [
+  576,
+  456
+ ],
+ "projection": {
+  "ox": 256,
+  "oy": 168,
+  "formula": "sx = x - y + ox ; sy = (x + y) / 2 - z + oy"
+ },
+ "unitsPerMetre": 32,
+ "world": [
+  320,
+  256
+ ],
+ "groundZ": 4,
+ "depth": {
+  "bin": "depth.bin",
+  "png_rg": "depth_rg.png",
+  "width": 576,
+  "height": 456,
+  "encoding": "depth = x + y + z (world units) of the visible surface at each pixel; 0 = nothing. depth.bin = Uint16 little-endian, row-major. depth_rg.png = R*256 + G (use this in the browser; 16-bit PNGs lose precision when decoded)."
+ },
+ "walk": {
+  "image": "walk.png",
+  "cell": 4,
+  "note": "top-down world grid, row = y / cell, col = x / cell; 255 = walkable"
+ },
+ "floor": {
+  "image": "floor.png",
+  "note": "floor height (world units) per walk cell, for feet z"
+ },
+ "lights": [
+  {
+   "x": 178.0,
+   "y": 24,
+   "z": 16,
+   "color": [
+    2.2,
+    1.191,
+    0.5
+   ],
+   "radius": 300
+  },
+  {
+   "x": 160.2,
+   "y": 128.2,
+   "z": 37.5,
+   "color": [
+    0.8,
+    0.602,
+    0.351
+   ],
+   "radius": 120
+  }
+ ],
+ "ambient": [
+  0.157,
+  0.141,
+  0.173
+ ],
+ "npcs": [
+  {
+   "sprite": "sprites/npc_oldwoman.png",
+   "preset": "oldwoman",
+   "x": 190,
+   "y": 70,
+   "z": 4
+  },
+  {
+   "sprite": "sprites/npc_boy.png",
+   "preset": "boy",
+   "x": 104,
+   "y": 140,
+   "z": 4
+  }
+ ],
+ "spawn": {
+  "door": [
+   210,
+   228,
+   4
+  ]
+ },
+ "exits": [
+  {
+   "id": "door",
+   "rect": [
+    180,
+    238,
+    240,
+    256
+   ],
+   "to": "ashford",
+   "spawn": "cottage_door",
+   "prompt": "Leave",
+   "edge": true
+  }
+ ],
+ "links": null
+}

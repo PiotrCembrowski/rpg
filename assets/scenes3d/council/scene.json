@@ -1,0 +1,127 @@
+{
+ "id": "council",
+ "title": "Council Hall",
+ "kind": "interior",
+ "image": "bg.png",
+ "size": [
+  672,
+  534
+ ],
+ "projection": {
+  "ox": 288,
+  "oy": 198,
+  "formula": "sx = x - y + ox ; sy = (x + y) / 2 - z + oy"
+ },
+ "unitsPerMetre": 32,
+ "world": [
+  384,
+  288
+ ],
+ "groundZ": 4,
+ "depth": {
+  "bin": "depth.bin",
+  "png_rg": "depth_rg.png",
+  "width": 672,
+  "height": 534,
+  "encoding": "depth = x + y + z (world units) of the visible surface at each pixel; 0 = nothing. depth.bin = Uint16 little-endian, row-major. depth_rg.png = R*256 + G (use this in the browser; 16-bit PNGs lose precision when decoded)."
+ },
+ "walk": {
+  "image": "walk.png",
+  "cell": 4,
+  "note": "top-down world grid, row = y / cell, col = x / cell; 255 = walkable"
+ },
+ "floor": {
+  "image": "floor.png",
+  "note": "floor height (world units) per walk cell, for feet z"
+ },
+ "lights": [
+  {
+   "x": 298.0,
+   "y": 26,
+   "z": 16,
+   "color": [
+    2.4,
+    1.299,
+    0.546
+   ],
+   "radius": 300
+  },
+  {
+   "x": 180.2,
+   "y": 146.2,
+   "z": 43.5,
+   "color": [
+    0.8,
+    0.602,
+    0.351
+   ],
+   "radius": 120
+  },
+  {
+   "x": 240.2,
+   "y": 146.2,
+   "z": 43.5,
+   "color": [
+    0.8,
+    0.602,
+    0.351
+   ],
+   "radius": 120
+  },
+  {
+   "x": 195,
+   "y": 146,
+   "z": 118,
+   "color": [
+    1.6,
+    1.205,
+    0.703
+   ],
+   "radius": 300
+  }
+ ],
+ "ambient": [
+  0.149,
+  0.149,
+  0.184
+ ],
+ "npcs": [
+  {
+   "sprite": "sprites/npc_elder.png",
+   "preset": "elder",
+   "x": 110,
+   "y": 152,
+   "z": 4
+  },
+  {
+   "sprite": "sprites/npc_watchman.png",
+   "preset": "watchman",
+   "x": 330,
+   "y": 100,
+   "z": 4
+  }
+ ],
+ "spawn": {
+  "door": [
+   210,
+   262,
+   4
+  ]
+ },
+ "exits": [
+  {
+   "id": "door",
+   "rect": [
+    180,
+    270,
+    240,
+    288
+   ],
+   "to": "ashford",
+   "spawn": "hall_door",
+   "prompt": "Leave",
+   "edge": true
+  }
+ ],
+ "links": null
+}

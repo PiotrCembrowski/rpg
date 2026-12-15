@@ -230,7 +230,7 @@ describe('Battle', () => {
 
 describe('GameState: party hit points', () => {
   it('keeps only hurt heroes, saves them, and rest heals everyone', () => {
-    const s = new GameState({ node: 'ashford_town' });
+    const s = new GameState({ node: 'ashford' });
     let changes = 0;
     s.subscribe(() => changes++);
     s.setPartyHp({ aldric: 80, elira: 12, malachai: 50, garron: 0 }, { aldric: 80, elira: 44, malachai: 50, garron: 68 });

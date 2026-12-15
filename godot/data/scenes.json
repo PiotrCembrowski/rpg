@@ -1,0 +1,83 @@
+{
+ "note": "Every place the game can load. kind flat = 640x360 screen-space scene (walk mask, prop cut-outs sorted by baseY). kind baked = world-space scene with per-pixel depth (depth-tested characters). kind world = the world map. Exits name a target scene id here, or \"world\", or a manor node id (inside Morlaine House).",
+ "scenes": {
+  "undercroft": {
+   "kind": "flat",
+   "json": "res://assets/scenes/flat/undercroft/scene.json"
+  },
+  "chapel_square": {
+   "kind": "flat",
+   "json": "res://assets/scenes/flat/chapel_square/scene.json"
+  },
+  "manor_foyer": {
+   "kind": "flat",
+   "json": "res://assets/scenes/flat/manor_foyer/scene.json",
+   "manorNode": "G1"
+  },
+  "manor_ballroom": {
+   "kind": "flat",
+   "json": "res://assets/scenes/flat/manor_ballroom/scene.json",
+   "manorNode": "G5"
+  },
+  "manor_library": {
+   "kind": "flat",
+   "json": "res://assets/scenes/flat/manor_library/scene.json",
+   "manorNode": "G7"
+  },
+  "manor_dining": {
+   "kind": "flat",
+   "json": "res://assets/scenes/flat/manor_dining/scene.json",
+   "manorNode": "G11"
+  },
+  "manor_chapel": {
+   "kind": "flat",
+   "json": "res://assets/scenes/flat/manor_chapel/scene.json",
+   "manorNode": "G18"
+  },
+  "manor_bedroom": {
+   "kind": "flat",
+   "json": "res://assets/scenes/flat/manor_bedroom/scene.json",
+   "manorNode": "U2"
+  },
+  "ashford": {
+   "kind": "baked",
+   "json": "res://assets/scenes/baked/ashford/scene.json"
+  },
+  "tavern": {
+   "kind": "baked",
+   "json": "res://assets/scenes/baked/tavern/scene.json"
+  },
+  "chapel": {
+   "kind": "baked",
+   "json": "res://assets/scenes/baked/chapel/scene.json"
+  },
+  "council": {
+   "kind": "baked",
+   "json": "res://assets/scenes/baked/council/scene.json"
+  },
+  "library": {
+   "kind": "baked",
+   "json": "res://assets/scenes/baked/library/scene.json"
+  },
+  "cottage": {
+   "kind": "baked",
+   "json": "res://assets/scenes/baked/cottage/scene.json"
+  },
+  "storeroom": {
+   "kind": "baked",
+   "json": "res://assets/scenes/baked/storeroom/scene.json"
+  },
+  "herbalist": {
+   "kind": "baked",
+   "json": "res://assets/scenes/baked/herbalist/scene.json"
+  },
+  "world": {
+   "kind": "world",
+   "json": "res://data/world.json"
+  },
+  "battle_graveyard": {
+   "kind": "battle",
+   "arena": "res://assets/battle/arena/graveyard_bg.png"
+  }
+ }
+}

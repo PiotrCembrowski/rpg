@@ -1,0 +1,23 @@
+{
+ "note": "Maps every lock text used in scene and manor data to a condition. Conditions: flag:<id>, item:<id>, time>=<day|dusk|night|midnight>, quest:<id>.<step>, never (one-way or opened from the other side). Unknown lock text = locked, and log it once.",
+ "locks": {
+  "Opens only after dusk": "time>=dusk",
+  "Barred until act 2": "flag:act2",
+  "Bolted from below": "flag:bolt_opened_from_below",
+  "Opened from the crypt side": "flag:crypt_door_opened",
+  "One-way drop into the ballroom": "never",
+  "Play the maze score on the Music Room organ": "flag:organ_solved",
+  "Reconsecrate the chapel": "flag:chapel_reconsecrated",
+  "Reconsecrate the chapel (Father Malachai)": "flag:chapel_reconsecrated",
+  "Not now. Morlaine House first.": "quest:q_ashen_vow.done"
+ },
+ "keyItems": {
+  "Gate key": "gate_key",
+  "Brass key": "brass_key",
+  "Maze score": "maze_score",
+  "Signet ring": "signet_ring",
+  "Star chart": "star_chart",
+  "Valve wheel": "valve_wheel",
+  "Sanctum key piece ×3": "sanctum_key_piece"
+ }
+}

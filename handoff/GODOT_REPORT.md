@@ -1,0 +1,329 @@
+# The Ashen Vow, Godot 4.8 build: final report
+
+The game is in `godot/` (res://). Milestones M0–M8 are done, plus the expanded world map. `GODOT_PROGRESS.md` has the
+notes for each milestone; this report sums them up under the five headings the prompt asks for.
+
+- Tests: `cd godot && ./run_tests.sh` gives **149 / 149** passing (GUT, headless).
+- Exports: Windows, Linux, macOS and Web all export. `-- --verify-export` passes in the Linux release build and in
+  the Web build. The flow New Game → prologue → town → world → battle → Morlaine E1 plays in the exported Linux build.
+
+---
+
+## 1. What was built, and where
+
+### Autoloads (`core/autoload/`, in this order)
+
+| Autoload | What it does |
+|---|---|
+| `Data` | Loads and validates every JSON file at boot through `FileAccess`. Errors name the file and field; debug builds show them on screen. Typed accessors. |
+| `Settings` | `user://settings.cfg`: volumes, fullscreen, pixel scale, text speed. |
+| `GameState` | Flags, inventory, visited, time, location, party, quests and the prologue's resolve. `to_dict()` / `from_dict()` (version 1). `rest_until_morning()`. |
+| `SaveService` | Autosave plus slots 1–3, written atomically (`.tmp`, then rename). Meta per save: place, time, play time. |
+| `Audio` | Hooks only: the Master / Music / SFX buses, `sfx`, `music` with a crossfade. A missing id is logged once. |
+| `Router` | Places and fades. Autosaves on arrival. Owns the pause menu and quest log, on layer 40. |
+| `Fx` | Bayer matrix, glow stamps, screen flash, seeded RNG for capture mode. Installs the UI symbol font. |
+| `Debug` | F1 menu (teleport, flags, items, time, demo battle, prologue, overlays, encounters off) and F12 capture. |
+
+### Pure logic (`core/`, no nodes)
+
+| Folder | Contents |
+|---|---|
+| `data/` | One validator per data family: flat, baked, cutscene, manor, world and encounters, battle, quests. |
+| `explore/` | Walk mask → nav grid, A* plus smoothing, flat-scene rules, the placeholder room generator. |
+| `baked/` | Projection, depth rule, light tint, walk grid, depth.bin reader. |
+| `rules/` | Lock rules, quest logic, the Morlaine graph, the world graph (Dijkstra, travel time, encounter roll), place targets. |
+| `battle/` | `BattleRules` (every formula), `BattleState` (CTB, skills, items, statuses, outcomes, events), `Combatant`, `EnemyAI`. |
+| `util/`, `ui/`, `heroes/` | JSON I/O, time of day, pixel scale, `ExportCheck`, menu navigation, `SymbolFont`, hero definitions and animation sets. |
+
+### Places (`scenes/`)
+
+Each place extends `scenes/place.gd`, which provides a stage layer, a UI layer (10) and the save/pause hooks.
+
+| Place | Where it lives |
+|---|---|
+| Boot | `boot/` |
+| Title | `title/` (320×180 stage) |
+| Flat scenes | `explore_flat/` (640×360: Undercroft, chapel square, the six Morlaine rooms) |
+| Baked scenes | `explore_baked/` (Ashford and its seven interiors) |
+| World map | `world/` (1920×1080) |
+| Battle and Game Over | `battle/` |
+| Morlaine placeholder rooms and map screen | `manor/` |
+| Cutscene player and its commands | `cutscene/` |
+
+Shared UI is in `scenes/ui/`:
+- `PixelStage`, `Panel9`, `Modal`, `ChoiceList`, `ConfirmDialog`;
+- `ExamineBox`, `LocationCard`, `DialogueView`, `Toast`, `InteractPrompt`;
+- `SlotPicker`, `OptionsMenu`, `PauseMenu`, `QuestLog`;
+- `Cursors` and the debug menu.
+
+### Other folders
+
+| Folder | Contents |
+|---|---|
+| `shaders/` | Actor tint, contact shadow, spotlight, water shimmer, dither glow, battle sprite, screen flash, holy column, … |
+| `ui/theme/` | `ashen_theme.tres` and the Pixelify and Jacquard font resources. |
+| `tests/` | One GUT file per milestone, plus `test_saves.gd`. |
+| `tests/tools/` | The scripted driver (`drive.gd`, `drive_runner.gd`). It is left out of exports. |
+| `export_presets.cfg` | Windows Desktop, Linux, macOS and Web, each with `include_filter="*.json, *.bin"`. |
+
+---
+
+## 2. How to add a scene of each kind
+
+Every data file is validated at boot. A mistake stops a debug build with an error naming the file and the field, so
+run the game (or `./run_tests.sh`) after each edit.
+
+### A flat scene (640×360, like the Undercroft or a Morlaine room)
+
+1. Make `assets/scenes/flat/<id>/` with the layer PNGs, `walkmask.png` and `lightmap.png`.
+   - These two files are data: they are imported Lossless and read with `load().get_image()`.
+2. Write `scene.json` in the same folder, copying `undercroft/scene.json`. It has:
+   - `id`, `name`, `subtitle`, `logicalSize`;
+   - `layers`, `props` (each with a `baseY` for depth), `player`;
+   - `hotspots` (polygon, examine text);
+   - `lights`;
+   - `exits`: polygon, `to`, `spawnPoint`, `label`, `locked`, and an optional `onLeave`;
+   - optional `fx`.
+   File names inside `scene.json` are relative to its folder.
+3. Register it in `data/scenes.json` as `"<id>": {"kind": "flat", "json": "res://assets/scenes/flat/<id>/scene.json"}`.
+   For a Morlaine room, also add `"manorNode": "<node>"`; `manor.json` already names the node.
+4. Set where its exits lead. An exit's `to` is one of:
+   - a scene id;
+   - `"world"` with a `worldNode`;
+   - a Morlaine node id.
+   An exit's locks are lock texts from `data/design/locks.json`.
+5. Check it:
+   - capture: `--capture=<name> '--place={"scene":"<id>"}'`;
+   - F1 → teleport.
+   `test_every_data_file_validates` (M0) covers every scene in `scenes.json`. For a Morlaine room, the M4 tests also
+   check reachability from E1 and that every exit has a door back.
+
+### A baked scene (a 3D-rendered town or interior, like Ashford)
+
+1. Render it with `handoff/tools/voxel_generator`. It writes:
+   - the background (`bg.png` or `bg_chunks/`);
+   - `depth.bin`, `walk.png`, `floor.png`;
+   - `scene.json`: projection, world, lights, ambient, moon, `npcs`, `spawn`, `exits`, `chunks`.
+2. Put the output in `assets/scenes/baked/<id>/`.
+   - The `.bin` is packed into exports by the include filter.
+   - Register the scene in `data/scenes.json` with `"kind": "baked"`.
+3. Exits are rectangles. Each one uses one of:
+   - `to: <scene id>` with `spawn`;
+   - `to: "world"` with `worldNode` and `road`.
+   NPCs need a preset that has a line in `data/npc_lines.json`.
+4. If it is a town on the world map, set `enter.scene` and `enter.spawnByRoad` on its world node.
+5. Check the scene against the Python oracle:
+   - `handoff/tools/preview_baked_bin.py`, then `compare_capture.py`;
+   - see M5 in `GODOT_PROGRESS.md`.
+
+### A world-map node
+
+1. Add the node to `data/world.json → nodes`:
+   - `id`, `name`, `subtitle`, `kind`, `at`;
+   - `banner` (+ `bannerSize`) or `label`;
+   - `icon`;
+   - what happens on arrival: `enter: {scene, spawnByRoad}`, `manorNode`, `rest`, `shop`, or nothing (Leave only).
+2. Add its roads to `edges`:
+   - `a`, `b`, `road`, `hours`, `danger` (0–3), `painted`;
+   - `points`: a polyline from the art;
+   - `length`: within 2% of the polyline, with each end within 16 px of its node.
+3. To make it painted on the map, add it to `handoff/tools/voxel_generator/worldmap_expanded.py` and run
+   `export_world_expanded.py OUT`. That rewrites `bg.png`, `water_mask.png` and `world.json` together.
+4. If a quest points at the node, use `marker: {"world": "<id>"}` in `data/design/quests.json`.
+5. The M6 tests check that every place is reachable from Ashford, and check routes and spawn keys.
+
+### A cutscene
+
+1. Write `data/cutscenes/<id>.json` with:
+   - `scene` (a flat scene id);
+   - `marks` (named feet points);
+   - `cast`;
+   - `script`;
+   - `afterControl` (who can be talked to afterwards).
+2. The commands are: `black`, `place`, `move`, `fade_in`, `fade_out`, `caption`, `say`, `choice` (with flags),
+   `spotlight`, `sfx`, `music`, `title_card`, `set_flag`, `quest`, `control`.
+   - `move` waits unless `"wait": false`.
+   - `CutsceneData` checks each command's fields and that every mark exists.
+3. Start it with the target `{"scene": "<scene id>", "cutscene": "<id>"}` (Router or Debug), as New Game does.
+   - Esc asks "Skip scene?".
+   - Skipping applies the remaining side effects, so the end state matches watching. A unit test checks this for the
+     prologue.
+4. To add a new command, add one class in `scenes/cutscene/cutscene_commands.gd` and its field list in
+   `core/data/cutscene_data.gd`.
+
+### An encounter
+
+1. Enemies are in `data/design/enemies.json`: stats, tags, weak/resist, actions with weights.
+   - Their battle sprites and metadata are in `data/battle/sprites.json` and `assets/battle/`. The anchor must be
+     [64,124].
+2. Add the encounter to `data/battle/encounters.json → encounters`:
+   `"<id>": {"name", "arena": "graveyard", "slots": {"E_front_1": "skeleton", …}}`.
+   - The slots come from `formation.json`.
+   - Add the id to `pools` under its danger. Danger N draws from the pools 1..N.
+3. A new arena needs `assets/battle/arena/<arena>_bg.png` and `<arena>_fog.png`, plus an entry in
+   `BattleData.ARENAS`.
+4. To play it straight away: `Router.go({"battle": "<id>", "return": {"world": "ashford"}})`, or the F1 demo battle.
+
+---
+
+## 3. Visual checks
+
+Each check compares a game capture with the reference image using `handoff/tools/compare_capture.py`. The
+percentage is the share of pixels that differ by more than the tolerance.
+
+| System | Check | Result | What the difference is |
+|---|---|---|---|
+| Pixel stage | Test pattern at 1920×1080, 1366×768, 2560×1440, 1280×720, 640×360 | Whole-number scale; 0 non-uniform pixel blocks | – |
+| Title | Stage vs `title_scene_1920x1080.png` | **0 px** outside the text | – |
+| Undercroft | vs reference, tol 24 | **0.01%** | Candle glow flicker |
+| Prologue cast | vs `prologue_cast_1920x1080.png`, tol 24 | **1.06%** | The spec tints characters with the light map; the reference does not |
+| Morlaine rooms (6) | hero hidden, tol 24 | **0.00%** each | With the hero shown: 0.48–0.63% (the hero and the move marker) |
+| Baked interiors (7) | vs the Python oracle, two camera corners each | **0.00–0.07%** | Contact shadows the game depth-tests behind furniture |
+| Ashford views | square, tavern, chapel, park, cemetery | **0.00–0.06%** vs the oracle; **0.00–0.81%** vs the supplied views | The supplied views add a baked moon shadow that the rules don't specify |
+| World map, art only | old and expanded art, tol 0 | **0.00%** | – |
+| World map with UI | vs `world_map_with_ui_1920x1080.png`, tol 24 | **4.76%** | Newer objective text, marching route dots, glyph edges |
+| Battle, command view | debug battle, no UI, vs `battle_command_1920x1080.png`, tol 8 | **0.45%** | Shadows: the spec's two ellipses vs the reference's single ellipse |
+| Oath Strike at 360 ms | vs `battle_strike_1920x1080.png`, tol 8 | **1.60%** | 1.22% is the back skeleton, which the reference moved from its slot; the rest is shadows, sparks and arc edges |
+
+---
+
+## 4. Assumptions and `TODO(design)`
+
+Every one of these is also a `TODO(design)` comment or a `note` in the data file where it applies.
+
+### Data and story
+
+- `data/text.json` (new) holds every UI string.
+- Data edits, each explained by a `note` in its file:
+  - **Undercroft:** the exit `stairs_up` gets `chevron`.
+  - **Chapel square:**
+    - `road_to_manor` gets an `onLeave`: the "First light" caption, 06:00, and the companions leave;
+    - story actors hide the painted figure props under Garron's mark.
+  - **`manor.json`:**
+    - the estate map rect;
+    - a new edge G18–G4;
+    - one-sided `lockedFrom` locks;
+    - `restPoints` as data.
+  - **Morlaine room effects:** `fx` blocks for the ballroom, library and chapel.
+  - **`world.json`:**
+    - banner positions taken from the board;
+    - `iconsAt`;
+    - the Undercroft label;
+    - then the whole expanded map.
+  - **New files:** `npc_lines.json` and `data/battle/encounters.json`.
+- **Story placement:**
+  - the prologue is at Ashford's chapel square;
+  - Saint Jude's is the old church on the hill, with the Undercroft under its graveyard;
+  - the prologue is not re-staged at the baked chapel.
+- **Expanded map:**
+  - Ashford stands where the concept says "Elderwood Village";
+  - Morlaine House is at the end of the Hollow Ridge Path;
+  - the seven new places have no scenes, so they offer Rest, Trade or Leave;
+  - travel time is 360 px per hour;
+  - the dangers of the new roads, and the scale bar's "4 leagues", are mine.
+- Side quests start together with the main quest.
+- A save with no place starts at the chapel square.
+
+### Exploration
+
+- **Flat scenes:**
+  - the ballroom's midnight bob is 2 frames;
+  - Morlaine map link letters show once both ends have been visited;
+  - key items are picked up but open nothing, because no edge has an item lock;
+  - the hedge maze's midnight shift does nothing yet.
+- **Baked scenes:**
+  - NPC lines are placeholders, one per preset;
+  - talking needs the player to face the NPC within ±69°;
+  - the camera follows 28 px above the feet;
+  - light flicker is ±4%;
+  - a click on an NPC walks up to them and talks;
+  - path-finding is conservative: a cell is open only if the body fits at its centre.
+- **World map:**
+  - 10 bats (the data wins over the spec's 8), at 0.25–0.6 rad/s;
+  - encounters are picked uniformly from the pool, rolled at each leg's midpoint;
+  - the info panel sits 56 px right of the node;
+  - Trade has no shop yet;
+  - no saving while travelling.
+
+### Battle
+
+- **Turn order and skills:**
+  - every combatant starts with one full delay;
+  - Pinning Shot's `delayTarget` adds 30% of the target's delay.
+- **Statuses:**
+  - Burning deals 8% of max HP a turn;
+  - not yet in the rules: Curse of Decay, Nightmare, Blood Ritual, possession, enemy Corruption.
+- **Damage and targeting:**
+  - melee reaches the back row only once the front row has fallen, unless the skill has `anyRow`;
+  - holy damage uses the magic formula times the holy weakness.
+- **Unfinished skills and arcs:**
+  - Exorcism has no 3-turn channel and needs a demon or possessed target, and none exist;
+  - Aldric's arc A (Oathbound below 40%) and Malachai's Humility are not wired.
+- **Outcomes:**
+  - Last Sacrament's 20% can kill Malachai;
+  - a hero who falls in a won battle gets up with 1 HP;
+  - XP is summed on each hero, with no levelling.
+- **Menu:** up to two skills inline; more go in a "Rites" submenu.
+
+### Pause, quests and fonts (M8)
+
+- The pause menu adds Quests to the spec's five rows, and Rest only at rest points.
+- **Tab:** in flat scenes that have hotspots, Tab cycles them. There the quest log is on gamepad Y and in the pause
+  menu.
+- In a battle, the pause menu shows the last place's name.
+- **Symbol font:**
+  - the UI symbols the two fonts lack come from a pixel symbol font built in code;
+  - ligatures are off.
+
+---
+
+## 5. Legacy assets and rules not used
+
+### Assets in the handoff that the game does not reference
+
+- `assets/scenes/flat/chapel_square/stage_marks.json`: the prologue script carries the same marks in its own `marks`
+  block.
+- `assets/sprites/npc/npc_aldric.png`: in Ashford, Aldric is drawn with his hero sprite.
+- The first world map: its art and references moved to `reference/world/` when the expanded map replaced it.
+
+### Legacy rules or reference details not followed
+
+- **Battle shadows:** the reference generator painted a single 0.24 ellipse, where the spec asks for two. The game
+  follows the spec.
+- **Oath Strike picture:** the reference moved the back skeleton out of its slot for that picture. The game keeps
+  it in its slot.
+- **Ashford views:** the supplied views have a baked moon cast-shadow behind each character. The runtime rules
+  don't specify one, so it is not drawn.
+- **Prologue cast:** the reference shows the characters untinted. The spec tints them with the light map, like the
+  playable hero.
+- **World map objective:** the reference board shows an outdated quest step. The data wins.
+- **Legacy 2 (Undercroft):** "self-hosted @fontsource fonts or bitmap fonts". The project uses the TTFs as Godot
+  font resources, with a code-built pixel fallback for symbols.
+- **Legacy 5 §7 (audio):** only the hooks exist, because there are no assets: `dash`, `hit` and `hit_heavy`,
+  `arrow_release`, `holy_chime`, `bone_shatter`, `wraith_hiss`, `menu_move`, `menu_confirm`, and the cutscene
+  `sfx` and `music` ids.
+- **Legacy 6 §8:** "replace the old Ashford, migrate old saves". It does not apply: the Godot build never had the
+  old town.
+- **Known gaps, left as hooks** (prompt §16):
+  - walk and attack cycles;
+  - audio;
+  - day and dusk art;
+  - other arenas, bosses and the §5 casters;
+  - levelling, the shop and the Confession shrine;
+  - side-quest content;
+  - re-staging the prologue;
+  - real art for the 53 placeholder Morlaine rooms.
+
+---
+
+## 6. Exported builds
+
+- **Templates:** 4.8.stable (`~/.local/share/godot/export_templates/4.8.stable/`).
+- **Outputs:** in `godot/export/`, which git ignores.
+
+| Preset | Output | Checked |
+|---|---|---|
+| Linux | `TheAshenVow.x86_64` + `.pck` | `--verify-export` OK (34 JSON, 8 .bin, 33 data images). The full flow plays in the debug export via `--drive`. |
+| Windows Desktop | `TheAshenVow.exe` + `.pck` (x86_64) | Exports without errors. Not run: there is no Windows machine here. |
+| macOS | `TheAshenVow.zip` (universal, unsigned) | Exports without errors. Not run. It needs signing or notarising before distribution. |
+| Web | `index.html` + `.wasm` + `.pck` (no threads, so no special headers are needed) | In headless Chromium: `--verify-export` OK, and the title screen renders. |

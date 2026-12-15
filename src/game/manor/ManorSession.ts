@@ -28,7 +28,10 @@ import { battleSprite, demoGroup, type ArtId } from '../battle/battleArt';
 import { ENEMIES, heroBattleDef, type EnemyId } from '../battle/combatants';
 import { ENCOUNTER_TABLES, EncounterTracker, pickGroup, type EncounterTable } from '../battle/encounters';
 import type { HeroId } from '../heroes/heroTypes';
-import { DEFEAT_HOTSPOT, DEFEAT_LOCATION, DEFEAT_TEXT, REST_TEXT } from '../story/ashford';
+import { ASHFORD_PLACES, DEFEAT_LOCATION, DEFEAT_SPAWN, DEFEAT_TEXT, LEGACY_ASHFORD, REST_TEXT, townLine } from '../story/ashford';
+import { BakedScene, type BakedHost } from '../baked/BakedScene';
+import { BAKED_SCENES, loadBaked } from '../baked/bakedRegistry';
+import type { BakedExit, BakedSceneData, Vec3 } from '../baked/bakedTypes';
 
 /** Finished scenes' exits that lead into each node (so placeholders can offer the way back). */
 function exitsIntoNodes(): Map<string, Set<string>> {
@@ -43,9 +46,39 @@ function exitsIntoNodes(): Map<string, Set<string>> {
   return into;
 }
 
-/** A house node or a story location (the chapel square). */
+/** A house node, a story location (the chapel square) or a baked scene (Ashford and its buildings). */
 export function isLocation(id: string): boolean {
-  return MANOR_GRAPH.has(id) || STORY_LOCATIONS.has(id);
+  return MANOR_GRAPH.has(id) || STORY_LOCATIONS.has(id) || BAKED_SCENES.has(id);
+}
+
+/** Either kind of explorable scene. */
+export type PlayScene = ExplorationScene | BakedScene;
+
+/** Autosave at most this often while walking in a baked scene (ms). */
+const POSITION_SAVE_INTERVAL = 1000;
+
+/**
+ * A save from before Ashford was rebuilt: the old town and buildings
+ * (ashford_*) become the new scenes. The town resumes at its start spawn,
+ * a building at its door.
+ */
+export function migrateWorld(world: GameStateData): GameStateData {
+  const node = LEGACY_ASHFORD[world.node];
+  if (!node) return world;
+  const rest = { ...world };
+  delete rest.pos;
+  return { ...rest, node, visited: [...new Set(world.visited.map((v) => LEGACY_ASHFORD[v] ?? v))].sort() };
+}
+
+/**
+ * Where to stand arriving in a baked scene from `from`: the spawn named
+ * after the exit that leads back there, or a spawn named after `from`
+ * itself; null for the scene's default.
+ */
+export function bakedArrival(data: BakedSceneData, from: string | null): Vec3 | null {
+  if (from === null) return null;
+  const back = data.exits.find((e) => e.to === from);
+  return (back && data.spawn.get(back.id)) ?? data.spawn.get(from) ?? null;
 }
 
 /** Story locations whose scene has an exit into `node` (so its placeholder offers the way back). */
@@ -67,6 +100,7 @@ export function placeholderExits(graph: LocationGraph, node: string, into = exit
     return { to, label: `${n.name}${via}` };
   });
   for (const l of storyLocationsInto(node)) exits.push({ to: l.id, label: l.name });
+  for (const d of BAKED_SCENES.values()) if (d.exits.some((e) => e.to === node)) exits.push({ to: d.id, label: d.title });
   return exits;
 }
 
@@ -91,7 +125,9 @@ export class ManorSession {
   /** The session being played (for the debug handle). */
   static active: ManorSession | null = null;
 
-  private current: { node: string; scene: ExplorationScene } | null = null;
+  private current: { node: string; scene: PlayScene } | null = null;
+  private lastPositionSave = 0;
+  private positionSaveTimer: ReturnType<typeof setTimeout> | null = null;
   private debug: DebugPanel | null = null;
   private maps: Promise<Map<Floor, HTMLImageElement>> | null = null;
   private busy = false;
@@ -121,15 +157,30 @@ export class ManorSession {
   }
 
   static fromSave(game: GameContext, world: GameStateData): ManorSession {
-    return new ManorSession(game, new GameState(world));
+    return new ManorSession(game, new GameState(migrateWorld(world)));
   }
 
+  /** The 2D exploration scene on screen (null in a baked scene). */
   get scene(): ExplorationScene | null {
+    const s = this.current?.scene;
+    return s instanceof ExplorationScene ? s : null;
+  }
+
+  /** The baked scene on screen (Ashford), if any. */
+  get baked(): BakedScene | null {
+    const s = this.current?.scene;
+    return s instanceof BakedScene ? s : null;
+  }
+
+  /** Whatever scene is being explored. */
+  get play(): PlayScene | null {
     return this.current?.scene ?? null;
   }
 
   /** Start (or resume) at the state's current node. */
   start(): Promise<void> {
+    const pos = this.state.position;
+    if (pos && BAKED_SCENES.has(this.state.node)) return this.enterBaked(this.state.node, null, pos);
     return this.enter(this.state.node, null);
   }
 
@@ -140,6 +191,7 @@ export class ManorSession {
 
   /** Build `node` and switch to it, spawning at the exit that leads back to `from`. */
   async enter(node: string, from: string | null, spawn?: SpawnOverride): Promise<void> {
+    if (BAKED_SCENES.has(node)) return this.enterBaked(node, from, spawn ? { x: spawn.at.x, y: spawn.at.y, z: 0 } : undefined);
     const story = STORY_LOCATIONS.get(node);
     if (story) return this.enterStory(story, from, spawn);
     const n = this.graph.node(node);
@@ -153,13 +205,14 @@ export class ManorSession {
     this.switchTo(node, scene);
   }
 
-  private switchTo(node: string, scene: ExplorationScene): void {
+  private switchTo(node: string, scene: PlayScene): void {
     this.encounters = scene.data.encounters.length ? new EncounterTracker(scene.data.encounters, () => this.rng()) : null;
     this.debug?.destroy();
     this.director = null;
     this.holdSaves = false;
     this.current = { node, scene };
     this.game.scenes.switchTo(scene);
+    this.state.position = scene instanceof BakedScene ? scene.playerPosition : null;
     this.state.arrive(node);
     if (this.debug) this.toggleDebug(true);
   }
@@ -230,6 +283,68 @@ export class ManorSession {
     };
   }
 
+  // ---- Baked scenes (Ashford) ---------------------------------------------
+
+  /** A baked scene, the player at `at` (world units) or where arriving from `from` puts him. */
+  private async enterBaked(id: string, from: string | null, at?: Vec3, message?: string): Promise<void> {
+    const loaded = await loadBaked(id);
+    const scene = new BakedScene(this.game, loaded, {
+      spawn: at ?? bakedArrival(loaded.data, from) ?? undefined,
+      host: this.bakedHost(id),
+      fadeIn: from !== null,
+      message,
+    });
+    this.switchTo(id, scene);
+  }
+
+  private bakedHost(id: string): BakedHost {
+    const place = ASHFORD_PLACES.get(id);
+    return {
+      exitLock: (exit) => this.lockFor(id, exit.to, exit.locked),
+      leave: (exit) => this.leaveBaked(id, exit),
+      npcLine: (npc) => townLine(id, npc.preset),
+      afterTalk: (npc) => {
+        if (place?.rest?.preset !== npc.preset) return null;
+        this.state.healParty();
+        return { name: place.rest.label === 'Pray' ? 'Prayer' : 'Rest', title: null, portrait: null, text: REST_TEXT[place.rest.label]! };
+      },
+      onKey: (e) => this.onKey(e),
+      locationNote: () => (place?.rest ? 'Rest point' : null),
+      walked: (at, distance) => {
+        this.state.position = { ...at };
+        this.savePositionSoon();
+        const table = this.encounters?.walk(at, distance);
+        if (table) void this.startBattle(table);
+      },
+    };
+  }
+
+  /** Save the walking player's position at most once per interval, always including the last step. */
+  private savePositionSoon(): void {
+    const wait = this.lastPositionSave + POSITION_SAVE_INTERVAL - performance.now();
+    if (wait <= 0) {
+      this.lastPositionSave = performance.now();
+      this.save();
+      return;
+    }
+    this.positionSaveTimer ??= setTimeout(() => {
+      this.positionSaveTimer = null;
+      if (!this.baked) return;
+      this.lastPositionSave = performance.now();
+      this.save();
+    }, wait);
+  }
+
+  private async leaveBaked(from: string, exit: BakedExit): Promise<void> {
+    const place = ASHFORD_PLACES.get(from);
+    if (place?.departExit === exit.id && place.departedFlag) this.state.setFlag(place.departedFlag);
+    this.game.audio.stopLoops();
+    applyMove(this.graph, this.state, from, exit.to, exit.locked);
+    const target = BAKED_SCENES.get(exit.to);
+    if (target) await this.enterBaked(exit.to, from, (exit.spawn && target.spawn.get(exit.spawn)) || undefined);
+    else await this.enter(exit.to, from);
+  }
+
   // ---- Random encounters ----------------------------------------------------
 
   private image(path: string): Promise<HTMLImageElement> {
@@ -249,7 +364,7 @@ export class ManorSession {
    * wakes in the chapel if the company fell).
    */
   async startBattle(table: EncounterTable, group: readonly EnemyId[] = pickGroup(table, () => this.rng())): Promise<BattleScreen | null> {
-    const scene = this.scene;
+    const scene = this.play;
     if (!scene || this.fighting || scene.hasOverlay || scene.directed || scene.isLeaving) return null;
     this.fighting = true;
     scene.halt();
@@ -259,7 +374,7 @@ export class ManorSession {
         Promise.all(arenaImagePaths(table.arena).map((p) => this.image(p))),
         Promise.all(art.map((id) => this.image(battleSprite(id).file))),
       ]);
-      if (this.scene !== scene) return null;
+      if (this.play !== scene) return null;
       const battle = new Battle(group, this.partyHp(), () => this.rng());
       const screen = new BattleScreen(
         this.game,
@@ -279,21 +394,18 @@ export class ManorSession {
     }
   }
 
-  private async endBattle(scene: ExplorationScene, outcome: Outcome, hp: Record<HeroId, number>): Promise<void> {
+  private async endBattle(scene: PlayScene, outcome: Outcome, hp: Record<HeroId, number>): Promise<void> {
     this.fighting = false;
     this.game.audio.stopMusic(0.3);
     if (outcome === 'defeat') {
       this.state.healParty();
-      const loc = STORY_LOCATIONS.get(DEFEAT_LOCATION)!;
-      const key = sceneKeyForPath(loc.scene);
-      const altar = key ? SCENES.get(key)?.data.hotspots.find((h) => h.id === DEFEAT_HOTSPOT) : undefined;
-      await this.enterStory(loc, null, altar ? { at: altar.interactPoint, facing: 'N' } : undefined, DEFEAT_TEXT);
+      await this.enterBaked(DEFEAT_LOCATION, null, BAKED_SCENES.get(DEFEAT_LOCATION)?.spawn.get(DEFEAT_SPAWN), DEFEAT_TEXT);
       return;
     }
     const max = Object.fromEntries(HERO_IDS.map((id) => [id, heroBattleDef(id).maxHp]));
     this.state.setPartyHp(hp, max);
     this.encounters?.calm();
-    if (this.scene === scene) scene.closeOverlay();
+    if (this.play === scene) scene.closeOverlay();
   }
 
   /** Run a cutscene over the scene; at `control` the player takes over and the game saves. */
@@ -361,9 +473,13 @@ export class ManorSession {
   }
 
   exitLock(from: string, exit: SceneExit): string | null {
-    const lock = checkMove(this.graph, this.state, from, exit.target, exit.locked).text;
+    return this.lockFor(from, exit.target, exit.locked);
+  }
+
+  private lockFor(from: string, to: string, locked: string | null): string | null {
+    const lock = checkMove(this.graph, this.state, from, to, locked).text;
     if (lock) return lock;
-    return isLocation(exit.target) ? null : 'This way is not built yet.';
+    return isLocation(to) ? null : 'This way is not built yet.';
   }
 
   private async leave(from: string, exit: SceneExit): Promise<void> {
@@ -414,10 +530,10 @@ export class ManorSession {
   }
 
   async openMap(): Promise<MapScreen | null> {
-    const scene = this.scene;
+    const scene = this.play;
     if (!scene || scene.hasOverlay) return null;
     const images = await this.loadMaps();
-    if (this.scene !== scene) return null;
+    if (this.play !== scene) return null;
     const map = new MapScreen(this.game.display, this.graph, this.state, images, () => scene.closeOverlay());
     scene.openOverlay(map);
     return map;
@@ -433,7 +549,7 @@ export class ManorSession {
       replayPrologue: () => void this.replayPrologue(),
       reconsecrate: () => this.reconsecrate(),
       refresh: () => void this.refresh(),
-    }, () => this.toggleDebug(false));
+    }, () => this.toggleDebug(false), [...BAKED_SCENES.values()].map((d) => ({ id: d.id, name: d.title })));
   }
 
   /** Debug: jump to any node (arrive at its first exit). */
@@ -457,12 +573,13 @@ export class ManorSession {
   async refresh(): Promise<void> {
     const cur = this.current;
     if (!cur) return;
+    if (cur.scene instanceof BakedScene) return this.enterBaked(cur.node, null, cur.scene.playerPosition);
     await this.enter(cur.node, null, { at: { ...cur.scene.heroPosition } });
   }
 
   /** The fight on screen now, if any (tests / debugging). */
   get battleScreen(): BattleScreen | null {
-    return this.fighting ? (this.scene?.currentOverlay as BattleScreen | null) : null;
+    return this.fighting ? (this.play?.currentOverlay as BattleScreen | null) : null;
   }
 
   save(): void {

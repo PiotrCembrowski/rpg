@@ -437,6 +437,51 @@ body {
   color: var(--selected);
 }
 
+/* Baked scenes (Ashford): the action prompt near the bottom and a note above it. */
+.baked-prompt,
+.baked-note {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.baked-prompt {
+  bottom: calc(var(--px) * 14);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 4);
+  padding: calc(var(--px) * 2) calc(var(--px) * 6) calc(var(--px) * 2) calc(var(--px) * 3);
+  font-size: calc(var(--px) * 7);
+  line-height: calc(var(--px) * 8);
+  white-space: nowrap;
+  color: #ddd5c4;
+}
+
+.baked-prompt[hidden],
+.baked-note[hidden] {
+  display: none;
+}
+
+.baked-key {
+  min-width: calc(var(--px) * 9);
+  padding: 0 calc(var(--px) * 2);
+  text-align: center;
+  color: #0a0908;
+  background: var(--gold);
+}
+
+.baked-note {
+  bottom: calc(var(--px) * 40);
+  width: max-content;
+  max-width: calc(var(--px) * 260);
+  padding: calc(var(--px) * 5) calc(var(--px) * 6);
+}
+
+.baked-note p {
+  font-size: calc(var(--px) * 8);
+  line-height: calc(var(--px) * 10);
+  color: #ddd5c4;
+}
+
 /* Buttons in the dark-box style: Map, Take…, map tabs. */
 .map-button,
 .examine-action,

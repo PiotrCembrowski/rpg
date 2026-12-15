@@ -57,12 +57,16 @@ export class InputService {
   private readonly padPressed = new Map<string, boolean>();
   private readonly heldKeys = new Set<string>();
   private padVector = { x: 0, y: 0 };
+  /** Shift (keyboard) or X / Square (pad): run. */
+  private shiftHeld = false;
+  private padRun = false;
   /** Set once the player touches the screen; used to hide keyboard hints. */
   usedTouch = false;
   private touchListeners: Array<() => void> = [];
 
   attach(target: Window = window): void {
     target.addEventListener('keydown', (e) => {
+      this.shiftHeld = e.shiftKey;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (this.keyHandler?.(e)) {
         e.preventDefault();
@@ -79,11 +83,15 @@ export class InputService {
       this.handler?.(action);
     });
     target.addEventListener('keyup', (e) => {
+      this.shiftHeld = e.shiftKey;
       this.heldKeys.delete(e.code);
       if (keyToAction(e.code)) e.preventDefault();
     });
     // Don't keep walking when the window loses focus with a key held.
-    target.addEventListener('blur', () => this.heldKeys.clear());
+    target.addEventListener('blur', () => {
+      this.heldKeys.clear();
+      this.shiftHeld = false;
+    });
     target.addEventListener(
       'touchstart',
       () => {
@@ -133,6 +141,11 @@ export class InputService {
     return { x, y };
   }
 
+  /** Run modifier held (Shift, or the pad's X / Square button). */
+  isRunHeld(): boolean {
+    return this.shiftHeld || this.padRun;
+  }
+
   /** Is a key or gamepad button for this action held down right now? */
   isActionHeld(action: InputAction): boolean {
     for (const code of this.heldKeys) if (KEY_ACTIONS[code] === action) return true;
@@ -146,6 +159,7 @@ export class InputService {
   /** Call once per frame: edge-triggers gamepad buttons and reads the stick / d-pad. */
   pollGamepads(): void {
     this.padVector = { x: 0, y: 0 };
+    this.padRun = false;
     if (typeof navigator.getGamepads !== 'function') return;
     for (const pad of navigator.getGamepads()) {
       if (!pad || pad.mapping !== 'standard') continue;
@@ -156,6 +170,7 @@ export class InputService {
         if (this.edge(pad, index)) this.cycleHandler?.(dir);
       }
       const held = (i: number) => (pad.buttons[i]?.pressed ? 1 : 0);
+      if (held(2)) this.padRun = true;
       const ax = pad.axes[0] ?? 0;
       const ay = pad.axes[1] ?? 0;
       this.padVector.x += (Math.abs(ax) > STICK_DEADZONE ? ax : 0) + held(15) - held(14);

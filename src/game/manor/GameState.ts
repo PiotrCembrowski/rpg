@@ -32,6 +32,8 @@ export interface GameStateData {
   readonly quests?: readonly QuestState[];
   /** Hit points of hurt heroes (hero id → hp); a hero not listed is at full health. */
   readonly partyHp?: Readonly<Record<string, number>>;
+  /** World position (x, y, z) in a baked scene (Ashford); absent elsewhere. */
+  readonly pos?: readonly [number, number, number];
 }
 
 /**
@@ -49,6 +51,11 @@ export class GameState {
   readonly quests: QuestState[];
   /** Hurt heroes' hit points; missing = full health. */
   readonly partyHp: Map<string, number>;
+  /**
+   * Where the hero stands in a baked scene (world units). Changing it doesn't
+   * notify listeners (it changes every step); the session saves it itself.
+   */
+  position: { x: number; y: number; z: number } | null;
   private readonly listeners = new Set<() => void>();
 
   constructor(data: Partial<GameStateData> & { node: string }) {
@@ -61,6 +68,7 @@ export class GameState {
     this.values = new Map(Object.entries(data.values ?? {}));
     this.quests = [...(data.quests ?? [])];
     this.partyHp = new Map(Object.entries(data.partyHp ?? {}));
+    this.position = data.pos ? { x: data.pos[0], y: data.pos[1], z: data.pos[2] } : null;
   }
 
   /** After a fight: keep each hero's hit points (`max` per hero says which count as full). */
@@ -167,6 +175,7 @@ export class GameState {
       values: Object.fromEntries([...this.values].sort(([a], [b]) => a.localeCompare(b))),
       quests: this.quests.map((q) => ({ ...q })),
       partyHp: Object.fromEntries([...this.partyHp].sort(([a], [b]) => a.localeCompare(b))),
+      ...(this.position ? { pos: [round2(this.position.x), round2(this.position.y), round2(this.position.z)] as const } : {}),
     };
   }
 }
@@ -191,6 +200,11 @@ export function parseGameState(v: unknown): GameStateData | null {
   const partyHp = o.partyHp ?? {};
   if (typeof partyHp !== 'object' || partyHp === null || Array.isArray(partyHp)) return null;
   if (!Object.values(partyHp).every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0)) return null;
+  let pos: [number, number, number] | null = null;
+  if (o.pos !== undefined) {
+    if (!Array.isArray(o.pos) || o.pos.length !== 3 || !o.pos.every((x) => typeof x === 'number' && Number.isFinite(x))) return null;
+    pos = [o.pos[0] as number, o.pos[1] as number, o.pos[2] as number];
+  }
   return {
     node: o.node,
     timeOfDay: o.timeOfDay as TimeOfDay,
@@ -201,7 +215,12 @@ export function parseGameState(v: unknown): GameStateData | null {
     values: values as Record<string, string>,
     quests: quests as QuestState[],
     partyHp: partyHp as Record<string, number>,
+    ...(pos ? { pos } : {}),
   };
+}
+
+function round2(v: number): number {
+  return Math.round(v * 100) / 100;
 }
 
 function isQuest(q: unknown): q is QuestState {

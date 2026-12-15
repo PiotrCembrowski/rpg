@@ -1,0 +1,263 @@
+{
+ "id": "chapel",
+ "title": "Chapel of St. Ashford",
+ "kind": "interior",
+ "image": "bg.png",
+ "size": [
+  640,
+  538
+ ],
+ "projection": {
+  "ox": 256,
+  "oy": 218,
+  "formula": "sx = x - y + ox ; sy = (x + y) / 2 - z + oy"
+ },
+ "unitsPerMetre": 32,
+ "world": [
+  384,
+  256
+ ],
+ "groundZ": 4,
+ "depth": {
+  "bin": "depth.bin",
+  "png_rg": "depth_rg.png",
+  "width": 640,
+  "height": 538,
+  "encoding": "depth = x + y + z (world units) of the visible surface at each pixel; 0 = nothing. depth.bin = Uint16 little-endian, row-major. depth_rg.png = R*256 + G (use this in the browser; 16-bit PNGs lose precision when decoded)."
+ },
+ "walk": {
+  "image": "walk.png",
+  "cell": 4,
+  "note": "top-down world grid, row = y / cell, col = x / cell; 255 = walkable"
+ },
+ "floor": {
+  "image": "floor.png",
+  "note": "floor height (world units) per walk cell, for feet z"
+ },
+ "lights": [
+  {
+   "x": 211,
+   "y": 33,
+   "z": 50,
+   "color": [
+    1.0,
+    0.878,
+    0.627
+   ],
+   "radius": 160
+  },
+  {
+   "x": 144.2,
+   "y": 50.2,
+   "z": 56.5,
+   "color": [
+    0.55,
+    0.414,
+    0.242
+   ],
+   "radius": 120
+  },
+  {
+   "x": 150.2,
+   "y": 50.2,
+   "z": 56.5,
+   "color": [
+    0.55,
+    0.414,
+    0.242
+   ],
+   "radius": 120
+  },
+  {
+   "x": 156.2,
+   "y": 50.2,
+   "z": 56.5,
+   "color": [
+    0.55,
+    0.414,
+    0.242
+   ],
+   "radius": 120
+  },
+  {
+   "x": 264.2,
+   "y": 50.2,
+   "z": 56.5,
+   "color": [
+    0.55,
+    0.414,
+    0.242
+   ],
+   "radius": 120
+  },
+  {
+   "x": 270.2,
+   "y": 50.2,
+   "z": 56.5,
+   "color": [
+    0.55,
+    0.414,
+    0.242
+   ],
+   "radius": 120
+  },
+  {
+   "x": 276.2,
+   "y": 50.2,
+   "z": 56.5,
+   "color": [
+    0.55,
+    0.414,
+    0.242
+   ],
+   "radius": 120
+  },
+  {
+   "x": 176.2,
+   "y": 32.2,
+   "z": 55.5,
+   "color": [
+    0.8,
+    0.602,
+    0.351
+   ],
+   "radius": 120
+  },
+  {
+   "x": 244.2,
+   "y": 32.2,
+   "z": 55.5,
+   "color": [
+    0.8,
+    0.602,
+    0.351
+   ],
+   "radius": 120
+  },
+  {
+   "x": 44.2,
+   "y": 70.2,
+   "z": 35.5,
+   "color": [
+    0.35,
+    0.264,
+    0.154
+   ],
+   "radius": 90
+  },
+  {
+   "x": 49.2,
+   "y": 74.2,
+   "z": 36.5,
+   "color": [
+    0.35,
+    0.264,
+    0.154
+   ],
+   "radius": 90
+  },
+  {
+   "x": 54.2,
+   "y": 70.2,
+   "z": 37.5,
+   "color": [
+    0.35,
+    0.264,
+    0.154
+   ],
+   "radius": 90
+  },
+  {
+   "x": 59.2,
+   "y": 74.2,
+   "z": 35.5,
+   "color": [
+    0.35,
+    0.264,
+    0.154
+   ],
+   "radius": 90
+  },
+  {
+   "x": 64.2,
+   "y": 70.2,
+   "z": 36.5,
+   "color": [
+    0.35,
+    0.264,
+    0.154
+   ],
+   "radius": 90
+  },
+  {
+   "x": 69.2,
+   "y": 74.2,
+   "z": 37.5,
+   "color": [
+    0.35,
+    0.264,
+    0.154
+   ],
+   "radius": 90
+  },
+  {
+   "x": 74.2,
+   "y": 70.2,
+   "z": 35.5,
+   "color": [
+    0.35,
+    0.264,
+    0.154
+   ],
+   "radius": 90
+  }
+ ],
+ "ambient": [
+  0.149,
+  0.149,
+  0.204
+ ],
+ "npcs": [
+  {
+   "sprite": "sprites/npc_priest.png",
+   "preset": "priest",
+   "x": 212,
+   "y": 62,
+   "z": 10
+  },
+  {
+   "sprite": "sprites/npc_oldwoman.png",
+   "preset": "oldwoman",
+   "x": 140,
+   "y": 160,
+   "z": 4
+  }
+ ],
+ "spawn": {
+  "door": [
+   40,
+   233,
+   4
+  ],
+  "altar": [
+   200,
+   96,
+   4
+  ]
+ },
+ "exits": [
+  {
+   "id": "door",
+   "rect": [
+    8,
+    216,
+    34,
+    250
+   ],
+   "to": "ashford",
+   "spawn": "chapel_door",
+   "prompt": "Leave"
+  }
+ ],
+ "links": null
+}
