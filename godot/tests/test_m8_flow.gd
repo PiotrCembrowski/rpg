@@ -129,3 +129,16 @@ func test_rest_until_morning() -> void:
 	GameState.time_hours = 3.0
 	GameState.rest_until_morning()
 	assert_almost_eq(GameState.time_hours, 6.0, 0.0001)
+
+
+func test_leaving_the_chapel_square_enters_ashford_town() -> void:
+	var sc: Dictionary = JsonIO.read(str(Data.scene_entry("chapel_square")["json"]))
+	var outs: Array[String] = []
+	for e: Dictionary in sc["exits"]:
+		if e["id"] == "to_chapel":
+			continue  # the chapel door is locked after the prologue
+		outs.append(str(e["id"]))
+		assert_eq(str(e["to"]), "ashford", "%s leads into the town, not the world map" % e["id"])
+		assert_eq(str(e["spawn"]), "chapel_door", e["id"])
+		assert_false(e.has("worldNode"), e["id"])
+	assert_eq(outs, ["road_to_manor", "to_town"] as Array[String])
