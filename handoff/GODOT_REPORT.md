@@ -240,13 +240,21 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
   - the camera follows 28 px above the feet;
   - light flicker is ±4%;
   - a click on an NPC walks up to them and talks;
-  - path-finding is conservative: a cell is open only if the body fits at its centre.
+  - path-finding is conservative: a cell is open only if the body fits at its centre;
+  - the player is the Knight (Aldric's title-screen sprite) with his walk frames, not `player_aldric_idle.png`.
+- **The Knight's walk** (asked for after M8):
+  - 4 frames a direction at 8 frames a second, front, back and side, the west frames mirrored;
+  - the diagonals use the side view;
+  - when he stops he keeps facing the way he walked, except on the world map, where he turns to face us;
+  - the frames come from `handoff/tools/hero_walk/make_aldric_walk.py`.
 - **World map:**
   - 10 bats (the data wins over the spec's 8), at 0.25–0.6 rad/s;
   - encounters are picked uniformly from the pool, rolled at each leg's midpoint;
   - the info panel sits 56 px right of the node;
   - Trade has no shop yet;
-  - no saving while travelling.
+  - no saving while travelling;
+  - the token is the Knight at 1× on a gold ground ring, not the battle portrait in a pin; his walk cycle runs 1.5×
+    faster than in town.
 
 ### Battle
 
@@ -286,7 +294,8 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 
 - `assets/scenes/flat/chapel_square/stage_marks.json`: the prologue script carries the same marks in its own `marks`
   block.
-- `assets/sprites/npc/npc_aldric.png`: in Ashford, Aldric is drawn with his hero sprite.
+- `assets/sprites/npc/npc_aldric.png` and `player_aldric_idle.png`: in Ashford, Aldric is drawn with his hero
+  sprite and its walk frames.
 - The first world map: its art and references moved to `reference/world/` when the expanded map replaced it.
 
 ### Legacy rules or reference details not followed
@@ -308,7 +317,7 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 - **Legacy 6 §8:** "replace the old Ashford, migrate old saves". It does not apply: the Godot build never had the
   old town.
 - **Known gaps, left as hooks** (prompt §16):
-  - walk and attack cycles;
+  - walk cycles for the other heroes (Aldric has his), and attack cycles;
   - audio;
   - day and dusk art;
   - other arenas, bosses and the §5 casters;

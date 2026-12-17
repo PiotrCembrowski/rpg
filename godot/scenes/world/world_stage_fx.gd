@@ -2,7 +2,8 @@ class_name WorldStageFx
 extends Node2D
 ## What moves on top of the world-map art, inside the 1920×1080 stage (section 11.1):
 ## bats, the marching objective route, the faint trail of an unpainted road being
-## travelled, the selection ring and the player token with its ground glow.
+## travelled, the selection ring and the player token: the Knight (Aldric's title-screen
+## sprite at 1×) standing on his node, walking along the road while travelling.
 ## Light glows and the water shimmer are shader rects added by WorldMap.
 
 const BAT_UP: Array[Vector2i] = [Vector2i(0, 0), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-2, -1), Vector2i(2, -1), Vector2i(-3, 0), Vector2i(3, 0)]
@@ -12,10 +13,8 @@ const DOT := Color("#F2C24E")
 const DOT_SPACING: float = 14.0
 const DOT_MARCH: float = 10.0  # px per second
 const GOLD := Color("#C9A961")
-const FRAME: int = 6
-const PORTRAIT_SCALE: int = 3
-const TAIL_H: int = 14
-const TAIL_W: int = 20
+## Rows of the hero sprite below its feet row (heroes.json feetRow 60 of 64).
+const FEET_ROW: int = 60
 
 var t: float = 0.0
 var show_bats: bool = true
@@ -26,7 +25,11 @@ var route: PackedVector2Array = PackedVector2Array()
 var trail: PackedVector2Array = PackedVector2Array()
 var token_at: Vector2 = Vector2.INF
 var selected_at: Vector2 = Vector2.INF
-var portrait: Texture2D
+var knight: AnimationSet
+var token_facing: String = "s"
+var token_walking: bool = false
+## Seconds into the walk cycle.
+var token_anim_t: float = 0.0
 
 
 func setup(amb: Dictionary, seed_value: int) -> void:
@@ -40,7 +43,7 @@ func setup(amb: Dictionary, seed_value: int) -> void:
 		# per-bat wobble of the ellipse.
 		bats.append({"speed": rng.randf_range(0.25, 0.6) * (1.0 if rng.randf() < 0.7 else -1.0),
 			"phase": rng.randf() * TAU, "wobble": rng.randf_range(0.85, 1.1), "flap": rng.randf() * 0.15})
-	portrait = load("res://assets/battle/portraits/aldric.png")
+	knight = AnimationSet.for_sprite(str(Data.hero("aldric")["file"]))
 
 
 func _draw() -> void:
@@ -97,22 +100,26 @@ func _draw_ring(p: Vector2) -> void:
 	draw_arc(p.round(), r + 3.0, 0.0, TAU, 32, Color(0, 0, 0, 0.6), 1.0)
 
 
-## Aldric's 24×24 battle portrait at 3× in a 6 px gold frame, with a pin tail whose tip
-## is on the node point.
+## The Knight's current frame with its feet on the node point, over a dark contact
+## shadow and a thin gold ring so he reads against the night map.
 func _draw_token(p: Vector2) -> void:
-	var side: int = 24 * PORTRAIT_SCALE + FRAME * 2
-	var box := Rect2(p.x - side / 2, p.y - TAIL_H - side, side, side)
-	draw_rect(box.grow(2), Color("#1A1208"))
-	draw_rect(box, GOLD)
-	draw_rect(box.grow(-FRAME), Color("#140F0C"))
-	if portrait != null:
-		draw_texture_rect(portrait, Rect2(box.position + Vector2(FRAME, FRAME), Vector2(72, 72)), false)
-	var tail := PackedVector2Array([Vector2(p.x - TAIL_W / 2, box.end.y), Vector2(p.x + TAIL_W / 2, box.end.y), p])
-	draw_colored_polygon(PackedVector2Array([tail[0] + Vector2(-2, 0), tail[1] + Vector2(2, 0), p + Vector2(0, 3)]), Color("#1A1208"))
-	draw_colored_polygon(tail, GOLD)
+	var tex: Texture2D = token_texture()
+	draw_set_transform(p + Vector2(0, -1), 0.0, Vector2(1.0, 0.4))
+	draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.55))
+	draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 40, Color(GOLD, 0.85), 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if tex != null:
+		draw_texture(tex, token_rect().position)
+
+
+func token_texture() -> Texture2D:
+	if knight == null:
+		return null
+	return knight.frame("walk" if token_walking else "idle", token_facing, token_anim_t)
 
 
 ## The token's rect (stage pixels), for picking and the "YOU ARE HERE" line.
 func token_rect() -> Rect2:
-	var side: int = 24 * PORTRAIT_SCALE + FRAME * 2
-	return Rect2(token_at.x - side / 2, token_at.y - TAIL_H - side, side, side + TAIL_H)
+	var tex: Texture2D = token_texture()
+	var s: Vector2 = tex.get_size() if tex != null else Vector2(40, 64)
+	return Rect2(Vector2(token_at.x - floorf(s.x / 2.0), token_at.y - FEET_ROW), s)

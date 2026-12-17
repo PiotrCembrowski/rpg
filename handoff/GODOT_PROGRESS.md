@@ -385,3 +385,27 @@ the handoff's docs, references and tools stay in `handoff/`.
   - Test: `test_leaving_the_chapel_square_enters_ashford_town`.
   - Checked with the driver: New Game → skip → the east road → "First light" → Ashford at the chapel door at 06:00
     → the church gate → the world map at Ashford.
+
+- The player now looks like the Knight (Aldric's title-screen sprite) in town, in the flat scenes and on the world
+  map, and he walks instead of sliding.
+  - New frames at the sprite's own 40×64 scale, in its 17 colours only, made by
+    `handoff/tools/hero_walk/make_aldric_walk.py`, in `godot/assets/heroes/aldric_walk/`:
+    - front: `aldric.png` with the feet lifting in turn, a 1 px body bob and the cape swinging;
+    - back: the same silhouette with the back of the coif and the cape;
+    - side: new pixel art in the same palette and outline style; the west frames are the east frames mirrored.
+  - Each walk is 4 frames (contact, passing, contact, passing) at 8 frames a second. Standing still, he shows the
+    idle frame for the way he faces; facing us, that is `aldric.png` itself.
+  - `heroes.json` → `aldric.animations` lists the frames per direction. The diagonals use the side view (`alias`).
+    The data check fails loudly on an unknown direction, a missing file or a frame of another size.
+  - `AnimationSet.for_sprite(path)` gives a hero's frames to whatever draws that sprite: FlatActor, BakedActor and
+    the world-map token.
+  - **Town and interiors:** the player was `sprites/npc/player_aldric_idle.png`, a different man. He is now the
+    Knight. He turns to the screen direction he walks in, so he is no longer flipped, and his frames carry their
+    own bob. Running speeds the cycle up with him.
+  - **World map:** the token was the 24×24 battle portrait in a gold pin. It is now the Knight at 1×, feet on the
+    node, over a dark ground shadow with a thin gold ring. He walks along the road facing the way he goes and turns
+    to face us when he arrives. `TODO(design)`: his cycle runs 1.5× faster on the map (120 px/s).
+  - Tests: `tests/test_walk.gd` (9 tests): the frames, the palette, the cycle, the lookup, FlatActor, BakedActor,
+    the token and the data check. 159/159 pass.
+  - Checked with the driver in town, the chapel square and the world map, and in an exported Linux debug build.
+

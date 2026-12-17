@@ -10,7 +10,8 @@ const CAMERA_LIFT: float = 28.0
 ## cos of the widest angle between facing and an NPC that still counts as "facing them".
 const TALK_FACING: float = 0.35
 const NPC_BOB_PERIOD: float = 1.4
-const STEP_TIME: float = 0.16
+## The hero the player walks as in baked scenes (the Knight on the title screen).
+const PLAYER_HERO: String = "aldric"
 const NPC_HIT := Rect2(-12, -56, 24, 58)
 
 var scene_id: String = ""
@@ -33,7 +34,6 @@ var exits: Array[Dictionary] = []  # {data, inside}
 var facing: Vector2 = Vector2(1, 1).normalized()
 var path: PackedVector2Array = PackedVector2Array()
 var walking: bool = false
-var walk_time: float = 0.0
 var frozen: bool = false
 var control_enabled: bool = true
 var marker: Vector3 = Vector3.INF
@@ -167,7 +167,8 @@ func _build_npcs() -> void:
 
 
 func _build_hero(t: Dictionary) -> void:
-	hero = BakedActor.new("player", load("res://assets/sprites/npc/player_aldric_idle.png"))
+	hero = BakedActor.new("player")
+	hero.set_animations(AnimationSet.for_sprite(str(Data.hero(PLAYER_HERO)["file"])))
 	var p: Vector3 = spawn_point(t)
 	var free: Vector2 = grid.nearest_free(Vector2(p.x, p.y), BakedRules.BODY_RADIUS)
 	hero.sim = Vector3(free.x, free.y, p.z)
@@ -256,16 +257,17 @@ func _move_player(delta: float) -> void:
 		hero.sim.x = moved.x
 		hero.sim.y = moved.y
 		facing = step.normalized()
-		var sx: float = step.x - step.y  # screen x of the step
-		if absf(sx) > 1e-4:
-			hero.flip = sx < 0.0
-		walk_time += delta
+		hero.facing = AnimationSet.direction_of(screen_dir(step))
+		hero.anim_t += delta * speed / BakedRules.WALK_SPEED
 		if path.is_empty() and v == Vector2.ZERO:
 			_on_arrived()
-	else:
-		walk_time = 0.0
 	var fz: float = grid.floor_at(hero.sim.x, hero.sim.y)
 	hero.sim.z = lerpf(hero.sim.z, fz, minf(1.0, delta / BakedRules.Z_EASE_S)) if absf(fz - hero.sim.z) > 0.01 else fz
+
+
+## A world-plane step as a screen direction (the 2:1 projection of BakedRules.project).
+static func screen_dir(world_step: Vector2) -> Vector2:
+	return Vector2(world_step.x - world_step.y, (world_step.x + world_step.y) / 2.0)
 
 
 func _blockers() -> Array[Vector2]:
@@ -280,7 +282,10 @@ func _update_actors(_delta: float) -> void:
 	var motion: bool = not frozen
 	for n: BakedActor in npcs:
 		n.lift = 1 if motion and fmod(_clock / NPC_BOB_PERIOD + float(n.get_meta("phase")), 1.0) < 0.5 else 0
-	hero.lift = 1 if walking and motion and int(floor(walk_time / STEP_TIME)) % 2 == 1 else 0
+	# The player's walk frames carry their own bob.
+	hero.walking = walking and motion
+	if not hero.walking:
+		hero.anim_t = 0.0
 	var all: Array[BakedActor] = npcs.duplicate()
 	all.append(hero)
 	all.sort_custom(func(a: BakedActor, b: BakedActor) -> bool: return a.sim.x + a.sim.y < b.sim.x + b.sim.y)
@@ -444,8 +449,7 @@ func _face(who: BakedActor) -> void:
 	var d := Vector2(who.sim.x - hero.sim.x, who.sim.y - hero.sim.y)
 	if d.length() > 0.001:
 		facing = d.normalized()
-		if absf(d.x - d.y) > 0.001:
-			hero.flip = d.x - d.y < 0.0
+		hero.facing = AnimationSet.direction_of(screen_dir(d))
 
 
 func _interact() -> void:

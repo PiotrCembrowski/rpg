@@ -44,12 +44,44 @@ static func heroes(d: Dictionary, path: String) -> PackedStringArray:
 		c.num(ts, "x", f + ".titleScreen")
 		c.num(ts, "y", f + ".titleScreen")
 		c.arr(h.get("passives"), f + ".passives")
+		if h.has("animations"):
+			_hero_animations(c, c.dict(h["animations"], f + ".animations"), f + ".animations")
 	var title: Dictionary = c.dict(d.get("titleScreen"), "titleScreen")
 	for id: Variant in c.arr(title.get("drawOrder"), "titleScreen.drawOrder"):
 		if not ids.has(str(id)):
 			c.fail("titleScreen.drawOrder", "unknown hero " + str(id))
 	c.num(d, "feetRow", "")
 	return c.errors
+
+
+## idle/walk: {direction: [frame paths]}, every frame the same size; alias: {direction: direction}.
+static func _hero_animations(c: DataCheck, a: Dictionary, f: String) -> void:
+	c.num(a, "fps", f)
+	var size := Vector2i(-1, -1)
+	for state: String in ["idle", "walk"]:
+		var by_dir: Dictionary = c.dict(a.get(state), f + "." + state)
+		for dir: String in by_dir:
+			if not AnimationSet.DIRECTIONS.has(dir):
+				c.fail(f + "." + state, "unknown direction " + dir)
+			var list: Array = c.arr(by_dir[dir], f + "." + state + "." + dir)
+			if list.is_empty():
+				c.fail(f + "." + state + "." + dir, "no frames")
+			for p: Variant in list:
+				var where: String = f + "." + state + "." + dir
+				c.res_file(str(p), where)
+				if not ResourceLoader.exists(str(p)):
+					continue
+				var tex := load(str(p)) as Texture2D
+				if tex == null:
+					c.fail(where, "not a texture: " + str(p))
+				elif size.x < 0:
+					size = Vector2i(tex.get_size())
+				elif Vector2i(tex.get_size()) != size:
+					c.fail(where, "%s is %s, the other frames are %s" % [p, Vector2i(tex.get_size()), size])
+	var alias: Dictionary = c.dict(a.get("alias", {}), f + ".alias")
+	for dir: String in alias:
+		if not AnimationSet.DIRECTIONS.has(dir) or not AnimationSet.DIRECTIONS.has(str(alias[dir])):
+			c.fail(f + ".alias", "bad direction %s -> %s" % [dir, alias[dir]])
 
 
 static func scenes(d: Dictionary, path: String) -> PackedStringArray:

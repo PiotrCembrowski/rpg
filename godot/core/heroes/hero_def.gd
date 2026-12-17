@@ -35,7 +35,7 @@ static func from_dict(d: Dictionary, feet_row: int = 60) -> HeroDef:
 	h.feet_row = feet_row
 	var ts: Dictionary = d.get("titleScreen", {})
 	h.title_pos = Vector2i(int(ts.get("x", 0)), int(ts.get("y", 0)))
-	h.animations = AnimationSet.single(h.sprite_file)
+	h.animations = AnimationSet.for_sprite(h.sprite_file)
 	return h
 
 

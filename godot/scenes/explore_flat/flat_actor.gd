@@ -24,7 +24,7 @@ var _t: float = 0.0
 func _init(actor_id: String = "", texture_path: String = "", feet_row: int = 60) -> void:
 	id = actor_id
 	name = "Actor_" + actor_id
-	anims = AnimationSet.single(texture_path)
+	anims = AnimationSet.for_sprite(texture_path)
 	ring = ActorRing.new()
 	ring.visible = false
 	add_child(ring)

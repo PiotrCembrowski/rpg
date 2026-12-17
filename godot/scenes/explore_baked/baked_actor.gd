@@ -1,9 +1,11 @@
 class_name BakedActor
 extends Node2D
-## A character in a baked scene: one idle frame drawn at its projected feet, depth-tested
+## A character in a baked scene: its frame drawn at its projected feet, depth-tested
 ## per pixel against the scene (a crop of depth.bin under the sprite, rebuilt only when it
 ## moves), with a contact shadow drawn before it and a light tint. The node itself sits at
-## the background origin; z_index comes from the scene's x + y ranking.
+## the background origin; z_index comes from the scene's x + y ranking. NPCs have one idle
+## frame; an actor given an AnimationSet (the player) shows its idle or walk frame for
+## `facing` instead, and is never flipped.
 
 const SHADOW_RX: int = 12
 const SHADOW_RY: float = 3.5
@@ -15,6 +17,12 @@ var sim: Vector3 = Vector3.ZERO
 var flip: bool = false
 ## Pixels the sprite is raised this frame (idle or walk bob).
 var lift: int = 0
+## Idle/walk frames per direction; null for a single-frame NPC.
+var anims: AnimationSet = null
+var facing: String = "s"
+var walking: bool = false
+## Seconds into the walk cycle.
+var anim_t: float = 0.0
 var sprite: Sprite2D
 var shadow: Sprite2D
 var mat: ShaderMaterial
@@ -64,6 +72,20 @@ static func shadow_texture() -> ImageTexture:
 	return _shadow_image
 
 
+func set_animations(a: AnimationSet) -> void:
+	anims = a
+	flip = false
+	_apply_frame()
+
+
+func _apply_frame() -> void:
+	if anims == null:
+		return
+	var tex: Texture2D = anims.frame("walk" if walking else "idle", facing, anim_t)
+	if tex != null and tex != sprite.texture:
+		sprite.texture = tex
+
+
 func size() -> Vector2i:
 	return Vector2i(sprite.texture.get_size()) if sprite.texture != null else Vector2i(29, 62)
 
@@ -71,6 +93,7 @@ func size() -> Vector2i:
 ## Places the sprite and shadow for the current sim/flip/lift and rebuilds the depth crops
 ## when the drawn rect or depth changed.
 func refresh(proj: Dictionary, depth: BakedDepth) -> void:
+	_apply_frame()
 	var feet: Vector2 = BakedRules.project(proj, sim)
 	var s: Vector2i = size()
 	var tl: Vector2i = BakedRules.sprite_top_left(feet, s)
