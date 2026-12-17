@@ -5,6 +5,10 @@ extends Place
 ## road graph with game time, encounters on dangerous roads, and arrival into scenes.
 
 const STAGE := Vector2i(1920, 1080)
+## The Knight's walk cycle runs this much faster on the map than in town, where his feet
+## keep pace with the ground; on the map he covers ground at an abstract pace.
+# TODO(design): 1.5× the flat-scene cycle (12 frames a second) at 120 px/s.
+const TOKEN_STEP_RATE: float = 1.5
 const PICK_RADIUS: float = 26.0
 const FLICKER_STRENGTH: float = 0.10
 const FLICKER_AMOUNT: float = 0.40
@@ -229,6 +233,7 @@ func _animate() -> void:
 
 func _refresh_stage() -> void:
 	fx.token_at = token
+	fx.token_walking = travelling and not frozen
 	fx.selected_at = graph.at(selected) if not selected.is_empty() and selected != current else Vector2.INF
 	fx.queue_redraw()
 	if wui != null:
@@ -422,7 +427,11 @@ func _step_trip(delta: float) -> void:
 	var total: float = WorldGraph.polyline_length(trip["pts"])
 	var s1: float = minf(total, s0 + float(world["travel"]["pxPerSecond"]) * delta)
 	trip["s"] = s1
+	var was: Vector2 = token
 	token = WorldGraph.point_along(trip["pts"], s1)
+	if token.distance_squared_to(was) > 0.0001:
+		fx.token_facing = AnimationSet.direction_of(token - was)
+	fx.token_anim_t += delta * TOKEN_STEP_RATE
 	fx.trail = PackedVector2Array()
 	for leg: Dictionary in trip["legs"]:
 		if s1 >= float(leg["start"]) and s1 < float(leg["end"]) and not leg["edge"].get("painted", true):
@@ -446,6 +455,7 @@ func _step_trip(delta: float) -> void:
 		trip = {}
 		current = str(last["to"])
 		token = graph.at(current)
+		fx.token_facing = "s"  # arrived: he turns to face us again
 		_update_location()
 		_refresh()
 		arrive(current, road)

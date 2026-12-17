@@ -31,6 +31,56 @@
    "titleScreen": {
     "x": 188,
     "y": 112
+   },
+   "animations": {
+    "note": "Drawn at the sprite's own 40x64 scale by handoff/tools/hero_walk/make_aldric_walk.py. Directions without frames use 'alias'.",
+    "fps": 8,
+    "idle": {
+     "s": [
+      "res://assets/heroes/aldric.png"
+     ],
+     "n": [
+      "res://assets/heroes/aldric_walk/idle_n.png"
+     ],
+     "e": [
+      "res://assets/heroes/aldric_walk/idle_e.png"
+     ],
+     "w": [
+      "res://assets/heroes/aldric_walk/idle_w.png"
+     ]
+    },
+    "walk": {
+     "s": [
+      "res://assets/heroes/aldric_walk/walk_s_0.png",
+      "res://assets/heroes/aldric_walk/walk_s_1.png",
+      "res://assets/heroes/aldric_walk/walk_s_2.png",
+      "res://assets/heroes/aldric_walk/walk_s_3.png"
+     ],
+     "n": [
+      "res://assets/heroes/aldric_walk/walk_n_0.png",
+      "res://assets/heroes/aldric_walk/walk_n_1.png",
+      "res://assets/heroes/aldric_walk/walk_n_2.png",
+      "res://assets/heroes/aldric_walk/walk_n_3.png"
+     ],
+     "e": [
+      "res://assets/heroes/aldric_walk/walk_e_0.png",
+      "res://assets/heroes/aldric_walk/walk_e_1.png",
+      "res://assets/heroes/aldric_walk/walk_e_2.png",
+      "res://assets/heroes/aldric_walk/walk_e_3.png"
+     ],
+     "w": [
+      "res://assets/heroes/aldric_walk/walk_w_0.png",
+      "res://assets/heroes/aldric_walk/walk_w_1.png",
+      "res://assets/heroes/aldric_walk/walk_w_2.png",
+      "res://assets/heroes/aldric_walk/walk_w_3.png"
+     ]
+    },
+    "alias": {
+     "se": "e",
+     "ne": "e",
+     "sw": "w",
+     "nw": "w"
+    }
    }
   },
   {
