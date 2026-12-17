@@ -63,6 +63,6 @@ func test_slots_and_latest() -> void:
 
 func test_version_is_checked() -> void:
 	var d: Dictionary = GameState.to_dict()
-	assert_eq(d["version"], 1)
+	assert_eq(d["version"], 2)
 	d["version"] = 99
 	assert_false(GameState.from_dict(d))

@@ -91,11 +91,17 @@ func magic_damage(base: float, f: float, pierce: float = 0.0) -> int:
 	return maxi(1, int(floor(base * (1.0 - magic_resist(f) * (1.0 - pierce)) + 1e-9)))
 
 
-## clamp(0.50 + 0.07 × (faith − potency), 0.05, 0.95): the chance a status lands.
-func status_chance(f: float, potency: float) -> float:
+## clamp(0.50 + 0.07 × (faith − potency), 0.05, 0.95): the chance a target RESISTS a status
+## (faith.json status; faith_system.md: Elira, Faith 3, vs a witch resists 22% of the time).
+func status_resist(f: float, potency: float) -> float:
 	var s: Dictionary = faith.get("status", {})
 	var c: float = float(s.get("base", 0.5)) + float(s.get("step", 0.07)) * (f - potency)
 	return clampf(c, float(s.get("min", 0.05)), float(s.get("max", 0.95)))
+
+
+## The chance a status lands on a target with Faith f: 1 − status_resist.
+func status_land_chance(f: float, potency: float) -> float:
+	return 1.0 - status_resist(f, potency)
 
 
 # --- corruption, flee -------------------------------------------------------------

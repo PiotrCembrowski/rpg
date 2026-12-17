@@ -19,6 +19,8 @@ const STUB_STATUSES: Array[String] = ["curse_of_decay", "nightmare", "blood_ritu
 const BURN_PCT: float = 0.08
 
 var rules: BattleRules
+## Levelling: hero stats by level and skills with milestone rewards (balance.json).
+var progression: Progression
 var skills_doc: Dictionary
 var enemies_doc: Dictionary
 var items_doc: Dictionary
@@ -44,6 +46,8 @@ func _init(r: BattleRules = null, skills: Dictionary = {}, enemies: Dictionary =
 	skills_doc = skills
 	enemies_doc = enemies
 	items_doc = items
+	var heroes_doc: Dictionary = Data.doc("heroes") if Engine.get_main_loop() != null else {}
+	progression = Progression.new(rules.balance, heroes_doc, skills, rules.faith)
 
 
 ## A battle against encounters.json slots (slot -> enemy id) with the party in GameState.
@@ -70,8 +74,11 @@ static func from_game(enemy_slots: Dictionary, seed_value: int = -1) -> BattleSt
 
 # --- setup -------------------------------------------------------------------------
 
+## A hero from its ratings and its party entry. HP, Attack and Defense are derived from
+## the ratings and the entry's level (Progression); equipment is added after, once.
 func add_hero(hero_id: String, slot: String, ratings: Dictionary, entry: Dictionary = {}) -> Combatant:
-	var st: Dictionary = rules.hero_stats(ratings)
+	var level: int = int(entry.get("level", progression.start_level()))
+	var st: Dictionary = progression.base_stats(hero_id, level, ratings)
 	var c := Combatant.new()
 	c.id = hero_id
 	c.def_id = hero_id
@@ -87,9 +94,16 @@ func add_hero(hero_id: String, slot: String, ratings: Dictionary, entry: Diction
 	c.defense = st["defense"]
 	c.speed = st["speed"]
 	c.faith_base = int(entry.get("faith_base", st["faith"]))
+	c.level = level
+	var granted: Array = entry.get("milestones_granted", [])
 	c.kinship_cap = int(entry.get("kinship_cap", 0))
+	var kin: Dictionary = rules.passive(hero_id, "kinship")
+	var kin_bonus: int = progression.passive_cap_bonus(hero_id, "kinship", granted)
+	if kin_bonus != 0:
+		# A milestone raises the cap; Kinship's capMax (faith.json) stays the ceiling.
+		c.kinship_cap = mini(c.kinship_cap + kin_bonus, int(kin.get("capMax", c.kinship_cap + kin_bonus)))
 	c.corruption = int(entry.get("corruption", 0))
-	c.skills = skills_doc.get(hero_id, [])
+	c.skills = progression.skills_for(hero_id, granted)
 	for u: Variant in entry.get("unlocked", []):
 		unlocked.append(str(u))
 	_apply_equipment(c, entry.get("equipment", []))
@@ -184,22 +198,36 @@ func living() -> Array[Combatant]:
 ## Current Faith: base + relics + passives (Oathbound, Kinship) + buffs (Divine Protection)
 ## − Corruption band − Faith drained, never below 0.
 func current_faith(c: Combatant) -> int:
-	var f: int = c.faith_base + c.relic_faith
+	var f: int = 0
+	for p: Dictionary in faith_parts(c):
+		f += int(p["amount"])
+	return maxi(0, f)
+
+
+## The terms of current_faith, in the order they apply: [{source, amount}]. Sources:
+## "base", "relics", "oathbound", "kinship", "divine_protection", "corruption", "drained".
+## Zero terms other than the base are left out. The Party screen lists these.
+func faith_parts(c: Combatant) -> Array[Dictionary]:
+	var out: Array[Dictionary] = [{"source": "base", "amount": c.faith_base}]
+	var add := func(source: String, n: int) -> void:
+		if n != 0:
+			out.append({"source": source, "amount": n})
+	add.call("relics", c.relic_faith)
 	if c.is_hero():
 		if _oathbound(c):
-			f += int(rules.passive("aldric", "oathbound").get("faithBonus", 0))
+			add.call("oathbound", int(rules.passive("aldric", "oathbound").get("faithBonus", 0)))
 		var kin: Dictionary = rules.passive(c.def_id, "kinship")
 		if not kin.is_empty():
 			var standing: int = 0
 			for h: Combatant in heroes(true):
 				if h != c:
 					standing += 1
-			f += mini(c.kinship_cap, standing * int(kin.get("faithPerStandingAlly", 1)))
+			add.call("kinship", mini(c.kinship_cap, standing * int(kin.get("faithPerStandingAlly", 1))))
 		if c.has_status("divine_protection"):
-			f += int(c.statuses["divine_protection"].get("amount", 0))
-		f -= rules.corruption_faith_penalty(c.corruption + c.battle_corruption)
-		f -= c.drained_total()
-	return maxi(0, f)
+			add.call("divine_protection", int(c.statuses["divine_protection"].get("amount", 0)))
+		add.call("corruption", -rules.corruption_faith_penalty(c.corruption + c.battle_corruption))
+		add.call("drained", -c.drained_total())
+	return out
 
 
 func _oathbound(c: Combatant) -> bool:
@@ -599,7 +627,8 @@ func _try_status(a: Combatant, t: Combatant, act: Dictionary, ev: Array[Dictiona
 	if immune_to(t, s):
 		ev.append({"t": "miss", "target": t.id, "status": status_key, "immune": true})
 		return
-	var chance: float = rules.status_chance(current_faith(t), float(act.get("potency", 0)))
+	# faith.json gives the chance to RESIST; the curse lands with 1 − resist.
+	var chance: float = rules.status_land_chance(current_faith(t), float(act.get("potency", 0)))
 	if _roll() < chance:
 		var data: Dictionary = {"turns": int(act.get("turns", 2)), "by": a.id}
 		if act.has("pct"):
@@ -807,6 +836,18 @@ func decide(a: Combatant) -> Dictionary:
 # --- after the battle --------------------------------------------------------------------------
 
 ## Writes HP, Corruption and items back to GameState-shaped data.
+## A won battle's rewards: HP, Corruption and items written back, then the battle EXP to
+## every hero (knocked-out ones too, who stay at the 1 HP write_back leaves them). Returns
+## Progression.add_xp's result per hero, for the victory and level-up panels.
+func finish_victory(party: Dictionary, inv: Dictionary) -> Array[Dictionary]:
+	var down: Array = []
+	for c: Combatant in heroes():
+		if not c.alive():
+			down.append(c.id)
+	write_back(party, inv)
+	return progression.award_victory(party, xp_total, down)
+
+
 func write_back(party: Dictionary, inv: Dictionary) -> void:
 	for c: Combatant in heroes():
 		if not party.has(c.id):

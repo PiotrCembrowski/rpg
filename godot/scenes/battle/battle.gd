@@ -17,6 +17,8 @@ var encounter: Dictionary = {}
 var _tl: Timeline = null
 var _tl_done: bool = false
 var _running: bool = false
+## Progression.add_xp results of the last victory (tools and tests read them).
+var level_results: Array[Dictionary] = []
 
 signal timeline_finished
 
@@ -186,16 +188,18 @@ func _finish() -> void:
 		back = {"title": true}
 	match state.outcome:
 		"win":
-			state.write_back(GameState.party, GameState.inventory)
-			# TODO(design): levelling. XP is summed on each hero for now.
-			for h: Combatant in state.heroes():
-				var e: Dictionary = GameState.party[h.id]
-				e["xp"] = int(e.get("xp", 0)) + state.xp_total
+			level_results = state.finish_victory(GameState.party, GameState.inventory)
 			bui.say(Data.text("battle.log.victory") % state.xp_total)
 			var v := VictoryPanel.new()
 			v.xp = state.xp_total
 			bui.add_child(v)
 			await bui.wait_confirm()
+			# Rewards → level-up panel (only when someone levelled) → back to the place.
+			if Progression.anyone_levelled(level_results):
+				v.queue_free()
+				var lp := LevelUpPanel.new(level_results, state.progression)
+				bui.add_child(lp)
+				await bui.wait_confirm()
 			GameState.busy_reason = ""
 			GameState.changed.emit()
 			Router.go(back)

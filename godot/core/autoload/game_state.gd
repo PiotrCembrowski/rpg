@@ -3,7 +3,10 @@ extends Node
 
 signal changed
 
-const VERSION: int = 1
+## 2: party entries carry level, xp and milestones_granted (levelling). Version 1 saves
+## are migrated on load (from_dict).
+const VERSION: int = 2
+const OLDEST_VERSION: int = 1
 
 var flags: Dictionary[String, Variant] = {}
 var inventory: Dictionary[String, int] = {}
@@ -38,8 +41,12 @@ func reset() -> void:
 	quests = {}
 	aldric_resolve = ""
 	party = {}
+	var lv: Dictionary = Data.balance().get("leveling", {})
 	for id: String in Data.hero_ids():
 		party[id] = {
+			"level": int(lv.get("startingLevel", 1)),
+			"xp": int(lv.get("startingXp", 0)),  # EXP into the current level
+			"milestones_granted": [],  # milestone levels whose rewards this hero has
 			"hp": -1,  # -1 = full; the battle layer fills it from the HP formula
 			"faith_base": int(Data.hero(id).get("stats", {}).get("faith", 0)),
 			"kinship_cap": 1 if id == "elira" else 0,
@@ -145,7 +152,8 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(d: Dictionary) -> bool:
-	if int(d.get("version", 0)) != VERSION:
+	var version: int = int(d.get("version", 0))
+	if version < OLDEST_VERSION or version > VERSION:
 		push_warning("save: unsupported version %s" % str(d.get("version")))
 		return false
 	reset()
@@ -164,6 +172,7 @@ func from_dict(d: Dictionary) -> bool:
 			var merged: Dictionary = party[id]
 			merged.merge(p[id], true)
 			party[id] = merged
+	_normalise_party(version)
 	var q: Dictionary = d.get("quests", {})
 	for id: String in q:
 		if quests.has(id):
@@ -171,6 +180,31 @@ func from_dict(d: Dictionary) -> bool:
 	aldric_resolve = str(d.get("aldric_resolve", ""))
 	changed.emit()
 	return true
+
+
+## After a load: JSON numbers back to ints, and version 1 entries migrated. A v1 save kept
+## the EXP of every won battle summed in "xp" and had no levels: that total is replayed
+## through Progression.add_xp (the function battles use), so the levels and milestones it
+## reaches are granted once and recorded. Current HP is clamped to the (new) max HP.
+func _normalise_party(version: int) -> void:
+	var prog: Progression = Progression.from_data()
+	for id: String in party:
+		var e: Dictionary = party[id]
+		var hp: int = int(e.get("hp", -1))
+		var granted: Array = []
+		for m: Variant in e.get("milestones_granted", []):
+			granted.append(int(m))
+		e["milestones_granted"] = granted
+		e["level"] = clampi(int(e.get("level", prog.start_level())), prog.start_level(), prog.max_level())
+		e["xp"] = maxi(0, int(e.get("xp", 0)))
+		if version < 2:
+			var total: int = int(e["xp"])
+			e["level"] = prog.start_level()
+			e["xp"] = 0
+			e["milestones_granted"] = []
+			prog.add_xp(id, e, total)
+		var mx: int = prog.max_hp(id, int(e["level"]))
+		e["hp"] = -1 if hp < 0 or hp >= mx else hp
 
 
 static func _location_to_json(loc: Dictionary) -> Dictionary:

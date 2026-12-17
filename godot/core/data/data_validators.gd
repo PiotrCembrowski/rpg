@@ -20,6 +20,7 @@ static var _extra: Array[Callable] = [
 	BattleData.validate_docs,
 	QuestData.validate_doc,
 	BakedSceneData.validate_lines,
+	Progression.validate_doc,
 ]
 
 

@@ -70,11 +70,11 @@ func test_magic_resistance_matches_the_faith_examples() -> void:
 	assert_eq(r.magic_damage(1, 50), 1)
 
 
-func test_status_chance_matches_the_faith_examples() -> void:
+func test_status_resist_matches_the_faith_examples() -> void:
 	# Elira (Faith 3) against a witch (potency 7): 22%.
-	assert_almost_eq(r.status_chance(3, Data.faith()["potency"]["witch"]), 0.22, 0.0001)
-	assert_almost_eq(r.status_chance(20, 4), 0.95, 0.0001)
-	assert_almost_eq(r.status_chance(0, 14), 0.05, 0.0001)
+	assert_almost_eq(r.status_resist(3, Data.faith()["potency"]["witch"]), 0.22, 0.0001)
+	assert_almost_eq(r.status_resist(20, 4), 0.95, 0.0001)
+	assert_almost_eq(r.status_resist(0, 14), 0.05, 0.0001)
 
 
 func test_physical_damage_and_affinities() -> void:
