@@ -271,7 +271,7 @@
   },
   {
    "id": "road_to_manor",
-   "to": "world",
+   "to": "ashford",
    "polygon": [
     [
      486,
@@ -294,9 +294,9 @@
     441,
     288
    ],
-   "label": "The road to Morlaine House",
+   "label": "Through Ashford to the Morlaine road",
    "locked": null,
-   "worldNode": "ashford",
+   "spawn": "chapel_door",
    "onLeave": {
     "caption": "First light",
     "seconds": 2.5,
@@ -305,7 +305,7 @@
     "setFlag": "party_left_square",
     "once": "first_light"
    },
-   "note": "Godot build: leaving by the east road the first time shows the caption, sets the time to 06:00 and the companions leave with Aldric."
+   "note": "Godot build: leaving by the east road the first time shows the caption, sets the time to 06:00 and the companions leave with Aldric. The road leads into Ashford town (spawn chapel_door), not straight to the world map: the heroes cross the town and leave it by one of its gates."
   },
   {
    "id": "to_town",

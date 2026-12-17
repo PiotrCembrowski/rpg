@@ -373,3 +373,15 @@ the handoff's docs, references and tools stay in `handoff/`.
   - Tab cycles hotspots in flat scenes that have them; there the quest log is on gamepad Y and in the pause menu.
   - Saving is disabled while travelling on the world map (the save stores a node, not a point on a road).
   - In a battle the pause menu shows the last place's name.
+
+## After M8 – changes asked for
+
+- Leaving the chapel square (the prologue's "Ashford Chapel") now enters Ashford town, not the world map.
+  - `chapel_square/scene.json`: `road_to_manor` now goes `to: "ashford"`, spawn `chapel_door`. It still plays "First
+    light", sets 06:00 and takes the companions along the first time.
+  - Its label is now "Through Ashford to the Morlaine road".
+  - The spec (§13) sent this exit to the world map. The town's gates are now the only way from the square's
+    district to the map.
+  - Test: `test_leaving_the_chapel_square_enters_ashford_town`.
+  - Checked with the driver: New Game → skip → the east road → "First light" → Ashford at the chapel door at 06:00
+    → the church gate → the world map at Ashford.

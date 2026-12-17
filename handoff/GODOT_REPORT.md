@@ -198,6 +198,9 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
   - **Undercroft:** the exit `stairs_up` gets `chevron`.
   - **Chapel square:**
     - `road_to_manor` gets an `onLeave`: the "First light" caption, 06:00, and the companions leave;
+    - `road_to_manor` leads into Ashford town (spawn `chapel_door`), not to the world map, as you asked after M8.
+      The spec's flow sends it to the world map. Both ways out of the square now enter the town, and the world
+      map is reached through the town's three gates;
     - story actors hide the painted figure props under Garron's mark.
   - **`manor.json`:**
     - the estate map rect;
