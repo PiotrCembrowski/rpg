@@ -19,6 +19,7 @@ var tags: Array = []         # "demon", "possessed", "human" … (none in the cu
 var weak: Array = []
 var resist: Array = []
 var xp: int = 0
+var level: int = 1           # heroes: from GameState.party; stats already include its growth
 var actions: Array = []      # enemy actions (enemies.json)
 var skills: Array = []       # hero skills (skills.json)
 

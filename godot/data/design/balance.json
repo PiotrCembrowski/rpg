@@ -77,6 +77,155 @@
  "afterBattle": {
   "hpRestore": 0,
   "xp": "per enemy, see enemies.json",
-  "levelUp": "+1 HP rating every 2 levels is NOT in the design yet; leave levelling as a TODO"
+  "levelUp": "see leveling, classGrowth and milestoneRewards"
+ },
+ "leveling": {
+  "note": "EXP to go from level L to L+1 is base + increment*(L-1): 45, 60, ... 240 (14->15); 1995 in all. Stats are never stored: they are derived from ratings, level and equipment each time.",
+  "enabled": true,
+  "startingLevel": 1,
+  "maxLevel": 15,
+  "startingXp": 0,
+  "xpPerLevel": {
+   "base": 45,
+   "increment": 15
+  },
+  "xpDistribution": "full_to_every_hero",
+  "includeKnockedOutHeroes": true,
+  "carryOverflowXp": true,
+  "levelUpTiming": "after_victory",
+  "hpOnLevelUp": "add_max_hp_gain"
+ },
+ "classGrowth": {
+  "note": "Added per level gained (N = level - 1) on top of heroScaling. Speed and Faith never grow. Classes are heroes.json 'class', lower-cased.",
+  "warrior": {
+   "hp": 12,
+   "attack": 2,
+   "defense": 1
+  },
+  "archer": {
+   "hp": 7,
+   "attack": 2,
+   "defense": 0
+  },
+  "priest": {
+   "hp": 9,
+   "attack": 1,
+   "defense": 1
+  },
+  "spearman": {
+   "hp": 10,
+   "attack": 2,
+   "defense": 1
+  }
+ },
+ "milestones": {
+  "3": "ability_upgrade",
+  "6": "new_ability",
+  "9": "passive_upgrade",
+  "12": "signature_upgrade",
+  "15": "class_mastery"
+ },
+ "milestoneRewards": {
+  "note": "Modifiers on skills.json / faith.json, applied when skills and passives are derived; skills.json is never edited. Types: skill_power {skill, value} adds to power; skill_cost {skill, value} adds to the cost (negative = cheaper, never below 0); unlock_skill {skill} lifts a skill's lockedUntil gate for this hero; passive_cap {passive, value} raises a passive's cap (Kinship). Levels marked todo grant nothing yet.",
+  "aldric": {
+   "3": [
+    {
+     "type": "skill_power",
+     "skill": "oath_strike",
+     "value": 0.2
+    }
+   ],
+   "6": {
+    "todo": "design",
+    "note": "A new Warrior ability."
+   },
+   "9": {
+    "todo": "design",
+    "note": "Oathbound improved."
+   },
+   "12": {
+    "todo": "design",
+    "note": "Oath Strike upgraded again."
+   },
+   "15": {
+    "todo": "design",
+    "note": "Warrior mastery."
+   }
+  },
+  "elira": {
+   "3": [
+    {
+     "type": "skill_cost",
+     "skill": "pinning_shot",
+     "value": -1
+    }
+   ],
+   "6": {
+    "todo": "design",
+    "note": "A new Archer ability."
+   },
+   "9": {
+    "todo": "design",
+    "note": "Kinship or Clear Eyes improved."
+   },
+   "12": {
+    "todo": "design",
+    "note": "Pinning Shot upgraded again."
+   },
+   "15": {
+    "todo": "design",
+    "note": "Archer mastery."
+   }
+  },
+  "malachai": {
+   "3": [
+    {
+     "type": "skill_cost",
+     "skill": "sanctuary",
+     "value": -1
+    }
+   ],
+   "6": {
+    "todo": "design",
+    "note": "A new Priest ability."
+   },
+   "9": {
+    "todo": "design",
+    "note": "Doubt softened."
+   },
+   "12": {
+    "todo": "design",
+    "note": "Sanctuary upgraded again."
+   },
+   "15": {
+    "todo": "design",
+    "note": "Priest mastery."
+   }
+  },
+  "garron": {
+   "3": [
+    {
+     "type": "skill_power",
+     "skill": "reach_thrust",
+     "value": 0.2
+    }
+   ],
+   "6": {
+    "todo": "design",
+    "note": "A new Spearman ability."
+   },
+   "9": {
+    "todo": "design",
+    "note": "Unwavering or Reach improved."
+   },
+   "12": {
+    "todo": "design",
+    "note": "Reach Thrust upgraded again."
+   },
+   "15": {
+    "todo": "design",
+    "note": "Spearman mastery."
+   }
+  }
  }
 }

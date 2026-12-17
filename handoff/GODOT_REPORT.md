@@ -32,8 +32,8 @@ notes for each milestone; this report sums them up under the five headings the p
 | `explore/` | Walk mask → nav grid, A* plus smoothing, flat-scene rules, the placeholder room generator. |
 | `baked/` | Projection, depth rule, light tint, walk grid, depth.bin reader. |
 | `rules/` | Lock rules, quest logic, the Morlaine graph, the world graph (Dijkstra, travel time, encounter roll), place targets. |
-| `battle/` | `BattleRules` (every formula), `BattleState` (CTB, skills, items, statuses, outcomes, events), `Combatant`, `EnemyAI`. |
-| `util/`, `ui/`, `heroes/` | JSON I/O, time of day, pixel scale, `ExportCheck`, menu navigation, `SymbolFont`, hero definitions and animation sets. |
+| `battle/` | `BattleRules` (every formula), `BattleState` (CTB, skills, items, statuses, outcomes, events), `Combatant`, `EnemyAI`, `Progression` (EXP, levels, class growth, milestones). |
+| `util/`, `ui/`, `heroes/` | JSON I/O, time of day, pixel scale, `ExportCheck`, menu navigation, `SymbolFont`, hero definitions, animation sets, `PartyModel` (what the Party screen shows). |
 
 ### Places (`scenes/`)
 
@@ -272,9 +272,38 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
   - Aldric's arc A (Oathbound below 40%) and Malachai's Humility are not wired.
 - **Outcomes:**
   - Last Sacrament's 20% can kill Malachai;
-  - a hero who falls in a won battle gets up with 1 HP;
-  - XP is summed on each hero, with no levelling.
+  - a hero who falls in a won battle gets up with 1 HP, and gets no HP from a level-up in that battle.
 - **Menu:** up to two skills inline; more go in a "Rites" submenu.
+
+### Levelling and the Party screen (asked for after M8)
+
+- **Levels:**
+  - 1–15;
+  - EXP to the next level is 45 + 15·(level − 1), 1,995 in all;
+  - every hero gets the battle's full EXP after a victory, knocked-out heroes too;
+  - overflow carries, and EXP stops at 15.
+- **Growth:**
+  - HP, Attack and Defense add N·growth (N = level − 1) on top of `heroScaling`;
+  - Speed, Faith and the ratings never change;
+  - stats are never stored.
+- **Classes:** they come from `heroes.json` → `class`, lower-cased, not from a `heroClass` block.
+- **Milestones (3, 6, 9, 12, 15):**
+  - only level 3 has rewards: Oath Strike 1.8 power, Pinning Shot 1 Focus, Sanctuary 2 Devotion, Reach Thrust
+    1.5 power;
+  - 6, 9, 12 and 15 are `{"todo": "design"}`;
+  - a granted milestone is recorded even while it is a TODO, so its reward applies as soon as it is designed;
+  - a `passive_cap` reward cannot lift Kinship past its `capMax` of 3.
+- **Faith fix:** the status roll used faith.json's resist value as the chance to land, so high Faith was cursed more
+  often. It now lands with 1 − resist.
+- **Party screen:**
+  - one hero at a time;
+  - outside a fight every ally counts as standing, so Elira shows her Kinship bonus;
+  - opened during a battle, it shows the party as saved, not the fight's live HP.
+- **Saves:** version 2. Version 1 saves migrate: their summed `xp` is replayed through `Progression.add_xp`.
+- **Numbers to playtest:**
+  - a 3-enemy fight gives 36–66 EXP, about a level a fight early on;
+  - the climb to 15 takes about 40 fights;
+  - growth is linear.
 
 ### Pause, quests and fonts (M8)
 
@@ -321,7 +350,7 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
   - audio;
   - day and dusk art;
   - other arenas, bosses and the §5 casters;
-  - levelling, the shop and the Confession shrine;
+  - milestone rewards past level 3, the shop and the Confession shrine;
   - side-quest content;
   - re-staging the prologue;
   - real art for the 53 placeholder Morlaine rooms.

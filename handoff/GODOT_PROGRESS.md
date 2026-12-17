@@ -409,3 +409,33 @@ the handoff's docs, references and tools stay in `handoff/`.
     the token and the data check. 159/159 pass.
   - Checked with the driver in town, the chapel square and the world map, and in an exported Linux debug build.
 
+- Levelling and a Party screen, asked for after M8:
+  - `core/battle/progression.gd` (`Progression`, pure):
+    - EXP curve: 45 + 15·(level − 1), levels 1–15;
+    - class growth;
+    - `add_xp`, with overflow and several levels at once;
+    - `award_victory`;
+    - milestones, and skills with milestone modifiers;
+    - validation of the new `balance.json` blocks: `leveling`, `classGrowth`, `milestones`, `milestoneRewards`.
+  - `BattleState`:
+    - `add_hero` derives HP, Attack and Defense by level, then adds equipment once;
+    - skills come from `Progression.skills_for`;
+    - `faith_parts` lists the Faith terms in order, and `current_faith` sums them;
+    - `finish_victory` writes HP back and awards EXP.
+  - **Faith bug fixed:** `_try_status` used the resist chance (`BattleRules.status_resist`, formerly
+    `status_chance`) as the land chance. It now uses `status_land_chance` = 1 − resist.
+  - `GameState`:
+    - save version 2: party entries add `level`, `xp` and `milestones_granted`;
+    - v1 saves are migrated: their summed EXP is replayed through `add_xp`, and HP is clamped to the new max.
+  - **UI:**
+    - `scenes/ui/party_screen.gd`, opened by "Party" in the pause menu (after Resume);
+    - `core/heroes/party_model.gd`, the screen's data, taken from a `BattleState` preview;
+    - `scenes/battle/level_up_panel.gd`, shown after the victory panel when someone levelled;
+    - strings in `text.json`.
+  - Tests: `tests/test_leveling.gd` (29 tests). Two existing tests changed: the pause rows and the save version.
+    188/188 pass.
+  - Checked with the driver:
+    - the Party screen for all four heroes, with tabs, ← → and Esc back to the pause menu;
+    - a real won battle → victory → level-up panel (Aldric 1 → 2, Elira 2 → 3 with her milestone) → Ashford;
+    - the Party screen afterwards showing the new EXP.
+
