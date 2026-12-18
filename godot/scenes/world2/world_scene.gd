@@ -45,6 +45,15 @@ var fx: World2Fx
 var ripple: RippleDraw
 var living: LivingFx
 var particles: PixelParticles
+## Warnings by the water (lurk signs, the ambush beat): always shown, whatever the motion setting.
+var signs: PixelParticles
+## Near-water lookups (near_water.png, near_water_kind.png) and the bridge crossing.
+var near_img: Image
+var kind_img: Image
+var bridge_watch := World2Rules.BridgeWatch.new()
+var _lurk_t: float = 4.0
+var _zone_overlay: Sprite2D
+var _zone_cells: int = -1
 ## "full" / "reduced" / "off" from the target (captures), or "" to follow Settings.
 var motion_target: String = ""
 var deadzone: Vector2 = Vector2(48, 28)
@@ -76,6 +85,9 @@ static func shared() -> Dictionary:
 	_shared["light_index"] = BakedRules.LightIndex.new(_shared["lights"])
 	var pts: Variant = JsonIO.read(str(d["fx"]["points"]))
 	_shared["fx_points"] = pts if pts is Dictionary else {}
+	var wd: Dictionary = d["encounters"]["water"]
+	_shared["near_water"] = _img(str(wd["nearWater"]))
+	_shared["near_water_kind"] = _img(str(wd["nearWaterKind"]))
 	return _shared
 
 
@@ -94,6 +106,8 @@ func _load(t: Dictionary) -> void:
 	depth = sh["depth"]
 	lights = sh["lights"]
 	light_index = sh["light_index"]
+	near_img = sh["near_water"]
+	kind_img = sh["near_water_kind"]
 	proj = World2Rules.PROJ
 	image_size = Vector2i(int(data["size"][0]), int(data["size"][1]))
 	ambient = data["ambient"]["color"]
@@ -139,6 +153,12 @@ func _build_world() -> void:
 		fx.z_index = 3
 		world_root.add_child(fx)
 		fx.setup(self)
+	signs = PixelParticles.new()
+	signs.name = "WaterSigns"
+	signs.emitting = false
+	signs.cap = 120
+	signs.z_index = 2999
+	world_root.add_child(signs)
 	ripple = RippleDraw.new()
 	ripple.name = "Ripple"
 	ripple.scene = self
@@ -294,6 +314,11 @@ func _process(delta: float) -> void:
 	if not art_only:
 		_update_location()
 	_update_particles()
+	signs.view = Rect2(cam_pos.round(), Vector2(stage_size))
+	signs.set_process(not frozen and not Fx.capture_mode)
+	if active:
+		_lurk(delta)
+	_update_zone_overlay()
 	ripple.advance(delta, walking and hero.wade_rows > 0 and not frozen)
 	ripple.queue_redraw()
 
@@ -364,8 +389,15 @@ func walked(dist: float) -> void:
 		var tdef: Dictionary = World2Rules.terrain_def(data, grid.terrain_at(hero.sim.x, hero.sim.y))
 		Audio.sfx("step_" + str(tdef.get("footstep", "grass")))
 	var code: int = grid.terrain_at(hero.sim.x, hero.sim.y)
-	if encounter_clock.advance(dist, encounters_allowed(), World2Rules.encounter_chance(data, danger(), code, Debug.encounter_rate), rng):
-		ambush()
+	var wa: Dictionary = water_here()
+	var night: bool = is_night()
+	var zone: bool = World2Rules.in_water_zone(data, int(wa["near"]))
+	var chance: float = World2Rules.water_chance(data, danger(), code, zone, night, Debug.encounter_rate)
+	if encounter_clock.advance(dist, encounters_allowed(), chance, rng):
+		ambush(encounter_target(wa, zone, night))
+		return
+	if bridge_watch.step(data, code == World2Rules.code_of("bridge"), night, _rolls_open(), rng):
+		ambush(encounter_target(wa, true, night, true))
 		return
 	if _hours_since_save >= AUTOSAVE_HOURS and allows_save() and not Fx.capture_mode:
 		_hours_since_save = 0.0
@@ -377,14 +409,28 @@ func danger() -> int:
 
 
 ## No rolls with encounters off, in the grace time, on bridges, inside a location, in UI.
+## (Bridges have their own once-per-crossing ambush roll, under the same other rules.)
 func encounters_allowed() -> bool:
+	if grid.terrain_at(hero.sim.x, hero.sim.y) == World2Rules.code_of("bridge"):
+		return false
+	return _rolls_open()
+
+
+func _rolls_open() -> bool:
 	if Debug.encounters_off or grace > 0.0 or encountering or _modal_open():
 		return false
 	if not GameState.busy_reason.is_empty() or not control_enabled:
 		return false
-	if grid.terrain_at(hero.sim.x, hero.sim.y) == World2Rules.code_of("bridge"):
-		return false
 	return World2Rules.trigger_at(locations, hero.sim.x, hero.sim.y).is_empty()
+
+
+## The water under Aldric: {near, kind} (near_water.png at his walk cell).
+func water_here() -> Dictionary:
+	return World2Rules.water_at(data, near_img, kind_img, hero.sim.x, hero.sim.y, grid.cell)
+
+
+func is_night() -> bool:
+	return World2Rules.is_night(data, GameState.time_hours)
 
 
 ## Marsh: the bottom rows are under water; a ripple ring at the feet while moving.
@@ -543,14 +589,19 @@ func arrival_point(l: Dictionary) -> Vector2:
 
 ## Stop, a 0.4 s flash (white pulse on Aldric, dithered tint on screen), then battle with a
 ## random formation of the danger's pool in the graveyard arena.
-func ambush() -> void:
+func ambush(bt: Dictionary = {}) -> void:
 	if encountering:
 		return
 	encountering = true
 	_cancel_order()
 	walking = false
 	prompt.hide_prompt()
-	var bt: Dictionary = encounter_target()
+	if bt.is_empty():
+		bt = encounter_target()
+	if bool(bt.get("battle", {}).get("drowned", false)):
+		await _ambush_beat(bool(bt["battle"].get("bridge", false)))
+		if not is_inside_tree():
+			return
 	_flash_rect.visible = true
 	var t: float = 0.0
 	while t < FLASH_S and is_inside_tree():
@@ -566,13 +617,145 @@ func ambush() -> void:
 	Router.go(bt)
 
 
-## The battle for an encounter here: a formation from pools[danger] in the graveyard arena,
-## returning to this exact spot.
-func encounter_target() -> Dictionary:
-	var pools: Dictionary = data["encounters"]["pools"]
-	var forms: Array = pools.get(str(clampi(danger(), 1, 3)), [])
-	var form: Array = forms[rng.randi_range(0, forms.size() - 1)]
-	return {"battle": {"enemies": form, "arena": "graveyard"}, "return": return_target()}
+## The battle for an encounter here, returning to this exact spot: a formation from the
+## region's pools[danger] in the graveyard arena; in the water zone (or a bridge ambush) a
+## drowned group from encounters.water.pools with probability drownedShare[kind], in the
+## graveyard with the riverbank fog. Danger is raised near water at night, clamped to 1–3.
+func encounter_target(wa: Dictionary = {}, zone: bool = false, night: bool = false, bridge: bool = false) -> Dictionary:
+	var dg: int = World2Rules.water_danger(data, danger(), zone, night)
+	var water: bool = bridge or (zone and World2Rules.water_pool_choice(data, str(wa.get("kind", "")), rng.randf()) == "water")
+	var form: Array = World2Rules.pick_formation(data, water, dg, rng)
+	var b: Dictionary = {"enemies": form, "arena": "graveyard"}
+	if water:
+		var ar: Dictionary = data["encounters"]["water"]["arena"]
+		b = {"enemies": form, "arena": str(ar["use"]), "drowned": true, "bridge": bridge,
+			"variant": {"id": str(ar["variant"]), "fogColor": str(ar["fogColor"])}}
+	return {"battle": b, "return": return_target()}
+
+
+# --- water: warnings and the ambush beat (drowned prompt §4) ------------------------------
+
+## The nearest water cell (near = 0) within `cells` of Aldric, as a map pixel, or null.
+func nearest_water_px(cells: int) -> Variant:
+	var cx: int = floori(hero.sim.x / grid.cell)
+	var cy: int = floori(hero.sim.y / grid.cell)
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_d: int = 1 << 30
+	for dy: int in range(-cells, cells + 1):
+		for dx: int in range(-cells, cells + 1):
+			var x: int = cx + dx
+			var y: int = cy + dy
+			if x < 0 or y < 0 or x >= near_img.get_width() or y >= near_img.get_height():
+				continue
+			if near_img.get_pixel(x, y).r8 == 0 and dx * dx + dy * dy < best_d:
+				best_d = dx * dx + dy * dy
+				best = Vector2i(x, y)
+	if best.x < 0:
+		return null
+	return _cell_px(best)
+
+
+func _cell_px(c: Vector2i) -> Vector2:
+	var wx: float = (c.x + 0.5) * grid.cell
+	var wy: float = (c.y + 0.5) * grid.cell
+	return World2Rules.project(Vector3(wx, wy, grid.floor_at(wx, wy))).round()
+
+
+## 0.9 s before a drowned fight: Aldric stops, the nearest water within searchCells (or the
+## water under the bridge) splashes, 2–3 hands break the surface among rings, and one intro
+## line shows. Confirm skips the rest. Out of view: only the line.
+func _ambush_beat(bridge: bool) -> void:
+	var beat: Dictionary = data["encounters"]["water"]["beat"]
+	var lines: Array = data["encounters"]["water"]["intro"]["lines"]
+	Toast.show_on(ui, str(lines[rng.randi_range(0, lines.size() - 1)]))
+	var at: Variant = BakedRules.project(proj, hero.sim).round() + Vector2(0, 6) if bridge else nearest_water_px(int(beat["searchCells"]))
+	if at != null:
+		_splash(at, beat)
+	var t: float = 0.0
+	var dur: float = float(beat["seconds"])
+	while t < dur and is_inside_tree():
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if Input.is_action_just_pressed("confirm"):
+			break
+
+
+func _splash(at: Vector2, beat: Dictionary) -> void:
+	var n_spray: int = rng.randi_range(int(beat["splash"][0]), int(beat["splash"][1]))
+	for i: int in n_spray:
+		signs.spawn("spray", at + Vector2(rng.randi_range(-6, 6), rng.randi_range(-2, 2)),
+			{"v": Vector2(rng.randf_range(-24, 24), -rng.randf_range(30, 60)), "life": 0.6})
+	for i: int in rng.randi_range(int(beat["hands"][0]), int(beat["hands"][1])):
+		var hp: Vector2 = at + Vector2(rng.randi_range(-10, 10), rng.randi_range(-4, 4))
+		signs.spawn("hand", hp.round(), {"life": 0.9})
+		signs.spawn("ripple", hp.round() + Vector2(0, 1), {"life": 0.9, "c": PixelParticles.RING, "grow": 4})
+
+
+## At night in the zone, every 4–9 s: ripples and sometimes a pale hand in water within
+## `radius` px of Aldric.
+func _lurk(delta: float) -> void:
+	var lurk: Dictionary = data["encounters"]["water"]["lurk"]
+	if bool(lurk.get("onlyAtNight", true)) and not is_night():
+		return
+	if not World2Rules.in_water_zone(data, int(water_here()["near"])):
+		return
+	_lurk_t -= delta
+	if _lurk_t > 0.0:
+		return
+	var ev: Array = lurk["rippleEverySeconds"]
+	_lurk_t = rng.randf_range(float(ev[0]), float(ev[1]))
+	var me: Vector2 = BakedRules.project(proj, hero.sim)
+	var radius: float = float(lurk["radius"])
+	var cells: int = ceili(radius / grid.cell)
+	for i: int in 24:
+		var c := Vector2i(floori(hero.sim.x / grid.cell) + rng.randi_range(-cells, cells),
+			floori(hero.sim.y / grid.cell) + rng.randi_range(-cells, cells))
+		if c.x < 0 or c.y < 0 or c.x >= near_img.get_width() or c.y >= near_img.get_height() or near_img.get_pixel(c.x, c.y).r8 != 0:
+			continue
+		var p: Vector2 = _cell_px(c)
+		if p.distance_to(me) > radius:
+			continue
+		for k: int in rng.randi_range(1, 2):
+			signs.spawn("ripple", p + Vector2(k * 3, k), {"life": 1.4, "c": PixelParticles.RING, "grow": 3 + k})
+		if rng.randf() < 0.45:
+			signs.spawn("hand", p, {"life": 1.2})
+		return
+
+
+## F1 → Water: the near-water zone tinted like reference/water/near_water_zone_debug.png
+## (land within nearWaterCells of water, red at half strength). Rebuilt when the setting moves.
+func _update_zone_overlay() -> void:
+	var want: bool = Debug.show_water_zone and not art_only
+	if not want:
+		if _zone_overlay != null:
+			_zone_overlay.visible = false
+		return
+	var n: int = int(data["encounters"]["water"]["nearWaterCells"])
+	if _zone_overlay == null or _zone_cells != n:
+		_zone_cells = n
+		if _zone_overlay == null:
+			_zone_overlay = Sprite2D.new()
+			_zone_overlay.centered = false
+			_zone_overlay.name = "WaterZone"
+			world_root.add_child(_zone_overlay)
+			world_root.move_child(_zone_overlay, 1)
+		_zone_overlay.texture = ImageTexture.create_from_image(zone_image(n))
+	_zone_overlay.visible = true
+
+
+func zone_image(n: int) -> Image:
+	var img := Image.create_empty(image_size.x, image_size.y, false, Image.FORMAT_RGBA8)
+	var col := Color(0.86, 0.16, 0.12, 0.5)
+	var bytes: PackedByteArray = near_img.get_data()
+	var w: int = near_img.get_width()
+	var fmt_step: int = bytes.size() / (w * near_img.get_height())
+	for i: int in range(0, w * near_img.get_height()):
+		var v: int = bytes[i * fmt_step]
+		if v == 0 or v > n:
+			continue
+		var p: Vector2 = _cell_px(Vector2i(i % w, i / w))
+		img.fill_rect(Rect2i(int(p.x) - 4, int(p.y) - 2, 8, 4).intersection(Rect2i(Vector2i.ZERO, image_size)), col)
+	return img
 
 
 # --- drawing ---------------------------------------------------------------------

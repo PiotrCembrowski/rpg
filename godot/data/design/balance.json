@@ -284,5 +284,39 @@
    "usableInCombat": true,
    "usableOutsideCombat": true
   }
+ },
+ "statuses": {
+  "note": "Battle statuses with numbers. kind physical: the chance is fixed and Faith does not resist it (Faith resists only magic, faith.json). delayPct: the victim's next turn comes later by this share of its own normal turn delay (balance turnOrder.delay), like a skill's delayTarget; the time comes back when the status ends early (its source dies, or an ally cuts the hero free). A second application while the status holds does not add more delay. Statuses that end after the victim's next turn come off when that turn ends.",
+  "grasped": {
+   "kind": "physical",
+   "chance": 0.6,
+   "delayPct": 25,
+   "endsWhen": [
+    "source_dies",
+    "after_next_turn"
+   ]
+  },
+  "ensnared": {
+   "kind": "physical",
+   "chance": 0.45,
+   "delayPct": 40,
+   "blocksProtectAlly": true,
+   "endsWhen": [
+    "after_next_turn",
+    "ally_cuts_free"
+   ],
+   "cutFree": {
+    "freeFor": [
+     "elira",
+     "garron"
+    ],
+    "freePerBattle": 1,
+    "note": "Any other hero may spend their action to cut one netted ally free. Heroes in freeFor carry blades: once per battle each it costs them no turn."
+   }
+  },
+  "dirge": {
+   "kind": "magic",
+   "note": "Drowning Dirge: the action's potency against the faith.json status formula; on a failed resist the action's corruption is added as this battle's Corruption (Holy Absolution lifts it)."
+  }
  }
 }

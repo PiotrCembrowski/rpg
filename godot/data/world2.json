@@ -2629,7 +2629,121 @@
     ]
    ]
   },
-  "note": "chance per roll = base x region danger x terrain encounter; no rolls in danger 0 regions, on bridges, or during the grace period"
+  "note": "chance per roll = base x region danger x terrain encounter; no rolls in danger 0 regions, on bridges, or during the grace period",
+  "water": {
+   "note": "Fights near water (drowned prompt). near = near_water.png at the walk cell under Aldric (cells to the nearest water; kind 1 lake, 2 river, 3 marsh). In the zone (near <= nearWaterCells) the region's chance is x chanceMult, and x nightMult at night (time.nightHours); danger 0 counts as minDangerNearWaterAtNight there at night. A fight in the zone uses pools[danger] with probability drownedShare[kind], else the region pool. Every no-encounter rule still holds. bridgeAmbush: one roll per crossing on bridge cells. beat: the ambush beat before a drowned fight; lurk: night warnings.",
+   "nearWater": "res://assets/world2/near_water.png",
+   "nearWaterKind": "res://assets/world2/near_water_kind.png",
+   "kinds": [
+    "",
+    "lake",
+    "river",
+    "marsh"
+   ],
+   "nearWaterCells": 10,
+   "chanceMult": 2.2,
+   "nightMult": 1.4,
+   "minDangerNearWaterAtNight": 1,
+   "drownedShare": {
+    "lake": 0.7,
+    "river": 0.75,
+    "marsh": 0.9
+   },
+   "bridgeAmbush": {
+    "perCrossing": {
+     "day": 0.05,
+     "night": 0.12
+    },
+    "desc": "They climb up from under the bridge."
+   },
+   "pools": {
+    "1": [
+     [
+      "drowned",
+      "drowned"
+     ],
+     [
+      "drowned"
+     ],
+     [
+      "drowned",
+      "skeleton"
+     ]
+    ],
+    "2": [
+     [
+      "drowned",
+      "drowned",
+      "ghoul"
+     ],
+     [
+      "drowned_fisherman",
+      "drowned"
+     ],
+     [
+      "drowned",
+      "drowned",
+      "drowned"
+     ]
+    ],
+    "3": [
+     [
+      "drowned_fisherman",
+      "drowned",
+      "drowned"
+     ],
+     [
+      "drowned_fisherman",
+      "drowned_fisherman"
+     ],
+     [
+      "drowned",
+      "drowned",
+      "wraith"
+     ],
+     [
+      "drowned_fisherman",
+      "drowned",
+      "ghoul",
+      "drowned"
+     ]
+    ]
+   },
+   "intro": {
+    "lines": [
+     "Something rises from the water.",
+     "Pale hands break the surface.",
+     "The water gives up its dead."
+    ]
+   },
+   "lurk": {
+    "rippleEverySeconds": [
+     4,
+     9
+    ],
+    "onlyAtNight": true,
+    "radius": 120,
+    "desc": "Ambient warning: ripple rings and a pale hand that sinks again, in water near Aldric."
+   },
+   "arena": {
+    "use": "graveyard",
+    "variant": "riverbank_tint",
+    "fogColor": "#4A5A58",
+    "note": "No riverbank arena art yet: tint the graveyard fog green-grey and add drip particles."
+   },
+   "beat": {
+    "seconds": 0.9,
+    "searchCells": 6,
+    "hands": [
+     2,
+     3
+    ],
+    "splash": [
+     10,
+     16
+    ]
+   }
+  }
  },
  "time": {
   "hoursPerUnit": 0.0015625,

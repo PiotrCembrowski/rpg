@@ -162,3 +162,57 @@ static func motes(stage: BattleStage, around: Rect2, n: int, rng: RandomNumberGe
 		ps.add(p, Vector2(0, -rng.randf_range(8.0, 20.0)), IVORY if i % 2 == 0 else HOLY, rng.randf_range(0.6, 1.0))
 	stage.add_particles(ps)
 	return ps
+
+
+const WATER := Color("#9AB0C4")
+const WATER_DARK := Color("#6A8A88")
+
+
+## A hit on a waterlogged body: 6–10 water pixels thrown out of the target box.
+static func water_spray(stage: BattleStage, box: Rect2, rng: RandomNumberGenerator) -> Particles:
+	var ps := Particles.new()
+	var c: Vector2 = box.get_center()
+	for i: int in rng.randi_range(6, 10):
+		var a: float = rng.randf_range(PI * 1.05, PI * 1.95)  # upward fan
+		var p := Vector2(c.x + rng.randf_range(-6, 6), c.y + rng.randf_range(-10, 6))
+		ps.add(p.round(), Vector2(cos(a), sin(a)) * rng.randf_range(40.0, 95.0), WATER if i % 3 else WATER_DARK, rng.randf_range(0.35, 0.55))
+	stage.add_particles(ps)
+	return ps
+
+
+## The puddle under a collapsing Drowned: a flat ring (1 px, dithered) that spreads from
+## 4 to 22 px wide over `ms` and fades.
+static func puddle_ring(stage: BattleStage, feet: Vector2, ms: float) -> Node2D:
+	var r := PuddleRing.new()
+	r.feet = feet.round()
+	r.life = ms / 1000.0 + 0.4
+	stage.add_particles(r)
+	return r
+
+
+class PuddleRing:
+	extends Particles
+	var feet: Vector2
+	var life: float = 0.9
+	var age: float = 0.0
+
+	func step(dt: float) -> void:
+		if dt <= 0.0:
+			return
+		age += dt
+		queue_redraw()
+		if age >= life:
+			queue_free()
+
+	func _draw() -> void:
+		var k: float = clampf(age / life, 0.0, 1.0)
+		var rx: float = 4.0 + 18.0 * k
+		var ry: float = maxf(1.0, rx * 0.3)
+		var last := Vector2i(-9999, -9999)
+		for i: int in 48:
+			var a: float = TAU * i / 48.0
+			var q := Vector2i(roundi(feet.x + cos(a) * rx), roundi(feet.y + sin(a) * ry))
+			# Fades by Bayer: fewer pixels as it spreads.
+			if q != last and Fx.bayer(q.x, q.y) < 1.0 - k:
+				draw_rect(Rect2(Vector2(q), Vector2.ONE), WATER)
+			last = q

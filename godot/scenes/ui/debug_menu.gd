@@ -41,6 +41,7 @@ func _ready() -> void:
 	_build_actions()
 	_build_overlays()
 	_build_living()
+	_build_water()
 	_refresh()
 	teleport.grab_focus()
 
@@ -241,6 +242,38 @@ func _build_living() -> void:
 		Settings.set_value("ambient_motion", Settings.MOTIONS[(i + 1) % Settings.MOTIONS.size()])
 		motion.text = label.call())
 	v.add_child(motion)
+
+
+## Drowned prompt: the near-water encounter numbers (edited live in the world map's data) and
+## the zone overlay.
+func _build_water() -> void:
+	var v := _page("Water encounters")
+	var zone := CheckButton.new()
+	zone.text = "Show near-water zone"
+	zone.button_pressed = Debug.show_water_zone
+	zone.toggled.connect(func(on: bool) -> void: Debug.show_water_zone = on)
+	v.add_child(zone)
+	var w: Dictionary = WorldScene.shared()["data"]["encounters"]["water"]
+	var share: Dictionary = w["drownedShare"]
+	for p: Array in [["Near-water cells", w, "nearWaterCells", 0.0, 30.0, 1.0], ["Chance ×", w, "chanceMult", 0.0, 5.0, 0.1],
+			["Night ×", w, "nightMult", 0.0, 3.0, 0.1], ["Drowned share: lake", share, "lake", 0.0, 1.0, 0.05],
+			["Drowned share: river", share, "river", 0.0, 1.0, 0.05], ["Drowned share: marsh", share, "marsh", 0.0, 1.0, 0.05]]:
+		var holder: Dictionary = p[1]
+		var key: String = p[2]
+		var label := Label.new()
+		var fmt := func(x: float) -> String: return "%s: %s" % [p[0], str(snappedf(x, 0.01))]
+		label.text = fmt.call(float(holder[key]))
+		v.add_child(label)
+		var sl := HSlider.new()
+		sl.min_value = p[3]
+		sl.max_value = p[4]
+		sl.step = p[5]
+		sl.value = float(holder[key])
+		sl.custom_minimum_size = Vector2(320, 24)
+		sl.value_changed.connect(func(x: float) -> void:
+			holder[key] = int(x) if key == "nearWaterCells" else x
+			label.text = fmt.call(x))
+		v.add_child(sl)
 
 
 func _go(t: Dictionary) -> void:

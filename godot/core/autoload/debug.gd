@@ -15,6 +15,8 @@ var fx_trees: bool = true
 var fx_particles: bool = true
 var fx_classes: bool = false
 var fx_freeze: bool = false
+## Drowned prompt: tint the near-water zone on the world map.
+var show_water_zone: bool = false
 var _menu: Node = null
 
 signal overlays_changed

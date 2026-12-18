@@ -13,6 +13,7 @@ var def: Dictionary
 var feet: Vector2               # the slot (feet point)
 var offset: Vector2 = Vector2.ZERO   # action motion (dash, lunge, knockback)
 var idle_kind: String = ""
+var idle_period: float = 1.6  # sway loop (s); sprites.json idlePeriodS overrides it
 var phase: float = 0.0
 var idle_on: bool = true
 var dead: bool = false
@@ -53,6 +54,9 @@ func _init(stage: BattleStage, combatant_id: String, spr: String, feet_point: Ve
 			idle_kind = "float"
 		_:
 			idle_kind = "bob"
+	if def.has("idle"):
+		idle_kind = str(def["idle"])
+		idle_period = float(def.get("idlePeriodS", idle_period))
 	_shadow_w = int(def.get("shadowWidth", 46))
 	sprite = Sprite2D.new()
 	sprite.name = id
@@ -118,7 +122,7 @@ func idle_offset() -> Vector2:
 		"twitch":
 			return Vector2(0, 1) if fposmod(t, 0.9) >= 0.45 else Vector2.ZERO
 		"sway":
-			return Vector2(1, 0) if fposmod(t, 1.6) >= 0.8 else Vector2.ZERO
+			return Vector2(1, 0) if fposmod(t, idle_period) >= idle_period / 2.0 else Vector2.ZERO
 		"float":
 			return Vector2(0, roundi(2.0 * sin(t * 1.7)))
 	return Vector2.ZERO

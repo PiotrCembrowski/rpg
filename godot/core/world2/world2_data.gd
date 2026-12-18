@@ -178,6 +178,7 @@ static func validate(d: Dictionary, path: String, scene_ids: PackedStringArray, 
 			for en: Variant in form:
 				if not enemies.get("enemies", enemies).has(str(en)):
 					c.fail("encounters.pools." + dg, "unknown enemy %s" % en)
+	_check_water(c, c.dict(enc.get("water"), "encounters.water"), enemies.get("enemies", enemies))
 	var time_d: Dictionary = c.dict(d.get("time"), "time")
 	c.num(time_d, "hoursPerUnit", "time")
 	var nh: Array = c.arr(time_d.get("nightHours"), "time.nightHours")
@@ -197,3 +198,55 @@ static func validate(d: Dictionary, path: String, scene_ids: PackedStringArray, 
 			if not loc_ids.has(str(obj[q][step])):
 				c.fail("objective.%s.%s" % [q, step], "unknown location %s" % obj[q][step])
 	return c.errors
+
+
+## encounters.water (drowned prompt §3): the zone maps, multipliers, shares, pools, the bridge
+## ambush, the beat, the lurk signs and the battle arena variant.
+static func _check_water(c: DataCheck, w: Dictionary, enemies: Dictionary) -> void:
+	var f: String = "encounters.water"
+	c.res_file(c.str_of(w, "nearWater", f), f + ".nearWater")
+	c.res_file(c.str_of(w, "nearWaterKind", f), f + ".nearWaterKind")
+	var kinds: Array = c.arr(w.get("kinds"), f + ".kinds")
+	if kinds.size() != 4 or str(kinds[1]) != "lake" or str(kinds[2]) != "river" or str(kinds[3]) != "marsh":
+		c.fail(f + ".kinds", "expected [\"\", \"lake\", \"river\", \"marsh\"] (near_water_kind.png values 0..3)")
+	for k: String in ["nearWaterCells", "chanceMult", "nightMult", "minDangerNearWaterAtNight"]:
+		if c.num(w, k, f) < 0.0:
+			c.fail(f + "." + k, "must not be negative")
+	var share: Dictionary = c.dict(w.get("drownedShare"), f + ".drownedShare")
+	for k: String in ["lake", "river", "marsh"]:
+		var v: float = c.num(share, k, f + ".drownedShare")
+		if v < 0.0 or v > 1.0:
+			c.fail(f + ".drownedShare." + k, "must be 0..1")
+	var per: Dictionary = c.dict(c.dict(w.get("bridgeAmbush"), f + ".bridgeAmbush").get("perCrossing"), f + ".bridgeAmbush.perCrossing")
+	for k: String in ["day", "night"]:
+		var v2: float = c.num(per, k, f + ".bridgeAmbush.perCrossing")
+		if v2 < 0.0 or v2 > 1.0:
+			c.fail(f + ".bridgeAmbush.perCrossing." + k, "must be 0..1")
+	var pools: Dictionary = c.dict(w.get("pools"), f + ".pools")
+	for dg: String in ["1", "2", "3"]:
+		var forms: Array = c.arr(pools.get(dg), f + ".pools." + dg)
+		if forms.is_empty():
+			c.fail(f + ".pools." + dg, "empty")
+		for form: Variant in forms:
+			if not (form is Array) or (form as Array).is_empty() or (form as Array).size() > 4:
+				c.fail(f + ".pools." + dg, "a formation is a list of 1–4 enemy ids")
+				continue
+			for en: Variant in form:
+				if not enemies.has(str(en)):
+					c.fail(f + ".pools." + dg, "unknown enemy %s" % en)
+	if c.arr(c.dict(w.get("intro"), f + ".intro").get("lines"), f + ".intro.lines").is_empty():
+		c.fail(f + ".intro.lines", "empty")
+	var lurk: Dictionary = c.dict(w.get("lurk"), f + ".lurk")
+	c.vec(lurk.get("rippleEverySeconds"), 2, f + ".lurk.rippleEverySeconds")
+	c.num(lurk, "radius", f + ".lurk")
+	var beat: Dictionary = c.dict(w.get("beat"), f + ".beat")
+	c.num(beat, "seconds", f + ".beat")
+	c.num(beat, "searchCells", f + ".beat")
+	c.vec(beat.get("hands"), 2, f + ".beat.hands")
+	c.vec(beat.get("splash"), 2, f + ".beat.splash")
+	var arena: Dictionary = c.dict(w.get("arena"), f + ".arena")
+	if not BattleData.ARENAS.has(str(arena.get("use", ""))):
+		c.fail(f + ".arena.use", "unknown arena " + str(arena.get("use", "")))
+	c.str_of(arena, "variant", f + ".arena")
+	if not Color.html_is_valid(str(arena.get("fogColor", ""))):
+		c.fail(f + ".arena.fogColor", "not a colour")

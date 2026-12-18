@@ -28,10 +28,11 @@ const RES_COLORS: Dictionary[String, Color] = {
 }
 
 ## Timed statuses, shown as chips over the party cards (Holy Water: battle-long, no count).
-const TIMED_STATUSES: Array[String] = ["holy_water", "divine_protection", "burning", "poison", "dominated"]
+const TIMED_STATUSES: Array[String] = ["holy_water", "divine_protection", "burning", "poison", "dominated", "grasped", "ensnared", "dirge"]
 const STATUS_COLORS: Dictionary[String, Color] = {
 	"holy_water": Color("#A8D0FF"), "divine_protection": Color("#E8D9AE"), "burning": Color("#F0A050"),
 	"poison": Color("#7AB06A"), "dominated": Color("#B5473A"),
+	"grasped": Color("#6A8A88"), "ensnared": Color("#8A7A5A"), "dirge": Color("#7A5A8A"),
 }
 var battle: Node          # BattlePlace
 var state: BattleState
@@ -236,6 +237,11 @@ func _root_rows(h: Combatant) -> Array[Dictionary]:
 			continue
 		extra.append(sk)
 	rows.append(_skill_row(h, state.hero_skill(h, "attack")))
+	var cf: Dictionary = state.cut_free_skill(h)
+	if not cf.is_empty():
+		# Only while an ally is netted (ensnared).
+		rows.append({"label": str(cf["name"]), "value": Data.text("battle.free") if cf["free"] else "", "on": true,
+				"kind": "skill", "skill": cf, "desc": Data.text("battle.desc.cut_free_free" if cf["free"] else "battle.desc.cut_free")})
 	if extra.size() <= 2:
 		for sk: Dictionary in extra:
 			rows.append(_skill_row(h, sk))
@@ -480,6 +486,13 @@ class TurnBar:
 		if tex != null:
 			var s: Vector2 = tex.get_size() * scale_i
 			draw_texture_rect(tex, Rect2(r.position + (r.size - s) / 2.0, s), false)
+		# Hold and curse icons (grasped, ensnared, dirge) in the portrait's lower right corner.
+		var k: int = 0
+		for st: String in ["grasped", "ensnared", "dirge"]:
+			if c.has_status(st):
+				var isz: float = 11.0 * scale_i
+				draw_texture_rect(StatusIcons.icon(st), Rect2(r.end.x - isz - 2.0 - k * (isz + 2.0), r.end.y - isz - 2.0, isz, isz), false)
+				k += 1
 
 
 ## The command menu: a header (name, subtitle), rows, the highlighted row in a gold gradient
@@ -790,7 +803,10 @@ class PartyCard:
 				var d: Dictionary = ui.state.item_def(str(st.get("item", "")))
 				tex = ItemBook.icon(d)
 				label = str(d.get("name", label))
-			var turns: String = "" if st.get("battle", false) else str(int(st.get("turns", 0)))
+			elif StatusIcons.has(s):
+				tex = StatusIcons.icon(s)
+			# Battle-long effects and holds that end after the next turn show no count.
+			var turns: String = "" if st.get("battle", false) or not st.has("turns") else str(int(st.get("turns", 0)))
 			var tw: float = fb.get_string_size(turns, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 			var lw: float = 32.0 if tex != null else fb.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 			var chip := Rect2(x, -44.0, 12.0 + lw + (8.0 + tw if not turns.is_empty() else 0.0) + 12.0, 38.0)

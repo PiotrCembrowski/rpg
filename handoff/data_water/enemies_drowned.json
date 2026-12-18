@@ -1,0 +1,102 @@
+{
+ "note": "Merge into res://data/design/enemies.json. Same conventions as skeleton/ghoul/wraith.",
+ "drowned": {
+  "name": "The Drowned",
+  "hp": 64,
+  "attack": 20,
+  "defense": 14,
+  "speed": 4,
+  "faith": 0,
+  "unholy": true,
+  "weak": [
+   "holy",
+   "blunt"
+  ],
+  "resist": [
+   "pierce"
+  ],
+  "xp": 14,
+  "habitat": "water",
+  "actions": [
+   {
+    "id": "clutching_grasp",
+    "name": "Clutching Grasp",
+    "type": "blunt",
+    "power": 0.8,
+    "weight": 3,
+    "status": "grasped",
+    "desc": "Cold hands close on a hero and pull. The hero's next turn comes later."
+   },
+   {
+    "id": "river_retch",
+    "name": "River Retch",
+    "type": "blunt",
+    "power": 0.55,
+    "weight": 1,
+    "target": "front_row",
+    "desc": "It vomits black river water over the front row."
+   }
+  ],
+  "onDeath": "collapse_splash",
+  "vfx": {
+   "attack": "lunge_right_24",
+   "hit": "water_spray",
+   "death": "collapse_splash"
+  }
+ },
+ "drowned_fisherman": {
+  "name": "The Drowned Fisherman",
+  "hp": 92,
+  "attack": 26,
+  "defense": 18,
+  "speed": 5,
+  "faith": 0,
+  "unholy": true,
+  "weak": [
+   "holy"
+  ],
+  "resist": [
+   "pierce"
+  ],
+  "xp": 24,
+  "habitat": "water",
+  "actions": [
+   {
+    "id": "gaff_hook",
+    "name": "Gaff Hook",
+    "type": "pierce",
+    "power": 1.1,
+    "weight": 3,
+    "anyRow": true,
+    "pullToFront": true,
+    "desc": "The hook bites into a back-row hero and drags them forward."
+   },
+   {
+    "id": "haul_the_net",
+    "name": "Haul the Net",
+    "type": "blunt",
+    "power": 0.4,
+    "weight": 2,
+    "target": "row",
+    "status": "ensnared",
+    "desc": "The net falls over a whole row."
+   },
+   {
+    "id": "drowning_dirge",
+    "name": "Drowning Dirge",
+    "magic": true,
+    "potency": 5,
+    "weight": 1,
+    "target": "all_heroes",
+    "corruption": 4,
+    "desc": "A song from under the water. Heroes whose Faith fails gain Corruption."
+   }
+  ],
+  "onDeath": "collapse_splash",
+  "vfx": {
+   "attack": "lunge_right_24",
+   "hit": "water_spray",
+   "death": "collapse_splash"
+  }
+ }
+}

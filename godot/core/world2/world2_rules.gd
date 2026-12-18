@@ -215,3 +215,74 @@ class EncounterClock:
 			if allowed and chance > 0.0 and rng.randf() < chance:
 				hit = true
 		return hit
+
+
+# --- water (drowned prompt §3) --------------------------------------------------------
+
+## The water at world point (x, y): {near (cells to the nearest water, 255 = far), kind
+## ("lake", "river", "marsh" or "")}. Both maps share the walk grid (cell = `cell` units).
+static func water_at(d: Dictionary, near_img: Image, kind_img: Image, x: float, y: float, cell: float) -> Dictionary:
+	var cx: int = floori(x / cell)
+	var cy: int = floori(y / cell)
+	if near_img == null or cx < 0 or cy < 0 or cx >= near_img.get_width() or cy >= near_img.get_height():
+		return {"near": 255, "kind": ""}
+	var k: int = kind_img.get_pixel(cx, cy).r8 if kind_img != null else 0
+	var kinds: Array = d["encounters"]["water"]["kinds"]
+	return {"near": near_img.get_pixel(cx, cy).r8, "kind": str(kinds[k]) if k >= 0 and k < kinds.size() else ""}
+
+
+static func in_water_zone(d: Dictionary, near: int) -> bool:
+	return near <= int(d["encounters"]["water"]["nearWaterCells"])
+
+
+## The danger the roll uses: a danger-0 region near water counts as minDangerNearWaterAtNight
+## after dark (the meadows by the lake are not safe at night).
+static func water_danger(d: Dictionary, danger: int, in_zone: bool, night: bool) -> int:
+	if in_zone and night:
+		return maxi(danger, int(d["encounters"]["water"]["minDangerNearWaterAtNight"]))
+	return danger
+
+
+## The encounter chance per roll: the region's chance (encounter_chance), × chanceMult in the
+## water zone, × nightMult as well there at night. Never above 1.
+static func water_chance(d: Dictionary, danger: int, terrain_code: int, in_zone: bool, night: bool, rate: float = 1.0) -> float:
+	var dg: int = water_danger(d, danger, in_zone, night)
+	var c: float = encounter_chance(d, dg, terrain_code, rate)
+	if in_zone:
+		var w: Dictionary = d["encounters"]["water"]
+		c *= float(w["chanceMult"])
+		if night:
+			c *= float(w["nightMult"])
+	return clampf(c, 0.0, 1.0)
+
+
+## A fight in the zone: "water" (a drowned group) with probability drownedShare[kind], else
+## "region" (the usual pool).
+static func water_pool_choice(d: Dictionary, kind: String, roll: float) -> String:
+	var share: float = float(d["encounters"]["water"]["drownedShare"].get(kind, 0.0))
+	return "water" if roll < share else "region"
+
+
+## The formation for a fight: from encounters.water.pools or encounters.pools at the danger
+## clamped to 1–3.
+static func pick_formation(d: Dictionary, water: bool, danger: int, rng: RandomNumberGenerator) -> Array:
+	var pools: Dictionary = d["encounters"]["water"]["pools"] if water else d["encounters"]["pools"]
+	var forms: Array = pools.get(str(clampi(danger, 1, 3)), [])
+	return forms[rng.randi_range(0, forms.size() - 1)] if not forms.is_empty() else []
+
+
+## Bridge ambush: one roll the first time Aldric is on bridge cells in a crossing (5% by day,
+## 12% at night); stepping off the bridge ends the crossing.
+class BridgeWatch:
+	var crossing: bool = false
+
+	## True when this step starts a crossing and its roll hits.
+	func step(d: Dictionary, on_bridge: bool, night: bool, allowed: bool, rng: RandomNumberGenerator) -> bool:
+		if not on_bridge:
+			crossing = false
+			return false
+		if crossing:
+			return false
+		crossing = true
+		var p: Dictionary = d["encounters"]["water"]["bridgeAmbush"]["perCrossing"]
+		return allowed and rng.randf() < float(p["night" if night else "day"])
