@@ -53,8 +53,8 @@ ensnare, the Gaff and the Dirge already make him the multiplier in mixed groups.
 - Damage variance is only ±8%, so results jump at stat thresholds: Drowned ×4.35 gives danger 2 95.8%, and
   ×4.5 gives 79.1%. Small later changes to hero stats can move these numbers a lot. Re-run the sim after any
   levelling or skill change.
-- The Drowned are now far above the land enemies of the same danger (a ghoul has 80 HP and 26 Attack). XP is
-  unchanged (14 / 24); raising it is a levelling-pace decision (`TODO(design)`).
+- The Drowned are now far above the land enemies of the same danger (a ghoul has 80 HP and 26 Attack). XP stays at
+  14 / 24 by decision, so levelling pace does not change.
 
 **Other levels** (200 battles each; danger 1 is what a danger-0 shore becomes at night):
 

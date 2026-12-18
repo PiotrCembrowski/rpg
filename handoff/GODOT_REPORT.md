@@ -467,7 +467,7 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 - **Balance:**
   - the Drowned are ×4.4 and the Fisherman ×2.5 (HP and Attack) to meet the win-rate targets at level 4;
   - they are now far stronger than the land enemies of the same danger;
-  - XP is unchanged (`TODO(design)`);
+  - XP stays at 14 / 24 (decided: the buff does not change levelling pace);
   - see `handoff/reports/water/drowned/BALANCE.md`.
 
 ---
