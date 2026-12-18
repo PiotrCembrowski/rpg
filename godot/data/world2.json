@@ -1770,6 +1770,51 @@
    "count": 10
   }
  },
+ "fx": {
+  "note": "Living water, grass and trees (living-water prompt). chunks: fx maps aligned 1:1 with bg_chunks (R class, G flow, B distance), shaded by shaders/world_fx.gdshader. points: particle sources made by handoff/tools/water/export_fx_points.py. Time is stepped stepsPerSecond. moonPath [x, halfWidth]: the lake strip that sparkles; TODO(design): the moon (x~1650) is not above the lake (x 2000-2760), so the strip sits at the lake's west end, nearest the moon.",
+  "chunks": {
+   "dir": "res://assets/world2/fx_chunks",
+   "pattern": "fx_{row}_{col}.png"
+  },
+  "points": "res://assets/world2/fx_points.json",
+  "stepsPerSecond": 12,
+  "moonPath": [
+   2080,
+   110
+  ],
+  "wind": {
+   "driftDeg": 25,
+   "driftPeriodS": 240,
+   "strength": [
+    0.3,
+    1.0
+   ],
+   "gustEveryS": [
+    8,
+    20
+   ],
+   "gustLengthS": [
+    2,
+    4
+   ]
+  },
+  "particles": {
+   "note": "spray and mist are per second per 16 px of waterfall foot; bubbles per second in view; debrisEveryS per river in view; leafEveryS in view; fireflies per second at night up to firefliesMax; mothsPerLight at most per warm light in view.",
+   "cap": 400,
+   "margin": 32,
+   "rates": {
+    "spray": 20,
+    "mist": 2,
+    "bubbles": 2.5,
+    "debrisEveryS": 3,
+    "debrisSpeed": 6,
+    "leafEveryS": 2,
+    "fireflies": 3,
+    "firefliesMax": 20,
+    "mothsPerLight": 3
+   }
+  }
+ },
  "locations": [
   {
    "id": "ashford",
@@ -2588,7 +2633,11 @@
  },
  "time": {
   "hoursPerUnit": 0.0015625,
-  "note": "walking advances the clock: about one hour per 640 world units"
+  "note": "walking advances the clock: about one hour per 640 world units; nightHours [from, to): the hours counted as night (fireflies, the Drowned)",
+  "nightHours": [
+   20,
+   6
+  ]
  },
  "overview": {
   "image": "res://assets/world2/overview_1920x1080.png",

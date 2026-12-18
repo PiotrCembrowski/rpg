@@ -157,6 +157,16 @@ static func lights(d: Dictionary) -> Array:
 	return out
 
 
+## True when `hour` is inside [from, to) of `hours` (wrapping past midnight), default
+## world2.json time.nightHours.
+static func is_night(d: Dictionary, hour: float, hours: Array = []) -> bool:
+	var h: Array = hours if not hours.is_empty() else d.get("time", {}).get("nightHours", [20, 6])
+	var a: float = float(h[0])
+	var b: float = float(h[1])
+	var x: float = fposmod(hour, 24.0)
+	return (x >= a and x < b) if a <= b else (x >= a or x < b)
+
+
 ## Encounter chance per roll: base × danger × terrain.encounter (0 in danger 0).
 static func encounter_chance(d: Dictionary, danger: int, terrain_code: int, rate: float = 1.0) -> float:
 	if danger <= int(d["encounters"].get("noneWhenDanger", 0)):

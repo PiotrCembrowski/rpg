@@ -8,6 +8,42 @@ const SPAWNS: Array[String] = ["ashford_gate_church", "ashford_gate_east", "ashf
 	"undercroft_stairs", "morlaine_gate", "new_game_after_prologue"]
 
 
+## fx: the fx chunk set (one per bg chunk), the particle points, stepped time, moon strip,
+## wind and particle settings.
+static func _check_fx(c: DataCheck, d: Dictionary) -> void:
+	var fx: Dictionary = c.dict(d.get("fx"), "fx")
+	var ch: Dictionary = c.dict(fx.get("chunks"), "fx.chunks")
+	var bg: Dictionary = d.get("chunks", {})
+	var dir: String = c.str_of(ch, "dir", "fx.chunks")
+	var pattern: String = c.str_of(ch, "pattern", "fx.chunks")
+	if not dir.is_empty() and not pattern.is_empty() and bg.has("rows"):
+		for r: int in int(bg["rows"]):
+			for col: int in int(bg["cols"]):
+				var f: String = dir + "/" + pattern.replace("{row}", str(r)).replace("{col}", str(col))
+				if not ResourceLoader.exists(f):
+					c.fail("fx.chunks", "missing %s (one fx chunk per bg chunk)" % f)
+	var pts: String = c.str_of(fx, "points", "fx")
+	if not pts.is_empty() and not FileAccess.file_exists(pts):
+		c.fail("fx.points", "missing " + pts)
+	if c.num(fx, "stepsPerSecond", "fx") <= 0:
+		c.fail("fx.stepsPerSecond", "expected > 0")
+	c.vec(fx.get("moonPath"), 2, "fx.moonPath")
+	var w: Dictionary = c.dict(fx.get("wind"), "fx.wind")
+	c.num(w, "driftDeg", "fx.wind")
+	c.num(w, "driftPeriodS", "fx.wind")
+	for k: String in ["strength", "gustEveryS", "gustLengthS"]:
+		var v: PackedFloat64Array = c.vec(w.get(k), 2, "fx.wind." + k)
+		if v.size() == 2 and float(v[0]) > float(v[1]):
+			c.fail("fx.wind." + k, "expected [min, max]")
+	var p: Dictionary = c.dict(fx.get("particles"), "fx.particles")
+	if c.num(p, "cap", "fx.particles") < 1:
+		c.fail("fx.particles.cap", "expected ≥ 1")
+	c.num(p, "margin", "fx.particles")
+	var rates: Dictionary = c.dict(p.get("rates"), "fx.particles.rates")
+	for k: String in ["spray", "mist", "bubbles", "debrisEveryS", "debrisSpeed", "leafEveryS", "fireflies", "firefliesMax", "mothsPerLight"]:
+		c.num(rates, k, "fx.particles.rates")
+
+
 static func validate_doc(data: Node) -> PackedStringArray:
 	return validate(data.doc("world2"), data.path_of("world2"), data.scene_ids(), data.manor(), data.doc("enemies"),
 		data.quests())
@@ -77,6 +113,7 @@ static func validate(d: Dictionary, path: String, scene_ids: PackedStringArray, 
 	var bats: Dictionary = c.dict(amb.get("bats"), "ambient.bats")
 	c.vec(bats.get("center"), 2, "ambient.bats.center")
 	c.vec(bats.get("radius"), 2, "ambient.bats.radius")
+	_check_fx(c, d)
 	var spawns: Dictionary = c.dict(d.get("spawns"), "spawns")
 	for id: String in SPAWNS:
 		if not spawns.has(id):
@@ -141,7 +178,11 @@ static func validate(d: Dictionary, path: String, scene_ids: PackedStringArray, 
 			for en: Variant in form:
 				if not enemies.get("enemies", enemies).has(str(en)):
 					c.fail("encounters.pools." + dg, "unknown enemy %s" % en)
-	c.num(c.dict(d.get("time"), "time"), "hoursPerUnit", "time")
+	var time_d: Dictionary = c.dict(d.get("time"), "time")
+	c.num(time_d, "hoursPerUnit", "time")
+	var nh: Array = c.arr(time_d.get("nightHours"), "time.nightHours")
+	if nh.size() != 2 or nh.any(func(h: Variant) -> bool: return not (h is float or h is int) or float(h) < 0.0 or float(h) >= 24.0):
+		c.fail("time.nightHours", "expected [start, end] hours in 0..24")
 	var ov: Dictionary = c.dict(d.get("overview"), "overview")
 	c.res_file(c.str_of(ov, "image", "overview"), "overview.image")
 	var obj: Dictionary = c.dict(d.get("objective"), "objective")

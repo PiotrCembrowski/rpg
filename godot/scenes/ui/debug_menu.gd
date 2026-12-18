@@ -40,6 +40,7 @@ func _ready() -> void:
 	_build_time()
 	_build_actions()
 	_build_overlays()
+	_build_living()
 	_refresh()
 	teleport.grab_focus()
 
@@ -219,6 +220,27 @@ func _build_overlays() -> void:
 		Debug.encounter_rate = x
 		rate_label.text = "Encounter rate ×%.2f" % x)
 	v.add_child(rate)
+
+
+## Living water and nature (living-water prompt §8): effect groups, the class view, freeze.
+func _build_living() -> void:
+	var v := _page("Living world")
+	for p: Array in [["Water", "fx_water"], ["Grass and crops", "fx_grass"], ["Trees", "fx_trees"],
+			["Particles", "fx_particles"], ["Show fx classes", "fx_classes"], ["Freeze time", "fx_freeze"]]:
+		var cb := CheckButton.new()
+		cb.text = p[0]
+		var prop: String = p[1]
+		cb.button_pressed = bool(Debug.get(prop))
+		cb.toggled.connect(func(on: bool) -> void: Debug.set(prop, on))
+		v.add_child(cb)
+	var motion := Button.new()
+	var label := func() -> String: return "Ambient motion: %s" % Settings.ambient_motion
+	motion.text = label.call()
+	motion.pressed.connect(func() -> void:
+		var i: int = Settings.MOTIONS.find(Settings.ambient_motion)
+		Settings.set_value("ambient_motion", Settings.MOTIONS[(i + 1) % Settings.MOTIONS.size()])
+		motion.text = label.call())
+	v.add_child(motion)
 
 
 func _go(t: Dictionary) -> void:

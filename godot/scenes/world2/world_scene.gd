@@ -17,8 +17,10 @@ const BODY_LIFT: float = 11.0
 const REGION_HOLD_S: float = 0.5
 const AUTOSAVE_HOURS: float = 2.0
 const FLASH_S: float = 0.4
-const RIPPLE_PERIOD: float = 0.6
-const RIPPLE_COLOR := Color(0x9A / 255.0, 0xB0 / 255.0, 0xC4 / 255.0, 0.6)
+## Marsh wading: a ring every RIPPLE_EVERY seconds while moving, each growing for RIPPLE_LIFE.
+const RIPPLE_EVERY: float = 0.4
+const RIPPLE_LIFE: float = 0.6
+const RIPPLE_COLOR := Color("#9AB0C4")
 ## Distance between footstep sounds (world units).
 const STRIDE: float = 14.0
 const ROW_DIRECTION: Dictionary[String, String] = {"down": "s", "left": "w", "right": "e", "up": "n"}
@@ -41,6 +43,10 @@ var encountering: bool = false
 var hud: World2Hud
 var fx: World2Fx
 var ripple: RippleDraw
+var living: LivingFx
+var particles: PixelParticles
+## "full" / "reduced" / "off" from the target (captures), or "" to follow Settings.
+var motion_target: String = ""
 var deadzone: Vector2 = Vector2(48, 28)
 var walk_speed: float = 56.0
 var run_mult: float = 1.6
@@ -68,6 +74,8 @@ static func shared() -> Dictionary:
 	_shared = {"data": d, "grid": grid, "depth": BakedDepth.from_file(str(dp["bin"]), int(dp["width"]), int(dp["height"])),
 		"lights": World2Rules.lights(d)}
 	_shared["light_index"] = BakedRules.LightIndex.new(_shared["lights"])
+	var pts: Variant = JsonIO.read(str(d["fx"]["points"]))
+	_shared["fx_points"] = pts if pts is Dictionary else {}
 	return _shared
 
 
@@ -99,6 +107,7 @@ func _load(t: Dictionary) -> void:
 	walk_speed = float(data["player"]["walkSpeed"])
 	run_mult = float(data["player"]["runMult"])
 	art_only = bool(t.get("art_only", false))
+	motion_target = str(t.get("motion", "off" if art_only else ""))
 	rng.seed = int(t.get("seed", Time.get_ticks_usec()))
 	if Fx.capture_mode:
 		rng.seed = 1
@@ -108,6 +117,22 @@ func _load(t: Dictionary) -> void:
 
 func _build_world() -> void:
 	super._build_world()
+	living = LivingFx.new()
+	living.name = "LivingFx"
+	add_child(living)
+	living.setup(world_root.get_node("Background"), data["fx"])
+	if not motion_target.is_empty():
+		living.motion_override = {"full": 1.0, "reduced": 0.5, "off": 0.0}.get(motion_target, 1.0)
+	particles = PixelParticles.new()
+	particles.name = "Particles"
+	particles.wind = living.wind
+	world_root.add_child(particles)
+	world_root.move_child(particles, 1)  # over the background, under the actors
+	var warm: Array[Vector2] = []
+	for l: Dictionary in lights:
+		if BakedRules.is_warm(l):
+			warm.append(World2Rules.project(Vector3(l["x"], l["y"], l["z"])).round())
+	particles.setup(data["fx"]["particles"], shared()["fx_points"], warm, int(rng.seed % 100000))
 	if not art_only:
 		fx = World2Fx.new()
 		fx.name = "Ambient"
@@ -268,7 +293,22 @@ func _process(delta: float) -> void:
 		prompt.hide_prompt()
 	if not art_only:
 		_update_location()
+	_update_particles()
+	ripple.advance(delta, walking and hero.wade_rows > 0 and not frozen)
 	ripple.queue_redraw()
+
+
+## The particles see the camera view, the wind and the clock; "Ambient motion" Full only.
+func _update_particles() -> void:
+	var lvl: String = motion_target if not motion_target.is_empty() else Settings.ambient_motion
+	var on: bool = lvl == "full" and Debug.fx_particles and not frozen and not Fx.capture_mode and not art_only
+	particles.visible = on
+	particles.set_process(on and not Debug.fx_freeze)
+	particles.emitting = on
+	if not on and particles.count() > 0:
+		particles.clear()
+	particles.view = Rect2(cam_pos.round(), Vector2(stage_size))
+	particles.night = World2Rules.is_night(data, GameState.time_hours)
 
 
 ## Keyboard / gamepad (screen → world as in town) or the click path; terrain speed,
@@ -541,20 +581,31 @@ func encounter_target() -> Dictionary:
 class RippleDraw:
 	extends Node2D
 	var scene: WorldScene
+	## Live rings: {at: Vector2 (map px), age: float}.
+	var rings: Array[Dictionary] = []
+	var _since: float = 99.0
 
+	## A new ring every RIPPLE_EVERY seconds while wading and moving; each grows for RIPPLE_LIFE.
+	func advance(dt: float, wading: bool) -> void:
+		_since += dt
+		for r: Dictionary in rings:
+			r["age"] = float(r["age"]) + dt
+		rings = rings.filter(func(r: Dictionary) -> bool: return float(r["age"]) < RIPPLE_LIFE)
+		if wading and _since >= RIPPLE_EVERY:
+			_since = 0.0
+			rings.append({"at": BakedRules.project(scene.proj, scene.hero.sim).floor(), "age": 0.0})
+
+	## 2-pixel rings in #9AB0C4, Bayer-dithered to 50%.
 	func _draw() -> void:
-		if scene == null or scene.hero == null or scene.hero.wade_rows <= 0 or not scene.walking:
-			return
-		var p: Vector2 = BakedRules.project(scene.proj, scene.hero.sim).floor()
-		var k: float = fmod(scene._clock, RIPPLE_PERIOD) / RIPPLE_PERIOD
-		var rx: float = 3.0 + 6.0 * k
-		var ry: float = maxf(1.0, rx / 2.0)
-		var c := Color(RIPPLE_COLOR, RIPPLE_COLOR.a * (1.0 - 0.6 * k))
-		var n: int = 28
-		var last := Vector2i(-99999, -99999)
-		for i: int in n:
-			var a: float = TAU * i / n
-			var q := Vector2i(roundi(p.x + cos(a) * rx), roundi(p.y + sin(a) * ry))
-			if q != last:
-				draw_rect(Rect2(Vector2(q), Vector2(2, 1)), c)
+		for r: Dictionary in rings:
+			var p: Vector2 = r["at"]
+			var k: float = float(r["age"]) / RIPPLE_LIFE
+			var rx: float = 3.0 + 6.0 * k
+			var ry: float = maxf(1.0, rx / 2.0)
+			var last := Vector2i(-99999, -99999)
+			for i: int in 28:
+				var a: float = TAU * i / 28.0
+				var q := Vector2i(roundi(p.x + cos(a) * rx), roundi(p.y + sin(a) * ry))
+				if q != last and Fx.bayer(q.x, q.y) < 0.5:
+					draw_rect(Rect2(Vector2(q), Vector2(2, 1)), RIPPLE_COLOR)
 				last = q

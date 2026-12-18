@@ -1,9 +1,10 @@
 class_name World2Fx
 extends Node2D
 ## Ambient life on the explorable world map, in map pixels on top of the baked art:
-## water shimmer from water_mask.png, dithered glows of warm lights flickering ±40% (red
-## lights pulse over 3.2 s), bats circling Morlaine and a few smoke puffs over chimneys.
-## Frozen in capture mode (no shimmer, steady glows, no bats or smoke).
+## dithered glows of warm lights flickering ±40% (red lights pulse over 3.2 s), bats circling
+## Morlaine and a few smoke puffs over chimneys. The water moves in the background shader
+## (LivingFx, world_fx.gdshader), which replaced the old water_mask shimmer.
+## Frozen in capture mode and with "Ambient motion" Off (steady glows, no bats or smoke).
 
 const GLOW_STRENGTH: float = 0.10
 const FLICKER_AMOUNT: float = 0.40
@@ -19,7 +20,6 @@ const SMOKE_RISE: float = 18.0
 var scene: WorldScene
 var t: float = 0.0
 var frozen: bool = false
-var shimmer: ColorRect
 var glows: Array[Dictionary] = []  # {mat, red, i}
 var bats: Array[Dictionary] = []
 var bats_center: Vector2 = Vector2.ZERO
@@ -32,15 +32,6 @@ func setup(s: WorldScene) -> void:
 	scene = s
 	frozen = s.frozen or Fx.capture_mode
 	var amb: Dictionary = s.data["ambient"]
-	shimmer = ColorRect.new()
-	shimmer.name = "WaterShimmer"
-	shimmer.size = Vector2(s.image_size)
-	shimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://shaders/water_shimmer.gdshader")
-	sm.set_shader_parameter("mask", load(str(amb["waterMask"])))
-	shimmer.material = sm
-	add_child(shimmer)
 	var i: int = 0
 	for l: Dictionary in s.lights:
 		i += 1
@@ -84,13 +75,13 @@ func setup(s: WorldScene) -> void:
 
 
 func _process(delta: float) -> void:
-	if not frozen:
+	var still: bool = frozen or Settings.ambient_motion == "off" or Debug.fx_freeze
+	if not still:
 		t += delta
-	(shimmer.material as ShaderMaterial).set_shader_parameter("t", t)
-	shimmer.visible = not frozen
+	_draw_layer.visible = not (frozen or Settings.ambient_motion == "off")
 	for g: Dictionary in glows:
 		var k: float = 1.0
-		if not frozen:
+		if not still:
 			if g["red"]:
 				k = 1.0 + FLICKER_AMOUNT * sin(TAU * t / RED_PERIOD + float(g["i"]))
 			else:

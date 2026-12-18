@@ -8,6 +8,13 @@ var show_hotspots: bool = false
 var encounters_off: bool = false
 ## World-map encounter chance multiplier (debug menu slider).
 var encounter_rate: float = 1.0
+## Living world map (F1): effect groups, the fx class view, frozen time.
+var fx_water: bool = true
+var fx_grass: bool = true
+var fx_trees: bool = true
+var fx_particles: bool = true
+var fx_classes: bool = false
+var fx_freeze: bool = false
 var _menu: Node = null
 
 signal overlays_changed
