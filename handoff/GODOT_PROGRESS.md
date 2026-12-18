@@ -772,6 +772,10 @@ Commit `bae300e`.
 
 **Balance:** `handoff/reports/water/drowned/BALANCE.md`.
 
-- A level-4 party wins 100% of every danger-2/3 pool, land or water, so the numbers were not changed.
+- The handoff numbers won every group 100%, so the Drowned were buffed:
+  - Drowned: HP 64 → 282, Attack 20 → 88;
+  - Fisherman: HP 92 → 230, Attack 26 → 65.
+- A level-4 party now wins 90.7% at danger 2 and 69.8% at danger 3 (500 battles per group).
+- Danger 1 (a danger-0 shore at night) stays a 100% win even at level 1.
 - **Captures:** `handoff/reports/water/drowned/`: night lurk at the lake, the bridge ambush beat, three Drowned
   and a Fisherman with the icons, the death splash, the zone overlay.

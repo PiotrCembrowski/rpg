@@ -2,9 +2,8 @@ extends GutTest
 ## Balance check for the drowned groups (drowned prompt §8), not part of the suite (no test_
 ## prefix). Run:
 ##   godot --headless --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/tools/sim_drowned.gd -gexit
-## TODO(design): the prompt asks 85–95% wins at danger 2 and 65–85% at danger 3; a level-4 party wins
-## 100% of every pool, land or water (handoff/reports/water/drowned/BALANCE.md), so the Drowned keep
-## the handoff numbers until encounter difficulty is decided game-wide.
+## Targets (drowned prompt §8): 85–95% wins at danger 2, 65–85% at danger 3. The Drowned (×4.4) and the
+## Fisherman (×2.5) were buffed to meet them; results in handoff/reports/water/drowned/BALANCE.md.
 ## A level-4 party, full HP, no items, against every danger-2 and danger-3 water formation,
 ## N battles each, with a simple player policy (_hero_turn). Prints one line per group.
 
@@ -180,7 +179,8 @@ func test_simulate() -> void:
 	var probe := _battle(party, ["drowned_fisherman", "drowned"], 1)
 	for c: Combatant in probe.combatants:
 		print("STAT %s hp %d atk %d def %d spd %.0f" % [c.id, c.max_hp, c.attack, c.defense, c.speed])
-	for dg: String in ["2", "3"]:
+	var dangers: PackedStringArray = OS.get_environment("SIM_DANGERS").split(",", false) if not OS.get_environment("SIM_DANGERS").is_empty() else PackedStringArray(["2", "3"])
+	for dg: String in dangers:
 		var all_w: int = 0
 		var all_n: int = 0
 		for form: Array in w["pools"][dg]:

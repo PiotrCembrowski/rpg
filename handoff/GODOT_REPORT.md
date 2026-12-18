@@ -464,9 +464,10 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 - **Sprites:** `sprites.json` needed a `targetBox` for both enemies (the data check asks for one).
 - **Water battles** reuse the graveyard arena with a fog tint (`riverbank_tint`).
 - The lurk signs and the ambush beat show at every ambient motion setting: they are gameplay warnings.
-- **Balance** (`TODO(design)`):
-  - the prompt's win-rate targets are not met;
-  - every random pool, land or water, is a 100% win for a level-4 party;
+- **Balance:**
+  - the Drowned are ×4.4 and the Fisherman ×2.5 (HP and Attack) to meet the win-rate targets at level 4;
+  - they are now far stronger than the land enemies of the same danger;
+  - XP is unchanged (`TODO(design)`);
   - see `handoff/reports/water/drowned/BALANCE.md`.
 
 ---

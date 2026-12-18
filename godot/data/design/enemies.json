@@ -105,8 +105,8 @@
  },
  "drowned": {
   "name": "The Drowned",
-  "hp": 64,
-  "attack": 20,
+  "hp": 282,
+  "attack": 88,
   "defense": 14,
   "speed": 4,
   "faith": 0,
@@ -148,8 +148,8 @@
  },
  "drowned_fisherman": {
   "name": "The Drowned Fisherman",
-  "hp": 92,
-  "attack": 26,
+  "hp": 230,
+  "attack": 65,
   "defense": 18,
   "speed": 5,
   "faith": 0,
