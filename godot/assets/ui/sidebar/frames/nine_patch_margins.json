@@ -1,0 +1,74 @@
+{
+ "panel_gold": {
+  "left": 8,
+  "top": 8,
+  "right": 8,
+  "bottom": 8
+ },
+ "rail_gold": {
+  "left": 8,
+  "top": 8,
+  "right": 8,
+  "bottom": 8
+ },
+ "button_idle": {
+  "left": 4,
+  "top": 4,
+  "right": 4,
+  "bottom": 4
+ },
+ "button_rail_idle": {
+  "left": 4,
+  "top": 4,
+  "right": 4,
+  "bottom": 4
+ },
+ "button_hover": {
+  "left": 4,
+  "top": 4,
+  "right": 4,
+  "bottom": 4
+ },
+ "button_selected": {
+  "left": 7,
+  "top": 7,
+  "right": 7,
+  "bottom": 7
+ },
+ "tooltip": {
+  "left": 6,
+  "top": 6,
+  "right": 6,
+  "bottom": 6
+ },
+ "card": {
+  "left": 2,
+  "top": 2,
+  "right": 2,
+  "bottom": 2
+ },
+ "row_focus": {
+  "left": 2,
+  "top": 2,
+  "right": 2,
+  "bottom": 2
+ },
+ "button_danger": {
+  "left": 3,
+  "top": 3,
+  "right": 3,
+  "bottom": 3
+ },
+ "button_primary": {
+  "left": 6,
+  "top": 6,
+  "right": 6,
+  "bottom": 6
+ },
+ "keycap": {
+  "left": 2,
+  "top": 2,
+  "right": 2,
+  "bottom": 5
+ }
+}

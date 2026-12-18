@@ -188,6 +188,7 @@ percentage is the share of pixels that differ by more than the tolerance.
 | World silhouette | Aldric behind Saint Jude's tower, in the Splitwood | Dithered `#0E0C10` silhouette where hidden | – |
 | Battle, command view | debug battle, no UI, vs `battle_command_1920x1080.png`, tol 8 | **0.45%** | Shadows: the spec's two ellipses vs the reference's single ellipse |
 | Oath Strike at 360 ms | vs `battle_strike_1920x1080.png`, tol 8 | **1.60%** | 1.22% is the back skeleton, which the reference moved from its slot; the rest is shadows, sparks and arc edges |
+| Sidebar: Profile, Map Local, Settings | vs `reference/sidebar/*`, tol 24; nav column and content panel only | nav **10.7–10.9%**, panel **8.9–10.3%** | Layout, boxes and art line up. The differences are text: body text is Pixelify where the reference uses Inter; the party state differs (the reference shows Aldric at level 3, 164 HP); there is no "CHAPTER I" line; and the world shows through the 0.74 dim |
 
 ---
 
@@ -469,6 +470,40 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
   - they are now far stronger than the land enemies of the same danger;
   - XP stays at 14 / 24 (decided: the buff does not change levelling pace);
   - see `handoff/reports/water/drowned/BALANCE.md`.
+
+### The in-game sidebar (sidebar handoff)
+
+- **Input conflicts:**
+  - X was free, so it joined `cancel` / `ui_cancel` and `menu_toggle`. Z joined `confirm`.
+  - In exploration Esc now opens the sidebar. The pause menu (save, load, quests, old map) moved to
+    `pause_menu`: P, or joy Back (button 4, removed from `map`).
+  - M opens the Map on its World tab. The full world-map board is still in the pause menu.
+- **Settings store:**
+  - `Settings` is the single store (`user://settings.cfg`, version 2), with defaults from `sidebar.json`.
+  - A version-1 file (0–10 volumes, a fullscreen flag) is converted.
+  - An explicit `--resolution` on the command line (dev runs, captures) wins over the stored window mode.
+- **Stats:** the Profile reads `BattleState.for_party`, the derivation a battle uses. There are no separate stat
+  functions.
+  - Faith is `current_faith`.
+  - Corruption pips are corruption × 10 / `faith.json corruption.max`, rounded.
+  - Speed's "Slowest / Fastest hero" is a comparison within the party.
+- **Scales:** only whole-number scales are used.
+  - Emblems and portraits are 2× (48 px), not 40, 44 or 56.
+  - Frames are 1× nine-patches.
+  - The chevron sits at 2× in a 26 px badge.
+  - The World tab overview keeps the linear filter of the old overview screen.
+- **Fonts:** Inter is not in the project, so body text is Pixelify at the prompt's sizes.
+- **Brightness:** `self_modulate` on the pixel stage's display (the game view only), not a shader.
+- **Battle animations Fast:** speeds the whole battle timeline ×1.6. There are no camera push-ins to skip.
+- **Danger warnings Off:** skips the lurk signs and the ambush beat; the fight still happens
+  (`TODO(design)`).
+- **Chapter:** the game has no chapters; a `chapter` flag shows "CHAPTER N · NIGHT", otherwise only the time of
+  day shows (`TODO(design)`).
+- **World tab title:** "World Map · Discovered lands" (`TODO(design)`).
+- **Language:** English only (`TODO(design)`).
+- **Parts:** the parts are scripts with `class_name`, not `.tscn` files; the four top-level scenes are `.tscn`.
+- **Morlaine House** has no local map. Its Map opens on World with Local greyed, and a House plan button opens
+  the old manor map.
 
 ---
 

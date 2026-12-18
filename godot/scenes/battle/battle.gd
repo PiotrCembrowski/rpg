@@ -119,7 +119,7 @@ func capture_ready() -> void:
 
 func _process(delta: float) -> void:
 	if _tl != null and not _tl_done:
-		_tl.advance(delta * 1000.0)
+		_tl.advance(delta * 1000.0 * Settings.battle_speed_mult())
 		if _tl.finished():
 			_tl_done = true
 			timeline_finished.emit()

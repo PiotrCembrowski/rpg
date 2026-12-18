@@ -7,7 +7,8 @@
    "type": "slash",
    "power": 1.0,
    "target": "enemy",
-   "vfx": "melee_dash"
+   "vfx": "melee_dash",
+   "desc": "A plain sword blow at one foe."
   },
   {
    "id": "oath_strike",
@@ -26,7 +27,8 @@
    "id": "guard",
    "name": "Guard",
    "target": "self",
-   "vfx": "guard"
+   "vfx": "guard",
+   "desc": "Halves damage taken until his next turn and gains 1 Resolve."
   }
  ],
  "elira": [
@@ -37,7 +39,8 @@
    "power": 0.9,
    "target": "enemy",
    "anyRow": true,
-   "vfx": "arrow"
+   "vfx": "arrow",
+   "desc": "An arrow at one foe, front row or back."
   },
   {
    "id": "pinning_shot",
@@ -70,7 +73,8 @@
    "id": "guard",
    "name": "Guard",
    "target": "self",
-   "vfx": "guard"
+   "vfx": "guard",
+   "desc": "Halves damage taken until her next turn."
   }
  ],
  "malachai": [
@@ -80,14 +84,16 @@
    "type": "blunt",
    "power": 0.5,
    "target": "enemy",
-   "vfx": "melee_short"
+   "vfx": "melee_short",
+   "desc": "A weak blow with the staff. He is no fighter."
   },
   {
    "id": "prayer",
    "name": "Prayer",
    "devotionGain": 2,
    "target": "self",
-   "vfx": "prayer"
+   "vfx": "prayer",
+   "desc": "A quiet prayer. Earns Devotion for the rites."
   },
   {
    "id": "sanctuary",
@@ -97,7 +103,8 @@
    },
    "healPctMaxHp": 0.25,
    "target": "all_allies",
-   "vfx": "holy_columns"
+   "vfx": "holy_columns",
+   "desc": "Heals every ally for a quarter of their max HP."
   },
   {
    "id": "exorcism",
@@ -130,7 +137,8 @@
     "dirge"
    ],
    "target": "ally",
-   "vfx": "absolution"
+   "vfx": "absolution",
+   "desc": "Lifts curse, possession, poison, burning, corruption and the dirge from one ally."
   },
   {
    "id": "divine_protection",
@@ -141,7 +149,8 @@
    "faithBuff": 4,
    "turns": 3,
    "target": "ally",
-   "vfx": "outline_ivory"
+   "vfx": "outline_ivory",
+   "desc": "+4 Faith to one ally for 3 turns."
   },
   {
    "id": "last_sacrament",
@@ -152,7 +161,8 @@
    "oncePerBattle": true,
    "priestTakesPct": 0.2,
    "target": "ally",
-   "vfx": "gold_thread"
+   "vfx": "gold_thread",
+   "desc": "Once per battle. If the ally would fall, they live on 1 HP and he takes a fifth of the blow."
   },
   {
    "id": "smite",
@@ -176,7 +186,8 @@
    "holyBase": 70,
    "target": "all_unholy",
    "lockedUntil": "wrath_of_heaven",
-   "vfx": "wrath"
+   "vfx": "wrath",
+   "desc": "Holy fire on every unholy foe. Sealed until his arc opens it."
   }
  ],
  "garron": [
@@ -187,7 +198,8 @@
    "power": 1.1,
    "target": "enemy",
    "reach": true,
-   "vfx": "lunge"
+   "vfx": "lunge",
+   "desc": "A spear thrust at one foe, with reach."
   },
   {
    "id": "brace",
@@ -218,7 +230,8 @@
    "id": "guard",
    "name": "Guard",
    "target": "self",
-   "vfx": "guard"
+   "vfx": "guard",
+   "desc": "Halves damage taken until his next turn."
   }
  ]
 }

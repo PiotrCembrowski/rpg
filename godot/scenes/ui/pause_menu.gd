@@ -82,7 +82,7 @@ static func status_text() -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if _sub != null:
 		return
-	if event.is_action_pressed("menu"):
+	if event.is_action_pressed("menu") or event.is_action_pressed("pause_menu"):
 		get_viewport().set_input_as_handled()
 		resume()
 	elif event.is_action_pressed("quests"):

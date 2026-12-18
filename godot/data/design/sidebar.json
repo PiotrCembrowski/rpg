@@ -1,0 +1,283 @@
+{
+ "note": "Data for the in-game sidebar (Profile / Map / Settings). Text from the character sheets and the Faith design boards. Positions on local maps are in map-image pixels unless 'spawn' is given; then project the scene spawn with the scene's own projection and scale.",
+ "heroes": {
+  "aldric": {
+   "title": "Aldric of Ashford",
+   "role": "Knight · Lord of Ashford",
+   "tagline": "The wall. A veteran knight who stays standing because he swore he would.",
+   "faithAnchor": "his oath",
+   "passives": [
+    {
+     "name": "Oathbound",
+     "tag": "ALWAYS",
+     "text": "Below 30% HP he cannot be Dominated and gains +3 Faith."
+    }
+   ],
+   "weakPoint": "Slowest hero. Can't interrupt casters; he endures them.",
+   "badge": "+50% VS UNDEAD · OATH STRIKE"
+  },
+  "elira": {
+   "title": "Elira",
+   "role": "Archer",
+   "tagline": "The watcher. Quick, guarded, and holding on to the people beside her more than to any creed.",
+   "faithAnchor": "her companions",
+   "passives": [
+    {
+     "name": "Kinship",
+     "tag": "ALWAYS",
+     "text": "+1 Faith for each ally still standing. Capped at +1 until her arc raises it to +3."
+    },
+    {
+     "name": "Clear Eyes",
+     "tag": "ALWAYS",
+     "text": "Immune to Nightmare. The doubter is the hardest to deceive."
+    }
+   ],
+   "weakPoint": "Fragile when the party breaks.",
+   "badge": "FASTEST · INTERRUPTS CASTERS"
+  },
+  "malachai": {
+   "title": "Father Malachai",
+   "role": "Priest · Exorcist",
+   "tagline": "The column. An old exorcist who has seen Hell up close and still raises the cross.",
+   "faithAnchor": "God",
+   "passives": [
+    {
+     "name": "Shepherd",
+     "tag": "ALWAYS",
+     "text": "Strongest supernatural resistance in the party. Earns Devotion and spends it on divine rites."
+    }
+   ],
+   "weakPoint": "Doubt: some bosses attack Faith, not HP. Below 5 Faith he earns no Devotion.",
+   "badge": "DEVOTION · DIVINE RITES"
+  },
+  "garron": {
+   "title": "Garron",
+   "role": "Spearman",
+   "tagline": "The soldier. A company man who keeps the line because that is what the line is for.",
+   "faithAnchor": "duty",
+   "passives": [
+    {
+     "name": "Unwavering",
+     "tag": "ALWAYS",
+     "text": "Enemy effects can never lower his Faith. Soul Drain takes his HP, never his resolve."
+    },
+    {
+     "name": "Reach",
+     "tag": "ALWAYS",
+     "text": "Breaks a Blood Ritual circle from range with his spear, without stepping inside."
+    }
+   ],
+   "weakPoint": "Divine Protection gives him only +2 Faith, not +4. What doesn't bend also doesn't open.",
+   "badge": "HOLDS THE LINE"
+  }
+ },
+ "localMaps": {
+  "ashford": {
+   "scene": "ashford",
+   "title": "Ashford",
+   "subtitle": "LOCAL MAP · THE BURNED VILLAGE",
+   "image": "res://assets/ui/sidebar/maps/ashford_local.png",
+   "imageSize": [
+    1120,
+    657
+   ],
+   "sourceSize": [
+    4290,
+    2517
+   ],
+   "scale": 0.261072,
+   "playerFrom": "project the player's world position with the scene projection (scene.json), then multiply by scale",
+   "places": [
+    {
+     "n": 1,
+     "name": "Chapel of St. Ashford",
+     "px": [
+      200,
+      368
+     ],
+     "door": "chapel_door"
+    },
+    {
+     "n": 2,
+     "name": "Wooden bridge",
+     "px": [
+      321,
+      313
+     ]
+    },
+    {
+     "n": 3,
+     "name": "Herbalist's hut",
+     "px": [
+      450,
+      341
+     ],
+     "door": "herbalist_door"
+    },
+    {
+     "n": 4,
+     "name": "Town Hall",
+     "px": [
+      501,
+      211
+     ],
+     "door": "hall_door"
+    },
+    {
+     "n": 5,
+     "name": "The Ashen Cup",
+     "px": [
+      717,
+      320
+     ],
+     "door": "tavern_door"
+    },
+    {
+     "n": 6,
+     "name": "Library",
+     "px": [
+      736,
+      208
+     ],
+     "door": "library_door"
+    },
+    {
+     "n": 7,
+     "name": "Widow Hale's cottage",
+     "px": [
+      834,
+      278
+     ],
+     "door": "cottage_door"
+    },
+    {
+     "n": 8,
+     "name": "Storeroom · market",
+     "px": [
+      603,
+      300
+     ],
+     "door": "storeroom_door"
+    },
+    {
+     "n": 9,
+     "name": "Graveyard",
+     "px": [
+      501,
+      501
+     ]
+    },
+    {
+     "n": 10,
+     "name": "Park",
+     "px": [
+      987,
+      407
+     ]
+    }
+   ],
+   "exits": [
+    {
+     "id": "gate_church",
+     "label": "Road to Saint Jude's",
+     "px": [
+      27,
+      88
+     ],
+     "side": "left",
+     "worldSpawn": "ashford_gate_church"
+    },
+    {
+     "id": "gate_east",
+     "label": "Road to Morlaine House",
+     "px": [
+      1092,
+      370
+     ],
+     "side": "right",
+     "worldSpawn": "ashford_gate_east"
+    },
+    {
+     "id": "gate_south",
+     "label": "South road",
+     "px": [
+      1090,
+      606
+     ],
+     "side": "right",
+     "worldSpawn": "ashford_gate_south"
+    }
+   ],
+   "questExits": {
+    "morlaine": "gate_east",
+    "saint_jude": "gate_church",
+    "undercroft": "gate_church"
+   },
+   "subLocations": {
+    "chapel_door": "Chapel square",
+    "hall_door": "Town Hall square",
+    "tavern_door": "The square",
+    "herbalist_door": "By the river",
+    "gate_church": "West road",
+    "gate_east": "East road",
+    "gate_south": "South road"
+   }
+  }
+ },
+ "interiorsUseParentMap": {
+  "council": "ashford",
+  "tavern": "ashford",
+  "chapel": "ashford",
+  "herbalist": "ashford",
+  "library": "ashford",
+  "cottage": "ashford",
+  "storeroom": "ashford"
+ },
+ "settingsDefaults": {
+  "audio": {
+   "master": 80,
+   "music": 70,
+   "sfx": 80,
+   "ambience": 60
+  },
+  "display": {
+   "windowMode": "fullscreen",
+   "pixelScale": "auto",
+   "ambientMotion": "full",
+   "screenShake": true,
+   "brightness": 50
+  },
+  "gameplay": {
+   "textSpeed": "normal",
+   "battleAnimations": "full",
+   "dangerWarnings": true,
+   "language": "en"
+  }
+ },
+ "keys": {
+  "menu_toggle": [
+   "X",
+   "Escape",
+   "joy:start"
+  ],
+  "menu_profile": [
+   "1"
+  ],
+  "menu_map": [
+   "2",
+   "M"
+  ],
+  "menu_settings": [
+   "3"
+  ],
+  "tab_prev": [
+   "Q",
+   "joy:lb"
+  ],
+  "tab_next": [
+   "E",
+   "joy:rb"
+  ]
+ }
+}

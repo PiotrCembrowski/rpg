@@ -779,3 +779,157 @@ Commit `bae300e`.
 - Danger 1 (a danger-0 shore at night) stays a 100% win even at level 1.
 - **Captures:** `handoff/reports/water/drowned/`: night lurk at the lake, the bridge ambush beat, three Drowned
   and a Fisherman with the icons, the death splash, the zone overlay.
+
+## The in-game sidebar (sidebar handoff)
+
+A menu rail on the left edge in exploration, opening to Profile, Map and Settings. Prompt:
+`CLAUDE_CODE_PROMPT_sidebar_menu.md`; notes: `README_sidebar.md`.
+
+**Assets and data:**
+
+- `godot/assets/ui/sidebar/{icons,frames,glyphs,maps}`, imported Nearest. Icons draw at 3× (72 px).
+- `godot/data/design/sidebar.json` holds the hero sheets, the Ashford local map, `interiorsUseParentMap`, the
+  settings defaults and the keys.
+  - `SidebarData` (`core/data/sidebar_data.gd`) validates it with the other data, and fails loudly.
+- `ui/theme/sidebar_theme.tres` comes from `handoff/tools/sidebar/build_theme.py`.
+  - Panel, rail, card, tooltip, keycap, button and glow styles.
+  - Every colour of the prompt sits under the `Sidebar` type.
+
+**Scenes** (`godot/ui/sidebar/`):
+
+- `Sidebar.tscn` is a CanvasLayer at layer 20: above places and the HUD, below the pause menu and dialogs (40)
+  and the fade (50). It runs with `PROCESS_MODE_ALWAYS`.
+- The panels are `ProfilePanel.tscn`, `MapPanel.tscn` and `SettingsPanel.tscn`, loaded on first use.
+- Parts are scripts with `class_name` in `parts/`: key cap, badge, rail and nav buttons, pip and value bars,
+  stat tile, skill card, map pin, segmented and cycle controls, block slider, setting row.
+- `SidebarLogic` holds the rules as static functions, so tests call them without nodes.
+
+**When it shows:** only in exploration (Ashford and its interiors, Morlaine House, the world map), and only
+while the player has control. It is hidden and won't open:
+
+- during dialogue, choices, examine boxes and modals;
+- during cutscenes and director mode (the prologue);
+- while a battle starts (`busy_reason`), during the ambush beat and encounters;
+- during transitions (`Router.busy`) and while a pause-layer menu or dialog is open;
+- on the title, battle and Game Over screens.
+
+**Rail:**
+
+- At left 24, vertically centred, 116 wide.
+- Emblem and "X MENU", then three 88×88 buttons with the key number.
+- The hover tooltip has a 12 px pointer.
+- Badges:
+  - a gold chevron on Profile while a level-up is unseen (per hero, cleared when that hero's page is shown);
+  - a red "!" on Map while the quest step changed (cleared when the Map opens).
+- Level notices ("Elira reached level 4") show for 3 s, queued.
+- The mouse works on the rail; it never takes keyboard focus.
+
+**Open state:**
+
+- X / Esc / Start, a rail click, 1 / 2 / 3, or M (opens the Map on the World tab).
+- Opening pauses the tree (clock, walking, encounter steps, NPCs). The dim is 0.74.
+- The nav slides in from −24 px and the panel fades in over 0.12 s; both are instant with Ambient motion Off.
+- Side nav: brand, MENU buttons with sub-lines, PARTY rows (HP from the battle derivation), the LOCATION box,
+  key hints.
+- Focus: the nav and the panel.
+  - Right / Z enters the panel; Cancel in the panel returns to the nav; Cancel on the nav closes.
+  - Q / E (LB / RB) switch tabs.
+  - Reopening returns to the last panel (saved).
+
+**Profile:**
+
+- Tabs for the heroes.
+- Left: the sprite at 3× with the name, role and tagline.
+- Middle:
+  - vitals: Level / EXP, HP, resource pips, Faith ×10, Corruption ×10 scaled from 100;
+  - the 2×2 stat tiles with the ratings, the badge tag, the weak point.
+- Right: skills in battle-menu order with cost, type or SELF tags, then passives; it scrolls.
+- Every number comes from `BattleState.for_party`, the derivation a battle uses.
+- `skills.json` gained the missing descriptions.
+
+**Map:**
+
+- **Local tab:**
+  - the local map at 1:1 in a 6 px `#3A3530` frame;
+  - numbered pins, exits, and YOU (scene coordinates projected × 0.261072);
+  - interiors show YOU at their door on the parent map, with "(inside)";
+  - the quest marker sits on the exit `questExits` names for the step's target, else the exit whose
+    `worldSpawn` is nearest the target. The Morlaine step lands on `gate_east`;
+  - the PLACES list (nearest place highlighted) and the LEGEND;
+  - the objective strip with the main quest and the active side quests;
+  - the cursor snaps within 24 px;
+  - Z sets or clears a marker. It is saved in scene pixels and also bobs in the world.
+- **No local map** (Morlaine House, the world map): the Map opens on World, with Local greyed and the tooltip
+  "No local map yet".
+- **World tab:**
+  - the overview fitted to 1120 px;
+  - discovered locations, the quest target and YOU;
+  - the route on the world map, and travel to a discovered rest point (with a confirm);
+  - "None yet" before anything is discovered;
+  - in the manor, a "House plan" button opens the old manor map.
+
+**Settings:**
+
+- One store, `user://settings.cfg` (version 2; a version-1 file is converted). Defaults come from
+  `sidebar.json`. Every change applies and saves at once.
+- The title Options menu uses the same store, so there is one Ambient motion key.
+- **Audio:** block sliders on the Master, Music, SFX and Ambience buses (0 mutes).
+- **Display:**
+  - window mode;
+  - pixel scale (auto or a whole number up to what fits);
+  - Ambient motion;
+  - screen shake (battle shake off);
+  - brightness (the game view only, ±25%).
+- **Gameplay:**
+  - text speed (×0.5 / ×1 / ×2);
+  - battle animations (Fast = 1.6× the battle timeline);
+  - danger warnings (lurk signs and the ambush beat);
+  - language (en, through `tr()`).
+- **Controls:** read only, from the InputMap.
+- **Footer:**
+  - a help box for the focused row;
+  - Restore defaults, with a confirm;
+  - Quit to title: "Return to the title screen? Progress since your last save will be lost.";
+  - Back.
+
+**Input** (`project.godot`):
+
+- `menu_toggle` (X, Esc, joy Start), `menu_profile` 1, `menu_map` 2 / M, `menu_settings` 3, `tab_prev` Q / LB,
+  `tab_next` E / RB.
+- X joined `cancel` and Z joined `confirm`.
+- The pause menu moved to `pause_menu` (P, joy Back). It also still opens where the sidebar does not exist,
+  through Esc.
+
+**Save:** a `ui` section holding:
+
+- `seen_levels`, `notified_levels`, `seen_quest_step`;
+- `map_markers`, `sidebar_last_panel`, `map_tab`.
+
+Older saves get the defaults, with no badges for levels reached before the update. The save version stays 2.
+
+**Tests:** `test_sidebar.gd` (19):
+
+- Profile equals the battle at levels 1 / 3 / 10, and skills follow battle-menu order with descriptions;
+- corruption pips;
+- the level and quest badges appear and clear, notices show once, the seen state is saved, and old saves
+  load;
+- the Morlaine step marker lands on `gate_east` (with and without `questExits`);
+- `chapel_door` projects within 4 px of (246, 424), and interiors use their door;
+- `sidebar.json` validation;
+- settings persist, drive the buses, keep one Ambient motion key, and convert a version-1 file;
+- opening stops walking, the clock, encounter steps and NPC animation;
+- it can't open in battle, cutscene, director mode, dialogue, transition or outside exploration;
+- keys and Cancel move between the nav and the panel;
+- markers are set and cleared.
+
+**308 / 308** pass, and the export check is OK.
+
+**Captures:** `handoff/reports/sidebar/` at 1920×1080:
+
+- the closed rail with the Map tooltip and a level notice;
+- Profile for Aldric and Malachai;
+- the Map, Local and World;
+- Settings with Ambient motion focused;
+- the Map inside Morlaine House.
+
+They were compared with `handoff/reference/sidebar/`; see the report, §3.

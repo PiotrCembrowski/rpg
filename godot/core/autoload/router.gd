@@ -28,6 +28,9 @@ var _root: Node
 var _fade_layer: CanvasLayer
 var _fade: ColorRect
 var _menu_layer: CanvasLayer
+var sidebar: Sidebar
+
+const SIDEBAR_SCENE: String = "res://ui/sidebar/Sidebar.tscn"
 
 
 func _ready() -> void:
@@ -48,6 +51,10 @@ func _ready() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade_layer.add_child(_fade)
+	# The in-game sidebar (layer 20; it shows itself only in exploration). Added last so that
+	# it sees keys before the places and this node (Esc opens it, not the pause menu, there).
+	sidebar = (load(SIDEBAR_SCENE) as PackedScene).instantiate()
+	add_child(sidebar)
 
 
 ## Which place scene a target needs: {kind, scene_path, target (normalised)}.
@@ -124,12 +131,13 @@ func go(t: Dictionary, fade_s: float = FADE) -> void:
 
 # --- pause menu and quest log ------------------------------------------------
 
-## Esc / Start opens the pause menu and Tab / Y the quest log, unless the place used the
-## key first (closing a box, leaving a battle submenu, Tab cycling hotspots).
+## Esc / Start (or P / Back) opens the pause menu and Tab / Y the quest log, unless the place
+## used the key first (closing a box, leaving a battle submenu, Tab cycling hotspots). In
+## exploration the sidebar takes Esc / Start first (menu_toggle), so there P / Back open it.
 func _unhandled_input(event: InputEvent) -> void:
 	if not can_open_overlay():
 		return
-	if event.is_action_pressed("menu"):
+	if event.is_action_pressed("menu") or event.is_action_pressed("pause_menu"):
 		get_viewport().set_input_as_handled()
 		open_pause()
 	elif event.is_action_pressed("quests"):
@@ -177,7 +185,14 @@ func overlay_open_except(n: Node) -> bool:
 func close_overlays() -> void:
 	for c: Node in _menu_layer.get_children():
 		c.queue_free()
+	if sidebar != null:
+		sidebar.close()
 	get_tree().paused = false
+
+
+## A dialog over everything but the fades (the sidebar's confirms, layer 40).
+func add_overlay(n: Node) -> void:
+	_menu_layer.add_child(n)
 
 
 func _tween_fade(alpha: float, d: float) -> void:

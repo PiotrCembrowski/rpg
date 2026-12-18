@@ -72,6 +72,9 @@ func relayout() -> void:
 	display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if l["fit"] else CanvasItem.TEXTURE_FILTER_NEAREST
 	display.position = _rect.position - global_position
 	display.size = _rect.size
+	# Brightness (Settings, 0–100, ±25 %) tints only the game view, never the UI layered above.
+	var b: float = get_node("/root/Settings").brightness_mult() if has_node("/root/Settings") else 1.0
+	display.self_modulate = Color(b, b, b, 1.0)
 
 
 func stage_scale() -> int:

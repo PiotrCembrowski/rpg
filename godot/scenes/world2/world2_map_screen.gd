@@ -88,6 +88,11 @@ func map_to_ui(p: Vector2) -> Vector2:
 
 
 func objective_location() -> Dictionary:
+	return objective_location_of(w2)
+
+
+## The world2 location of the active quests' current step (world2.json objective), or {}.
+static func objective_location_of(w2: Dictionary) -> Dictionary:
 	for q: String in w2.get("objective", {}):
 		var st: Dictionary = GameState.quests.get(q, {})
 		if st.get("state", "") != "active":
