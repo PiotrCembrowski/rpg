@@ -446,8 +446,8 @@ the handoff's docs, references and tools stay in `handoff/`.
     - `core/items/item_book.gd` merges and validates them.
   - **Rules (`BattleState`):**
     - `can_use_item`, `item_targets` and `_item_effect`;
-    - the `holy_water` status: a temporary Faith term plus a resistance bonus after the Faith formula, capped at
-      80%, ticking on the holder's own turns;
+    - the `holy_water` status: a temporary Faith term plus a resistance bonus after the Faith formula (later
+      revised: up to 100%, for the whole battle, no stacking; see below);
     - `BattleRules.magic_resist(f, bonus)`;
     - a working Poison;
     - `use_outside`, for items used outside battle.
@@ -642,3 +642,44 @@ graph and tests are gone.
 - **Export:**
   - `-- --verify-export` OK in the editor and in the Linux release build: 35 json, 9 bin, 36 data images;
   - the walk, terrain and floor PNGs are read through `Image`, so they ship as data images.
+
+## Holy Water revised (after the world map)
+
+The updated Holy Water design replaces the 80% cap and the turn-based duration.
+
+- **Magic resistance:**
+  - the formula is now `clamp(Faith/(Faith+12) + bonus, 0, 1)`;
+  - `RESIST_CAP` is removed from `faith.json`, and the data check rejects it;
+  - a classified magical hit at 100% (no pierce) does 0 damage; below 100% a hit still does at least 1;
+  - guard keeps 0 at 0, and the zero hit tethers nothing and earns no hit-taken resource (`TODO(design)`);
+  - physical hits are unchanged;
+  - Soul Drain's Faith theft is not damage, so it still happens.
+- **Duration:**
+  - `balance.json` Holy Water `duration` is now `"battle"`, the only value the data check accepts;
+  - the status carries `battle: true` and no turn count;
+  - `holy_water` is gone from `END_OF_TURN_STATUSES`.
+- **End of battle:**
+  - `BattleState.end_battle()` removes every dose when the outcome is set (win, lose, fled);
+  - `BattlePlace._exit_tree` calls it again for interrupted battles;
+  - it is idempotent, and statuses never reach `write_back` or a save.
+- **No stacking:**
+  - `ItemBook.holy_improves` decides: the stronger dose replaces the weaker one;
+  - an equal or weaker dose is refused (`holy_active`) and not consumed;
+  - such a hero is not a target, and a row with no one left says "Holy Water is already active."
+- **Curses:** they keep `1 − clamp(0.50 + 0.07·(Faith − potency), 0.05, 0.95)` on effective Faith, so Holy Water's
+  Faith still helps, and 100% magic resistance is not immunity.
+- **UI:**
+  - the Holy Water chip shows the vial with no count;
+  - the effect text reads "Increases Faith by 3 and magic resistance by 15% until the battle ends."
+- **Tests:**
+  - `test_consumables.gd` has 47 tests, 13 of them new: exactly 100%, never above 100%, the spec's examples, zero
+    magical damage at 100%, physical unaffected, lasting the battle, not expiring after the holder's turn, ending
+    on victory / defeat / flight / interruption, not reaching the next battle or the save, original Faith
+    untouched, no stacking, Greater replacing Holy Water, Holy Water never replacing Greater, curses still landing
+    at 100%;
+  - `test_m7_battle` no longer expects the 80% cap;
+  - **254 / 254** pass.
+- **Checked with the driver** (demo battle):
+  - Holy Water on Aldric: Faith 7 → 10; a second dose is refused with `holy_active`;
+  - Greater Holy Water on Garron: Faith 6 → 11, resistance 0.73;
+  - both chips show the vial with no count.

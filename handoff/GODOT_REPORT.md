@@ -4,7 +4,7 @@ The game is in `godot/` (res://). Milestones M0–M8 are done, plus levelling, c
 (W1–W5, which replaced the node-and-road world map). `GODOT_PROGRESS.md` has the
 notes for each milestone; this report sums them up under the five headings the prompt asks for.
 
-- Tests: `cd godot && ./run_tests.sh` gives **241 / 241** passing (GUT, headless).
+- Tests: `cd godot && ./run_tests.sh` gives **254 / 254** passing (GUT, headless).
 - Exports: Windows, Linux, macOS and Web all export. `-- --verify-export` passes in the Linux release build and in
   the Web build. The flow New Game → prologue → town → world → battle → Morlaine E1 plays in the exported Linux build.
 
@@ -319,7 +319,7 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
     `removesStatus`, `corruptionReduction`, `revivePct`, `maxStack`, `usableInCombat`, `usableOutsideCombat`;
   - `ItemBook` merges the two and validates both at boot. The data check fails loudly on a missing or extra
     entry, an unknown key, rarity or status, a missing icon, `magicResistanceBonus` written as 15 instead of 0.15,
-    or a timed item marked usable outside battle;
+    a Holy Water `duration` other than `"battle"`, or a battle-long item marked usable outside battle;
   - effect text ("Restores 50 HP.") is built from the numbers, so no number is written twice.
 - **Items:**
 
@@ -327,8 +327,8 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
   |---|---|---|---|---|
   | Health Potion | +50 HP | ✓ / ✓ | Common | 3 |
   | Greater Health Potion | +100 HP | ✓ / ✓ | Uncommon | 0 |
-  | Holy Water | +3 Faith, +15 points magic resistance, 3 turns | ✓ / — | Uncommon | 2 |
-  | Greater Holy Water | +5 Faith, +25 points magic resistance, 4 turns | ✓ / — | Rare | 0 |
+  | Holy Water | +3 Faith, +15 points magic resistance, until the battle ends | ✓ / — | Uncommon | 2 |
+  | Greater Holy Water | +5 Faith, +25 points magic resistance, until the battle ends | ✓ / — | Rare | 0 |
   | Antidote | removes Poison only | ✓ / ✓ | Common | 1 |
   | Purification Elixir | −15 Corruption, never below 0 | ✓ / ✓ | Rare | 0 |
   | Smelling Salts (kept) | revives a fallen hero at 25% HP | ✓ / — | Uncommon | 1 |
@@ -336,29 +336,39 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 - **Retired items.** `healing_draught` (60 HP) duplicated the Health Potion. `holy_water_vial`, an attack on an
   unholy foe, clashed with the new protective Holy Water, and Malachai's Holy Water rite already does that job.
   Both are gone. `formerIds` in `items.json` turns their saved counts into Health Potions and Holy Water on load.
-- **Holy Water, temporary Faith and resistance:**
-  - a dose sets the battle status `holy_water` {turns, faith, magic_resist, item}. `faith_base` and the ratings
-    are never touched;
+- **Holy Water, temporary Faith and resistance** (revised by the updated Holy Water design, which replaced the 80%
+  cap and the turn counts):
+  - a dose sets the battle status `holy_water` {battle: true, faith, magic_resist, item}. It has no turn counter.
+    `faith_base` and the ratings are never touched;
   - effective Faith is base + relics + passives + buffs (Divine Protection, then Holy Water) − Corruption −
     drained, floored at 0. The Party screen's Faith breakdown has a `holy_water` term;
-  - magic resistance is `min(0.80, f/(f+12) + bonus)`. `f` is the effective Faith, which already includes the
-    +3, and the bonus (0.15 = +15 points) is added once, after the Faith formula. The cap is faith.json
-    `RESIST_CAP`;
-  - the bonus applies to enemy magic only (and the holy formula, which is 0 for enemies). Physical hits never
-    use it, and it never grants immunity;
+  - magic resistance is `clamp(f/(f+12) + bonus, 0, 1)`. `f` is the effective Faith, which already includes the
+    +3, and the bonus (0.15 = +15 points) is added once, after the Faith formula. There is no cap below 100%:
+    `RESIST_CAP` is gone from faith.json, and the data check rejects it if it comes back. Faith alone never
+    reaches 100%; with Holy Water it can (75% + 25% = 100%, 90% + 25% = 100%);
+  - magic damage is `floor(base × (1 − resist × (1 − pierce)))`, at least 1, except that a hit at
+    `resist × (1 − pierce) = 1` does **0**. Guard never turns that 0 into 1, a tether heals nothing, and the hit
+    earns no "hit taken" resource (`TODO(design)`). Boss pierce still gets through 100%;
+  - the classification is the action's own: enemy actions with `"magic": true` (Shadow Bolt, Soul Drain's hit)
+    use it, `power` actions are physical whatever their effects look like. Soul Drain's Faith theft is not damage
+    and still happens at 100%;
   - curses still roll `1 − clamp(0.50 + 0.07·(Faith − potency), 0.05, 0.95)`, so Holy Water helps there through
-    its Faith only (+3 Faith = 21 points less chance to land);
-  - a second dose replaces the first: they never stack, and a Greater over a Holy Water gives +5, not +8.
-    `TODO(design)`: the newest dose wins even when it is weaker.
-- **Duration** is counted in the holder's own turns. `pass_turn` ticks `holy_water` with Divine Protection and
-  Domination at the end of the holder's turn, never on anyone else's. As with Divine Protection, the turn a hero
-  drinks it on themselves counts as the first. A knocked-out hero loses it, as every status ends on death.
-  Battle-only statuses end with the battle.
+    its Faith only (+3 Faith = 21 points less chance to land). 100% magic resistance is not curse or status
+    immunity;
+  - doses never stack. A stronger dose (Greater over Holy Water) replaces the weaker one: +5, not +8. An equal or
+    weaker dose is refused with "Holy Water is already active." and is not used up: `can_use_item` gives reason
+    `holy_active`, the hero is not offered as a target, and a Holy Water row with nobody left to help is greyed
+    with that message. Strength compares the resistance bonus, then the Faith bonus.
+- **Duration:** until the battle ends. `pass_turn` never ticks it. `BattleState.end_battle()` removes every dose
+  and runs as the outcome is set (win, loss, flight). `BattlePlace._exit_tree` calls it too, so an interrupted
+  battle (a load, quitting to the title, a debug teleport) also cleans up. Statuses are never written back to the
+  party or a save, and the next battle starts without it. A knocked-out hero loses it, as every status ends on
+  death.
 - **Targets:** an item only targets a hero it would help:
   - a potion: a living hero below max HP (restored = min(healing, max HP − HP), never a revive);
   - the Antidote: a poisoned hero;
   - an elixir: a hero with Corruption;
-  - Holy Water: any living hero;
+  - Holy Water: a living hero without an equal or stronger dose;
   - Smelling Salts: a fallen hero.
 - **In battle:**
   - Items lists each battle-usable item held, with its icon, count and effect. An item that would help no one
@@ -367,7 +377,8 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
     target. A rejected command uses nothing and spends no turn, and the battle loop asks again. Cancelling never
     reaches the rules;
   - an accepted item spends the turn like any action;
-  - timed effects show above each party card: the Holy Water vial or the status name, with the turns left.
+  - timed effects show above each party card: the status name with the turns left, or the Holy Water vial alone
+    (it has no count).
 - **Poison** is now a working status (it was a stub). It does 6% of max HP at the start of the victim's turn,
   like Burning. `TODO(design)`: no enemy inflicts it yet and its numbers are ours.
 - **Bug fixed along the way:** the battle menu treated any target starting with `all` as "everyone", and `ally`

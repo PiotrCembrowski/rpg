@@ -239,6 +239,9 @@ func _finish() -> void:
 
 
 func _exit_tree() -> void:
+	# Interrupted (load, quit to title, debug teleport) or finished: battle-long modifiers end here.
+	if state != null:
+		state.end_battle()
 	if GameState.busy_reason == "battle":
 		GameState.busy_reason = ""
 

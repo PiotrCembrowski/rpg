@@ -15,6 +15,8 @@ const EFFECT_KEYS: Array[String] = [
 const FLAG_KEYS: Array[String] = ["maxStack", "usableInCombat", "usableOutsideCombat"]
 ## The battle status a dose of Holy Water (or Greater Holy Water) sets on its target.
 const HOLY_STATUS: String = "holy_water"
+## A Holy Water dose lasts until the battle ends; this is its only allowed duration.
+const BATTLE_DURATION: String = "battle"
 
 var items_doc: Dictionary
 var config: Dictionary
@@ -93,8 +95,24 @@ static func is_holy(d: Dictionary) -> bool:
 	return d.has("faithBonus") or d.has("magicResistanceBonus")
 
 
+## A dose's strength, for "the stronger replaces the weaker": [resistance bonus, Faith bonus],
+## compared in that order. Works on an item def and on the status it sets.
+static func holy_strength(d: Dictionary) -> Array[float]:
+	return [float(d.get("magicResistanceBonus", d.get("magic_resist", 0.0))), float(d.get("faithBonus", d.get("faith", 0)))]
+
+
+## True when a new dose `d` would improve on the active one `active` (a holy_water status, or
+## {} for none). An equal or weaker dose never replaces, so it is never used up.
+static func holy_improves(d: Dictionary, active: Dictionary) -> bool:
+	if active.is_empty():
+		return true
+	var a: Array[float] = holy_strength(d)
+	var b: Array[float] = holy_strength(active)
+	return a[0] > b[0] + 1e-9 or (absf(a[0] - b[0]) <= 1e-9 and a[1] > b[1])
+
+
 ## The effect in words, built from the numbers (so a number lives only in balance.json):
-## "Restores 50 HP." / "Temporarily increases Faith by 3 and magic resistance by 15% for 3 turns."
+## "Restores 50 HP." / "Increases Faith by 3 and magic resistance by 15% until the battle ends."
 static func effect_text(d: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	if d.has("healing"):
@@ -103,7 +121,7 @@ static func effect_text(d: Dictionary) -> String:
 		parts.append(Data.text("item.effect.revive") % roundi(float(d["revivePct"]) * 100.0))
 	if is_holy(d):
 		parts.append(Data.text("item.effect.holy") % [int(d.get("faithBonus", 0)),
-				roundi(float(d.get("magicResistanceBonus", 0.0)) * 100.0), int(d.get("duration", 1))])
+				roundi(float(d.get("magicResistanceBonus", 0.0)) * 100.0)])
 	if d.has("removesStatus"):
 		var names: PackedStringArray = []
 		for s: Variant in d["removesStatus"]:
@@ -218,11 +236,10 @@ static func validate(items: Dictionary, balance: Dictionary, items_path: String,
 			var mr: float = cb.num(cfg, "magicResistanceBonus", bf, true)
 			if mr < 0.0 or mr >= 1.0:
 				cb.fail(bf + ".magicResistanceBonus", "a share: 0.15 is +15 percentage points (expected 0 ≤ x < 1)")
-			var dur: float = cb.num(cfg, "duration", bf, true, 1)
-			if dur < 1 or dur != floorf(dur):
-				cb.fail(bf + ".duration", "expected a whole number of turns ≥ 1")
+			if str(cfg.get("duration", "")) != BATTLE_DURATION or not (cfg.get("duration") is String):
+				cb.fail(bf + ".duration", "expected \"battle\": Holy Water lasts until the battle ends, not a number of turns")
 			if outside:
-				cb.fail(bf + ".usableOutsideCombat", "a timed battle modifier cannot be used outside battle")
+				cb.fail(bf + ".usableOutsideCombat", "a battle-long modifier cannot be used outside battle")
 		elif cfg.has("duration"):
 			cb.fail(bf + ".duration", "only a Holy Water item (faithBonus) has a duration")
 		if cfg.has("removesStatus"):

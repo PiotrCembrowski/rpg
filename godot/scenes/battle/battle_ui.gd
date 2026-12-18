@@ -27,7 +27,7 @@ const RES_COLORS: Dictionary[String, Color] = {
 	"resolve": Color("#C9A961"), "focus": Color("#7AB06A"), "devotion": Color("#E8D9AE"), "guard": Color("#9AA6B8"),
 }
 
-## Statuses with a turn count, shown as chips over the party cards.
+## Timed statuses, shown as chips over the party cards (Holy Water: battle-long, no count).
 const TIMED_STATUSES: Array[String] = ["holy_water", "divine_protection", "burning", "poison", "dominated"]
 const STATUS_COLORS: Dictionary[String, Color] = {
 	"holy_water": Color("#A8D0FF"), "divine_protection": Color("#E8D9AE"), "burning": Color("#F0A050"),
@@ -288,7 +288,8 @@ func _item_rows() -> Array[Dictionary]:
 		var ok: bool = not _targets_for(sk).is_empty()
 		var desc: String = ItemBook.effect_text(it)
 		if not ok:
-			desc += " " + Data.text("items.reason.target")
+			# Holy Water already on every standing hero (as strong or stronger): say so.
+			desc += " " + Data.text("items.reason.holy_active" if ItemBook.is_holy(it) and not state.heroes(true).is_empty() else "items.reason.target")
 		rows.append({"label": str(it.get("name", it["id"])), "value": str(int(state.inventory.get(it["id"], 0))),
 				"on": ok, "kind": "item", "skill": sk, "desc": desc, "icon": ItemBook.icon(it)})
 	return rows
@@ -775,7 +776,7 @@ class PartyCard:
 			draw_rect(pr2, rc if i < v else Color(rc, 0.16))
 
 	## Timed effects above the card, left to right: an icon (Holy Water) or the status
-	## name, then the turns left (the holder's own turns).
+	## name, then the turns left (the holder's own turns). Holy Water lasts the battle: no count.
 	func _effect_chips() -> void:
 		var fb: Font = BattleUI.font_b()
 		var x: float = 0.0
@@ -789,10 +790,10 @@ class PartyCard:
 				var d: Dictionary = ui.state.item_def(str(st.get("item", "")))
 				tex = ItemBook.icon(d)
 				label = str(d.get("name", label))
-			var turns: String = str(int(st.get("turns", 0)))
+			var turns: String = "" if st.get("battle", false) else str(int(st.get("turns", 0)))
 			var tw: float = fb.get_string_size(turns, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 			var lw: float = 32.0 if tex != null else fb.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			var chip := Rect2(x, -44.0, 12.0 + lw + 8.0 + tw + 12.0, 38.0)
+			var chip := Rect2(x, -44.0, 12.0 + lw + (8.0 + tw if not turns.is_empty() else 0.0) + 12.0, 38.0)
 			BattleUI.panel(self, chip, BattleUI.STATUS_COLORS.get(s, BattleUI.BORDER), 2.0)
 			if tex != null:
 				draw_texture_rect(tex, Rect2(chip.position.x + 10, chip.position.y + 3, 32, 32), false)

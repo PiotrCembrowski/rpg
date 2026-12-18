@@ -165,7 +165,8 @@ static func validate_formulas(balance: Dictionary, bpath: String, faith: Diction
 		b.num(r, "start", "resources." + h)
 	var f := DataCheck.new(fpath)
 	f.num(faith, "FAITH_K", "")
-	f.num(faith, "RESIST_CAP", "")
+	if faith.has("RESIST_CAP"):
+		f.fail("RESIST_CAP", "removed: magic resistance is clamped to 0..1 (Holy Water can reach 100%)")
 	var st: Dictionary = f.dict(faith.get("status"), "status")
 	for k: String in ["base", "step", "min", "max"]:
 		f.num(st, k, "status")

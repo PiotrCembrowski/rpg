@@ -229,7 +229,7 @@
   }
  },
  "consumables": {
-  "note": "Numbers for items.json consumables. healing: HP restored, never past max HP, never on a fallen hero. faithBonus / magicResistanceBonus / duration: a temporary Holy Water modifier (status 'holy_water') counted in effective Faith, then added to Faith resistance after the Faith formula, capped at faith.json RESIST_CAP; it lasts `duration` of the drinker's own turns and a new dose replaces the old one. removesStatus: battle statuses removed. corruptionReduction: permanent Corruption removed, never below 0. revivePct: share of max HP a fallen hero gets back. maxStack: most of one item the pack holds.",
+  "note": "Numbers for items.json consumables. healing: HP restored, never past max HP, never on a fallen hero. faithBonus / magicResistanceBonus / duration: a temporary Holy Water modifier (status 'holy_water') counted in effective Faith, then added to Faith resistance after the Faith formula, the sum clamped to 0..1 (100% resistance takes no magical damage). duration is always \"battle\": it lasts until the battle ends (win, loss, flight or interruption) and is never saved. Doses never stack: a stronger dose replaces a weaker one, and an equal or weaker one is refused without being used. removesStatus: battle statuses removed. corruptionReduction: permanent Corruption removed, never below 0. revivePct: share of max HP a fallen hero gets back. maxStack: most of one item the pack holds.",
   "health_potion": {
    "healing": 50,
    "maxStack": 20,
@@ -245,7 +245,7 @@
   "holy_water": {
    "faithBonus": 3,
    "magicResistanceBonus": 0.15,
-   "duration": 3,
+   "duration": "battle",
    "maxStack": 20,
    "usableInCombat": true,
    "usableOutsideCombat": false
@@ -253,7 +253,7 @@
   "greater_holy_water": {
    "faithBonus": 5,
    "magicResistanceBonus": 0.25,
-   "duration": 4,
+   "duration": "battle",
    "maxStack": 20,
    "usableInCombat": true,
    "usableOutsideCombat": false
