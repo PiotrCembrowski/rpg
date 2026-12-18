@@ -1,7 +1,8 @@
 extends Node
 ## Autoload `Router`: owns the current place and moves between places with fades.
 ## Targets: {"title": true}, {"scene": id, "spawn": key | "position": [...] | "from": id},
-## {"world": node_id, "road": key}, {"manor": node_id, "from": node_id},
+## {"world": {"spawn": id} | {"pos": [x, y, z], "facing": row}} (the explorable world map;
+## an old node id string is mapped to a spawn), {"manor": node_id, "from": node_id},
 ## {"battle": encounter, "return": target}, {"game_over": true}, {"test_pattern": true}.
 
 signal arrived(place: Node)
@@ -12,7 +13,7 @@ const PLACES: Dictionary[String, String] = {
 	"title": "res://scenes/title/title.tscn",
 	"flat": "res://scenes/explore_flat/flat_scene.tscn",
 	"baked": "res://scenes/explore_baked/baked_scene.tscn",
-	"world": "res://scenes/world/world_map.tscn",
+	"world2": "res://scenes/world2/world_scene.tscn",
 	"battle": "res://scenes/battle/battle.tscn",
 	"manor_placeholder": "res://scenes/manor/manor_placeholder.tscn",
 	"game_over": "res://scenes/battle/game_over.tscn",
@@ -61,7 +62,9 @@ static func resolve(t: Dictionary) -> Dictionary:
 	if t.has("battle"):
 		return {"kind": "battle", "target": out}
 	if t.has("world"):
-		return {"kind": "world", "target": out}
+		if not (t["world"] is Dictionary):
+			out["world"] = {"spawn": PlaceTargets.legacy_spawn(str(t["world"]))}
+		return {"kind": "world2", "target": out}
 	if t.has("manor"):
 		var node_id: String = str(t["manor"])
 		var scene_id: String = LocationGraph.scene_for(node_id)
@@ -73,9 +76,9 @@ static func resolve(t: Dictionary) -> Dictionary:
 		var kind: String = str(Data.scene_entry(str(t["scene"])).get("kind", ""))
 		if kind == "flat" or kind == "baked":
 			return {"kind": kind, "target": out}
-		if kind == "world":
-			out["world"] = out.get("worldNode", "ashford")
-			return {"kind": "world", "target": out}
+		if kind == "world_explore":
+			out["world"] = {"spawn": str(t.get("spawn", PlaceTargets.DEFAULT_WORLD_SPAWN))}
+			return {"kind": "world2", "target": out}
 	push_error("Router: cannot resolve target %s" % JSON.stringify(t))
 	return {}
 
@@ -147,7 +150,8 @@ func overlay_open() -> bool:
 
 func open_pause() -> PauseMenu:
 	var save_ok: bool = current != null and current.allows_save() and GameState.busy_reason.is_empty()
-	var m := PauseMenu.new(save_ok, save_ok and current.can_rest())
+	var map_ok: bool = current != null and current.has_method("open_map") and GameState.busy_reason.is_empty()
+	var m := PauseMenu.new(save_ok, save_ok and current.can_rest(), map_ok)
 	get_tree().paused = true
 	_menu_layer.add_child(m)
 	return m

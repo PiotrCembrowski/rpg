@@ -1,32 +1,94 @@
 {
+ "note": "Consumables: identity and look here (name, category, rarity, target, icon, description, starting count). Their numbers (healing, Faith and resistance bonuses, durations, stack size, where they can be used) are in balance.json consumables. formerIds: ids of retired items whose saved counts become this item.",
  "consumables": [
   {
-   "id": "healing_draught",
-   "name": "Healing Draught",
-   "heal": 60,
+   "id": "health_potion",
+   "name": "Health Potion",
+   "category": "healing",
+   "rarity": "common",
    "target": "ally",
-   "start": 3
+   "icon": "res://assets/items/health_potion.png",
+   "description": "Red glass, warm to the touch. The draught inside glows like a coal.",
+   "start": 3,
+   "formerIds": [
+    "healing_draught"
+   ]
   },
   {
-   "id": "holy_water_vial",
-   "name": "Vial of Holy Water",
-   "holyBase": 40,
-   "onlyUnholy": true,
-   "target": "enemy",
-   "start": 2
+   "id": "greater_health_potion",
+   "name": "Greater Health Potion",
+   "category": "healing",
+   "rarity": "uncommon",
+   "target": "ally",
+   "icon": "res://assets/items/greater_health_potion.png",
+   "description": "A heavy, gilded flask. Surgeons of the old Order brewed it for the front line.",
+   "start": 0
+  },
+  {
+   "id": "holy_water",
+   "name": "Holy Water",
+   "category": "protection",
+   "rarity": "uncommon",
+   "target": "ally",
+   "icon": "res://assets/items/holy_water.png",
+   "vfx": "outline_ivory",
+   "description": "Water blessed at a chapel font. It steadies the soul against what walks in the dark: the dead, the damned and their curses.",
+   "start": 2,
+   "formerIds": [
+    "holy_water_vial"
+   ]
+  },
+  {
+   "id": "greater_holy_water",
+   "name": "Greater Holy Water",
+   "category": "protection",
+   "rarity": "rare",
+   "target": "ally",
+   "icon": "res://assets/items/greater_holy_water.png",
+   "vfx": "outline_ivory",
+   "description": "Blessed by a bishop and sealed in gold. It burns pale against any witchcraft.",
+   "start": 0
+  },
+  {
+   "id": "antidote",
+   "name": "Antidote",
+   "category": "healing",
+   "rarity": "common",
+   "target": "ally",
+   "icon": "res://assets/items/antidote.png",
+   "description": "Bitter herbs steeped in green glass. It draws out venom and nothing else.",
+   "start": 1
+  },
+  {
+   "id": "purification_elixir",
+   "name": "Purification Elixir",
+   "category": "purification",
+   "rarity": "rare",
+   "target": "ally",
+   "icon": "res://assets/items/purification_elixir.png",
+   "vfx": "absolution",
+   "description": "Silvered water and pale violet salts. It washes a little of the rot from the soul.",
+   "start": 0
   },
   {
    "id": "smelling_salts",
    "name": "Smelling Salts",
-   "revivePct": 0.25,
+   "category": "healing",
+   "rarity": "uncommon",
    "target": "fallen_ally",
+   "icon": "res://assets/items/smelling_salts.png",
+   "description": "Sharp enough to call a fallen fighter back to their feet.",
    "start": 1
   },
   {
    "id": "ashes_of_a_holy_martyr",
    "name": "Ashes of a Holy Martyr",
-   "corruption": -25,
+   "category": "purification",
+   "rarity": "rare",
    "target": "ally",
+   "icon": "res://assets/items/ashes_of_a_holy_martyr.png",
+   "vfx": "absolution",
+   "description": "A pinch of grey ash in a reliquary. Stronger than any elixir, and far rarer.",
    "start": 0
   }
  ],

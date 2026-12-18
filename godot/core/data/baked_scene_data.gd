@@ -61,7 +61,7 @@ static func validate(d: Dictionary, c: DataCheck) -> void:
 		c.vec(e.get("rect"), 4, f + ".rect")
 		var to: String = c.str_of(e, "to", f)
 		if to == "world":
-			c.str_of(e, "worldNode", f)
+			PlaceTargets.check_world_spawn(c, e, f)
 		elif e.get("spawn") != null and not (e["spawn"] is String):
 			c.fail(f + ".spawn", "expected a spawn name")
 		if not e.get("edge", false):

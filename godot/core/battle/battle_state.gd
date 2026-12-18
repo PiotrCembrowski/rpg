@@ -6,17 +6,27 @@ extends RefCounted
 ##
 ## Events: use, damage, heal, miss, no_effect, res, status_on, status_off, redirect,
 ## spared, faith_lost, faith_return, interrupted, windup, death, revive, flee_fail,
-## fled, outcome.
+## fled, outcome, corruption.
 
 const IMPLEMENTED_STATUSES: Array[String] = [
 	"guard", "braced", "bracing", "sacrament", "burning", "winding", "dominated", "divine_protection",
+	"poison", "holy_water",
 ]
 ## Statuses in faith_system.md §5 that have data hooks but no rules yet.
 ## TODO(design): curse_of_decay (−30% Defense, 3 turns), nightmare (random targets, 2 turns),
 ## blood_ritual (3-turn channel), corruption gain from enemy spells, possession.
-const STUB_STATUSES: Array[String] = ["curse_of_decay", "nightmare", "blood_ritual", "possession", "poison"]
+const STUB_STATUSES: Array[String] = ["curse_of_decay", "nightmare", "blood_ritual", "possession"]
 ## TODO(design): Burning damage per turn is not in the design; 8% of max HP.
 const BURN_PCT: float = 0.08
+## TODO(design): Poison is in faith_system.md (Absolution lifts it) but has no numbers, and no
+## enemy inflicts it yet. Like Burning: 6% of max HP at the start of each of the victim's
+## turns, for the `turns` its inflicting action gives (2 by default). It ends with the battle.
+const POISON_PCT: float = 0.06
+## Statuses that hurt at the start of the victim's turn, with their default share of max HP.
+const DOT_STATUSES: Dictionary = {"burning": BURN_PCT, "poison": POISON_PCT}
+## Timed statuses that count down at the end of the holder's own turn (pass_turn).
+## Holy Water is not here: it has no turn counter and lasts until end_battle().
+const END_OF_TURN_STATUSES: Array[String] = ["divine_protection", "dominated"]
 
 var rules: BattleRules
 ## Levelling: hero stats by level and skills with milestone rewards (balance.json).
@@ -24,6 +34,8 @@ var progression: Progression
 var skills_doc: Dictionary
 var enemies_doc: Dictionary
 var items_doc: Dictionary
+## Consumables: items.json identity merged with balance.json numbers.
+var item_book: ItemBook
 var combatants: Array[Combatant] = []
 var rng := RandomNumberGenerator.new()
 var active: Combatant = null
@@ -48,6 +60,7 @@ func _init(r: BattleRules = null, skills: Dictionary = {}, enemies: Dictionary =
 	items_doc = items
 	var heroes_doc: Dictionary = Data.doc("heroes") if Engine.get_main_loop() != null else {}
 	progression = Progression.new(rules.balance, heroes_doc, skills, rules.faith)
+	item_book = ItemBook.new(items, rules.balance)
 
 
 ## A battle against encounters.json slots (slot -> enemy id) with the party in GameState.
@@ -69,6 +82,16 @@ static func from_game(enemy_slots: Dictionary, seed_value: int = -1) -> BattleSt
 			s.add_enemy(slot, str(enemy_slots[slot]))
 	s.inventory = GameState.inventory.duplicate()
 	s.start()
+	return s
+
+
+## Every party hero and the pack, with no enemies and no timeline: the Party screen's
+## numbers and consumables used outside battle (use_outside).
+static func for_party(party: Dictionary, inv: Dictionary = {}) -> BattleState:
+	var s := BattleState.new(BattleRules.from_data(), Data.skills(), Data.enemies(), Data.items())
+	for id: String in party:
+		s.add_hero(id, "", Data.hero(id).get("stats", {}), party[id])
+	s.inventory = inv.duplicate()
 	return s
 
 
@@ -195,8 +218,9 @@ func living() -> Array[Combatant]:
 	return out
 
 
-## Current Faith: base + relics + passives (Oathbound, Kinship) + buffs (Divine Protection)
-## − Corruption band − Faith drained, never below 0.
+## Current (effective) Faith: base + relics + passives (Oathbound, Kinship) + buffs (Divine
+## Protection, Holy Water) − Corruption band − Faith drained, never below 0. The base itself
+## (faith_base) is never changed by a buff.
 func current_faith(c: Combatant) -> int:
 	var f: int = 0
 	for p: Dictionary in faith_parts(c):
@@ -205,7 +229,8 @@ func current_faith(c: Combatant) -> int:
 
 
 ## The terms of current_faith, in the order they apply: [{source, amount}]. Sources:
-## "base", "relics", "oathbound", "kinship", "divine_protection", "corruption", "drained".
+## "base", "relics", "oathbound", "kinship", "divine_protection", "holy_water", "corruption",
+## "drained".
 ## Zero terms other than the base are left out. The Party screen lists these.
 func faith_parts(c: Combatant) -> Array[Dictionary]:
 	var out: Array[Dictionary] = [{"source": "base", "amount": c.faith_base}]
@@ -225,9 +250,24 @@ func faith_parts(c: Combatant) -> Array[Dictionary]:
 			add.call("kinship", mini(c.kinship_cap, standing * int(kin.get("faithPerStandingAlly", 1))))
 		if c.has_status("divine_protection"):
 			add.call("divine_protection", int(c.statuses["divine_protection"].get("amount", 0)))
+		if c.has_status(ItemBook.HOLY_STATUS):
+			add.call("holy_water", int(c.statuses[ItemBook.HOLY_STATUS].get("faith", 0)))
 		add.call("corruption", -rules.corruption_faith_penalty(c.corruption + c.battle_corruption))
 		add.call("drained", -c.drained_total())
 	return out
+
+
+## The temporary resistance bonus on top of Faith resistance (Holy Water), 0 without one.
+func magic_resist_bonus(c: Combatant) -> float:
+	if c.has_status(ItemBook.HOLY_STATUS):
+		return float(c.statuses[ItemBook.HOLY_STATUS].get("magic_resist", 0.0))
+	return 0.0
+
+
+## Final magic resistance: clamp(Faith resistance of the effective Faith + Holy Water bonus, 0, 1).
+## Physical hits never use it; curses and statuses use status_land_chance on effective Faith.
+func magic_resist_of(c: Combatant) -> float:
+	return rules.magic_resist(current_faith(c), magic_resist_bonus(c))
 
 
 func _oathbound(c: Combatant) -> bool:
@@ -322,20 +362,25 @@ func _turn_start(a: Combatant, ev: Array[Dictionary]) -> void:
 		var gain: int = int(rules.resource_def(a.def_id).get("gain", {}).get("turnStart", 0))
 		if gain > 0:
 			_gain_res(a, gain, ev)
-	if a.has_status("burning"):
-		var b: Dictionary = a.statuses["burning"]
-		var dmg: int = maxi(1, int(floor(a.max_hp * float(b.get("pct", BURN_PCT)))))
-		_apply_damage(a, dmg, "normal", false, "burning", ev)
-		b["turns"] = int(b["turns"]) - 1
-		if int(b["turns"]) <= 0 and a.has_status("burning"):
-			_status_off(a, "burning", ev)
+	for dot: String in DOT_STATUSES:
+		if not a.alive() or not a.has_status(dot):
+			continue
+		var b: Dictionary = a.statuses[dot]
+		var dmg: int = maxi(1, int(floor(a.max_hp * float(b.get("pct", DOT_STATUSES[dot])))))
+		_apply_damage(a, dmg, "normal", false, dot, ev)
+		b["turns"] = int(b.get("turns", 2)) - 1
+		if int(b["turns"]) <= 0 and a.has_status(dot):
+			_status_off(a, dot, ev)
 
 
-## Ends the active turn: the next delay is delay(speed) × mult; timed statuses tick.
+## Ends the active turn: the next delay is delay(speed) × mult; the holder's timed statuses
+## (END_OF_TURN_STATUSES) tick. Only the actor's own statuses tick: Divine Protection on
+## Aldric counts down when Aldric ends a turn, never when someone else acts. Holy Water
+## never ticks: it lasts for the rest of the battle.
 func pass_turn(a: Combatant, mult: float = 1.0, ev: Array[Dictionary] = []) -> void:
 	if a.alive():
 		a.timer = rules.delay(a.speed, mult)
-	for s: String in ["divine_protection", "dominated"]:
+	for s: String in END_OF_TURN_STATUSES:
 		if a.has_status(s):
 			var st: Dictionary = a.statuses[s]
 			st["turns"] = int(st.get("turns", 1)) - 1
@@ -385,6 +430,8 @@ func can_use(c: Combatant, sk: Dictionary) -> Dictionary:
 ## Who a skill (or item) may target. Melee skills reach the back row only once the
 ## front row has fallen, unless they have anyRow. TODO(design): the row rule is ours.
 func valid_targets(c: Combatant, sk: Dictionary) -> Array[Combatant]:
+	if str(sk.get("id", "")).begins_with("item:"):
+		return item_targets(str(sk["id"]).substr(5))
 	var out: Array[Combatant] = []
 	match str(sk.get("target", "enemy")):
 		"self":
@@ -427,19 +474,111 @@ func _is_melee(sk: Dictionary) -> bool:
 	return sk.has("power") and not bool(sk.get("anyRow", false)) and str(sk.get("target", "")) == "enemy"
 
 
+# --- consumables ---------------------------------------------------------------------------
+
+## A consumable's merged definition (ItemBook), or {}.
 func item_def(item_id: String) -> Dictionary:
-	for it: Dictionary in items_doc.get("consumables", []):
-		if it.get("id", "") == item_id:
-			return it
-	return {}
+	return item_book.def(item_id)
 
 
+## The consumables in the pack that can be used in battle, in items.json order.
 func usable_items() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for it: Dictionary in items_doc.get("consumables", []):
-		if int(inventory.get(it["id"], 0)) > 0:
-			out.append(it)
+	for id: String in item_book.ids():
+		if item_book.usable_in_combat(id) and int(inventory.get(id, 0)) > 0:
+			out.append(item_book.def(id))
 	return out
+
+
+## The heroes an item would do something for: a potion needs a living hero below max HP,
+## Smelling Salts a fallen one, an Antidote someone with a status it removes, an elixir
+## someone with Corruption; Holy Water any living hero. A fallen hero is never a target
+## of anything but a revive.
+func item_targets(item_id: String) -> Array[Combatant]:
+	var out: Array[Combatant] = []
+	var d: Dictionary = item_def(item_id)
+	if d.is_empty():
+		return out
+	for h: Combatant in heroes():
+		if item_helps(d, h):
+			out.append(h)
+	return out
+
+
+func item_helps(d: Dictionary, h: Combatant) -> bool:
+	if d.has("revivePct"):
+		return not h.alive()
+	if not h.alive():
+		return false
+	if ItemBook.is_holy(d):
+		# No stacking: only a stronger dose than the active one helps (and is used up).
+		return ItemBook.holy_improves(d, active_holy(h))
+	if d.has("healing") and h.hp < h.max_hp:
+		return true
+	if d.has("corruptionReduction") and h.corruption > 0:
+		return true
+	for s: Variant in d.get("removesStatus", []):
+		if h.has_status(str(s)):
+			return true
+	return false
+
+
+## Whether hero `a` may use `item_id` on `target_ids` now, and why not: {ok, reason}.
+## Reasons: ended, actor, unknown, not_in_combat, none_left, target.
+func can_use_item(a: Combatant, item_id: String, target_ids: Array) -> Dictionary:
+	if not outcome.is_empty():
+		return {"ok": false, "reason": "ended"}
+	if a == null or not a.alive() or not a.is_hero():
+		return {"ok": false, "reason": "actor"}
+	if not item_book.has(item_id):
+		return {"ok": false, "reason": "unknown"}
+	if not item_book.usable_in_combat(item_id):
+		return {"ok": false, "reason": "not_in_combat"}
+	if int(inventory.get(item_id, 0)) <= 0:
+		return {"ok": false, "reason": "none_left"}
+	var tc: Combatant = get_c(str(target_ids[0])) if target_ids.size() == 1 else null
+	if tc != null and tc.alive() and ItemBook.is_holy(item_def(item_id)) and not item_helps(item_def(item_id), tc):
+		return {"ok": false, "reason": "holy_active"}
+	if tc == null or not item_targets(item_id).has(tc):
+		return {"ok": false, "reason": "target"}
+	return {"ok": true, "reason": ""}
+
+
+## The Holy Water status on `c` ({} when none is active).
+func active_holy(c: Combatant) -> Dictionary:
+	return c.statuses[ItemBook.HOLY_STATUS] if c.has_status(ItemBook.HOLY_STATUS) else {}
+
+
+## The battle is over (won, lost, fled, or left by any other way): every battle-long modifier
+## comes off, so effective Faith and magic resistance are back to their normal formula and
+## nothing temporary can reach write_back or a save. Safe to call more than once.
+func end_battle(ev: Array[Dictionary] = []) -> void:
+	for c: Combatant in combatants:
+		if c.has_status(ItemBook.HOLY_STATUS):
+			_status_off(c, ItemBook.HOLY_STATUS, ev)
+
+
+## Uses a consumable outside battle on party hero `hero_id` (state from for_party): the
+## same effects as in battle, then HP, Corruption and the pack written back to `party` and
+## `inv`. Returns {ok, reason, events}; nothing changes unless ok.
+func use_outside(item_id: String, hero_id: String, party: Dictionary, inv: Dictionary) -> Dictionary:
+	var t: Combatant = get_c(hero_id)
+	var reason: String = ""
+	if not item_book.has(item_id):
+		reason = "unknown"
+	elif not item_book.usable_outside(item_id):
+		reason = "combat_only"
+	elif int(inventory.get(item_id, 0)) <= 0:
+		reason = "none_left"
+	elif t == null or not item_targets(item_id).has(t):
+		reason = "target"
+	if not reason.is_empty():
+		return {"ok": false, "reason": reason, "events": []}
+	var ev: Array[Dictionary] = []
+	inventory[item_id] = int(inventory[item_id]) - 1
+	_item_effect(t, item_def(item_id), t, ev)
+	write_back(party, inv)
+	return {"ok": true, "reason": "", "events": ev}
 
 
 func can_flee() -> bool:
@@ -479,12 +618,17 @@ func perform(a: Combatant, skill_id: String, target_ids: Array = []) -> Array[Di
 		ev.append({"t": "use", "actor": a.id, "skill": "flee", "name": "Flee"})
 		if can_flee() and _roll() < flee_chance():
 			outcome = "fled"
+			end_battle(ev)
 			ev.append({"t": "fled"})
 			ev.append({"t": "outcome", "outcome": "fled"})
 			active = null
 			return ev
 		ev.append({"t": "flee_fail"})
 	elif skill_id.begins_with("item:"):
+		# A rejected item (battle over, none left, a target it cannot help) uses nothing
+		# and does not spend the turn.
+		if not can_use_item(a, skill_id.substr(5), target_ids)["ok"]:
+			return ev
 		_use_item(a, skill_id.substr(5), targets, ev)
 	else:
 		mult = _hero_skill(a, hero_skill(a, skill_id), targets, ev)
@@ -571,24 +715,40 @@ func _hero_skill(a: Combatant, sk: Dictionary, targets: Array[Combatant], ev: Ar
 
 func _use_item(a: Combatant, item_id: String, targets: Array[Combatant], ev: Array[Dictionary]) -> void:
 	var it: Dictionary = item_def(item_id)
-	ev.append({"t": "use", "actor": a.id, "skill": "item:" + item_id, "name": str(it.get("name", item_id)), "vfx": "item"})
-	if int(inventory.get(item_id, 0)) <= 0:
-		return
+	ev.append({"t": "use", "actor": a.id, "skill": "item:" + item_id, "name": str(it.get("name", item_id)),
+			"vfx": str(it.get("vfx", "item"))})
 	inventory[item_id] = int(inventory[item_id]) - 1
 	for t: Combatant in targets:
-		if it.has("heal") and t.alive():
-			_heal(a, t, int(it["heal"]), false, ev)
-			if a.def_id == "malachai" and t != a:
-				_earn_devotion(a, "heal_ally", ev)
-		elif it.has("holyBase") and t.alive():
-			_holy(a, t, it, ev)
-		elif it.has("revivePct") and not t.alive():
+		_item_effect(a, it, t, ev)
+
+
+## One consumable's effects on one target, through the usual heal and status functions.
+func _item_effect(a: Combatant, it: Dictionary, t: Combatant, ev: Array[Dictionary]) -> void:
+	if it.has("revivePct"):
+		if not t.alive():
 			t.hp = maxi(1, int(floor(t.max_hp * float(it["revivePct"]))))
 			t.timer = rules.delay(t.speed)
 			ev.append({"t": "revive", "target": t.id, "hp": t.hp})
-		elif it.has("corruption"):
-			t.corruption = clampi(t.corruption + int(it["corruption"]), 0, 100)
-			ev.append({"t": "corruption", "target": t.id, "value": t.corruption})
+		return
+	if not t.alive():
+		return  # potions never revive
+	if it.has("healing"):
+		# Restored = min(healing, max HP − HP): _heal caps at max HP.
+		_heal(a, t, int(it["healing"]), false, ev)
+		if a.def_id == "malachai" and t != a:
+			_earn_devotion(a, "heal_ally", ev)
+	if ItemBook.is_holy(it) and ItemBook.holy_improves(it, active_holy(t)):
+		# One Holy Water modifier at a time, for the rest of the battle: a stronger dose replaces
+		# a weaker one; it never stacks and never downgrades (can_use_item refuses those).
+		_status_on(t, ItemBook.HOLY_STATUS, {"battle": true, "faith": int(it.get("faithBonus", 0)),
+				"magic_resist": float(it.get("magicResistanceBonus", 0.0)), "item": str(it.get("id", ""))}, ev)
+	for s: Variant in it.get("removesStatus", []):
+		_status_off(t, str(s), ev)
+	if it.has("corruptionReduction"):
+		# Permanent Corruption only; this battle's Corruption is Absolution's work.
+		var before: int = t.corruption
+		t.corruption = maxi(0, t.corruption - int(it["corruptionReduction"]))
+		ev.append({"t": "corruption", "target": t.id, "value": t.corruption, "amount": before - t.corruption})
 
 
 func _enemy_action(a: Combatant, action_id: String, targets: Array[Combatant], ev: Array[Dictionary]) -> void:
@@ -675,14 +835,15 @@ func _holy(a: Combatant, t: Combatant, sk: Dictionary, ev: Array[Dictionary]) ->
 		ev.append({"t": "no_effect", "target": t.id})
 		return
 	var aff: String = BattleRules.affinity("holy", t.weak, t.resist)
-	var base: int = rules.magic_damage(float(sk.get("holyBase", 0)), current_faith(t))
-	var dmg: int = maxi(1, int(floor(base * rules.affinity_mult(aff))))
+	var base: int = rules.magic_damage(float(sk.get("holyBase", 0)), current_faith(t), 0.0, magic_resist_bonus(t))
+	var dmg: int = 0 if base <= 0 else maxi(1, int(floor(base * rules.affinity_mult(aff))))
 	_land(a, t, dmg, aff, false, true, ev)
 
 
 func _enemy_magic(a: Combatant, t: Combatant, act: Dictionary, ev: Array[Dictionary]) -> void:
 	t = _brace_redirect(a, t, ev)
-	var dmg: int = rules.magic_damage(float(act.get("base", 0)), current_faith(t), float(act.get("pierce", 0.0)))
+	var dmg: int = rules.magic_damage(float(act.get("base", 0)), current_faith(t), float(act.get("pierce", 0.0)),
+			magic_resist_bonus(t))
 	var dealt: int = _land(a, t, dmg, "normal", false, false, ev)
 	if bool(act.get("tether", false)) and dealt > 0 and a.alive():
 		_heal(a, a, dealt, false, ev)
@@ -700,7 +861,7 @@ func _enemy_magic(a: Combatant, t: Combatant, act: Dictionary, ev: Array[Diction
 
 ## Guard, Last Sacrament, HP and death. Returns the damage dealt.
 func _land(a: Combatant, t: Combatant, dmg: int, aff: String, crit: bool, holy: bool, ev: Array[Dictionary]) -> int:
-	if t.has_status("guard"):
+	if t.has_status("guard") and dmg > 0:
 		dmg = maxi(1, int(floor(dmg * float(rules.balance.get("guard", {}).get("damageMult", 0.5)))))
 	var source: String = a.id if a != null else ""
 	return _apply_damage(t, dmg, aff, crit, source, ev, holy)
@@ -729,7 +890,9 @@ func _apply_damage(t: Combatant, dmg: int, aff: String, crit: bool, source: Stri
 			"hp": t.hp, "by": source, "killed": t.hp <= 0})
 	if t.hp <= 0:
 		_die(t, ev)
-	else:
+	elif dmg > 0:
+		# TODO(design): a hit fully resisted (0 damage at 100% magic resistance) does not count as
+		# a hit taken, so it earns no resource.
 		_after_hit(t, ev)
 	return dealt2
 
@@ -809,12 +972,14 @@ func _check_outcome(ev: Array[Dictionary]) -> void:
 		return
 	if enemies(true).is_empty():
 		outcome = "win"
+		end_battle(ev)
 		xp_total = 0
 		for e: Combatant in enemies():
 			xp_total += e.xp
 		ev.append({"t": "outcome", "outcome": "win", "xp": xp_total})
 	elif heroes(true).is_empty():
 		outcome = "lose"
+		end_battle(ev)
 		ev.append({"t": "outcome", "outcome": "lose"})
 
 

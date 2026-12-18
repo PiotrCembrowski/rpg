@@ -27,6 +27,12 @@ const RES_COLORS: Dictionary[String, Color] = {
 	"resolve": Color("#C9A961"), "focus": Color("#7AB06A"), "devotion": Color("#E8D9AE"), "guard": Color("#9AA6B8"),
 }
 
+## Timed statuses, shown as chips over the party cards (Holy Water: battle-long, no count).
+const TIMED_STATUSES: Array[String] = ["holy_water", "divine_protection", "burning", "poison", "dominated"]
+const STATUS_COLORS: Dictionary[String, Color] = {
+	"holy_water": Color("#A8D0FF"), "divine_protection": Color("#E8D9AE"), "burning": Color("#F0A050"),
+	"poison": Color("#7AB06A"), "dominated": Color("#B5473A"),
+}
 var battle: Node          # BattlePlace
 var state: BattleState
 var stage: PixelStage
@@ -272,14 +278,20 @@ func _rite_rows(h: Combatant) -> Array[Dictionary]:
 	return rows
 
 
+## The pack: one row per battle-usable consumable held (icon, name, count, effect). An item
+## nobody can use now (no one hurt, poisoned or corrupted) is shown greyed out.
 func _item_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for it: Dictionary in state.usable_items():
 		var sk: Dictionary = it.duplicate()
 		sk["id"] = "item:" + str(it["id"])
 		var ok: bool = not _targets_for(sk).is_empty()
+		var desc: String = ItemBook.effect_text(it)
+		if not ok:
+			# Holy Water already on every standing hero (as strong or stronger): say so.
+			desc += " " + Data.text("items.reason.holy_active" if ItemBook.is_holy(it) and not state.heroes(true).is_empty() else "items.reason.target")
 		rows.append({"label": str(it.get("name", it["id"])), "value": str(int(state.inventory.get(it["id"], 0))),
-				"on": ok, "kind": "item", "skill": sk, "desc": Data.text("battle.desc.item." + str(it["id"]), "")})
+				"on": ok, "kind": "item", "skill": sk, "desc": desc, "icon": ItemBook.icon(it)})
 	return rows
 
 
@@ -368,7 +380,8 @@ func _choose_row(i: int) -> void:
 					menu.active = false
 					menu.queue_redraw()
 					cursor.visible = true
-					var all: bool = str(sk.get("target", "")).begins_with("all")
+					# "all_enemies", "all_unholy", "all_allies" — not "ally", which is one hero.
+					var all: bool = str(sk.get("target", "")).begins_with("all_")
 					cursor.set_targets(_targets, 0 if not all else -1)
 
 
@@ -538,7 +551,12 @@ class CommandMenu:
 						PackedColorArray([c0, c1, c1, c0]))
 				col = Color("#1A140C")
 				draw_string(fb, Vector2(18, y + 30), "▶", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, col)
-			draw_string(fb if i == selected else fr, Vector2(44, y + 30), str(r["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
+			var lx: float = 44.0
+			var tex: Texture2D = r.get("icon")
+			if tex != null:
+				draw_texture_rect(tex, Rect2(lx - 2, y + 5, 32, 32), false, Color.WHITE if on else Color(1, 1, 1, 0.4))
+				lx += 36.0
+			draw_string(fb if i == selected else fr, Vector2(lx, y + 30), str(r["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
 			if not str(r.get("value", "")).is_empty():
 				draw_string(fr, Vector2(44, y + 30), str(r["value"]), HORIZONTAL_ALIGNMENT_RIGHT, W - 70, 18,
 						col if i == selected else (BattleUI.DIM if on else Color("#5E5A55")))
@@ -717,6 +735,7 @@ class PartyCard:
 			for i: int in 3:
 				draw_rect(r.grow(3.0 + i * 3.0), Color(BattleUI.GOLD, 0.12 - i * 0.035), false, 3.0)
 		BattleUI.panel(self, r, BattleUI.GOLD if active else BattleUI.BORDER, 3.0 if active else 2.0)
+		_effect_chips()
 		var pr := Rect2(18, (H - 78.0) / 2.0, 78, 78)
 		draw_rect(pr, Color("#14121A"))
 		var tex: Texture2D = ui.portraits.get(hero.id)
@@ -755,6 +774,33 @@ class PartyCard:
 			var pr2 := Rect2(px + i * (pw + 6.0), 80, pw, 14)
 			draw_rect(pr2.grow(1.0), BattleUI.OUTLINE)
 			draw_rect(pr2, rc if i < v else Color(rc, 0.16))
+
+	## Timed effects above the card, left to right: an icon (Holy Water) or the status
+	## name, then the turns left (the holder's own turns). Holy Water lasts the battle: no count.
+	func _effect_chips() -> void:
+		var fb: Font = BattleUI.font_b()
+		var x: float = 0.0
+		for s: String in BattleUI.TIMED_STATUSES:
+			if not hero.has_status(s):
+				continue
+			var st: Dictionary = hero.statuses[s]
+			var tex: Texture2D = null
+			var label: String = Data.text("status." + s, s.capitalize())
+			if s == ItemBook.HOLY_STATUS:
+				var d: Dictionary = ui.state.item_def(str(st.get("item", "")))
+				tex = ItemBook.icon(d)
+				label = str(d.get("name", label))
+			var turns: String = "" if st.get("battle", false) else str(int(st.get("turns", 0)))
+			var tw: float = fb.get_string_size(turns, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+			var lw: float = 32.0 if tex != null else fb.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			var chip := Rect2(x, -44.0, 12.0 + lw + (8.0 + tw if not turns.is_empty() else 0.0) + 12.0, 38.0)
+			BattleUI.panel(self, chip, BattleUI.STATUS_COLORS.get(s, BattleUI.BORDER), 2.0)
+			if tex != null:
+				draw_texture_rect(tex, Rect2(chip.position.x + 10, chip.position.y + 3, 32, 32), false)
+			else:
+				draw_string(fb, Vector2(chip.position.x + 12, chip.position.y + 25), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, BattleUI.TEXT)
+			draw_string(fb, Vector2(chip.position.x + 12 + lw + 8, chip.position.y + 26), turns, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, BattleUI.IVORY)
+			x = chip.end.x + 8.0
 
 
 ## A damage number (Pixelify Bold 44, 3-unit outline): pops 1.4 → 1.0 in 120 ms, rises

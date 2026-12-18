@@ -11,10 +11,7 @@ const ATTRS: Array[String] = ["hp", "strength", "defense", "speed", "faith"]
 ## A battle with no enemies holding the whole party as it stands now (current HP,
 ## equipment, Corruption, milestones); outside a fight every ally counts as standing.
 static func preview_state(party: Dictionary) -> BattleState:
-	var s := BattleState.new(BattleRules.from_data(), Data.skills(), Data.enemies(), Data.items())
-	for id: String in party:
-		s.add_hero(id, "", Data.hero(id).get("stats", {}), party[id])
-	return s
+	return BattleState.for_party(party)
 
 
 static func hero(hero_id: String, party: Dictionary = GameState.party) -> Dictionary:

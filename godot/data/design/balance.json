@@ -227,5 +227,62 @@
     "note": "Spearman mastery."
    }
   }
+ },
+ "consumables": {
+  "note": "Numbers for items.json consumables. healing: HP restored, never past max HP, never on a fallen hero. faithBonus / magicResistanceBonus / duration: a temporary Holy Water modifier (status 'holy_water') counted in effective Faith, then added to Faith resistance after the Faith formula, the sum clamped to 0..1 (100% resistance takes no magical damage). duration is always \"battle\": it lasts until the battle ends (win, loss, flight or interruption) and is never saved. Doses never stack: a stronger dose replaces a weaker one, and an equal or weaker one is refused without being used. removesStatus: battle statuses removed. corruptionReduction: permanent Corruption removed, never below 0. revivePct: share of max HP a fallen hero gets back. maxStack: most of one item the pack holds.",
+  "health_potion": {
+   "healing": 50,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  },
+  "greater_health_potion": {
+   "healing": 100,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  },
+  "holy_water": {
+   "faithBonus": 3,
+   "magicResistanceBonus": 0.15,
+   "duration": "battle",
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": false
+  },
+  "greater_holy_water": {
+   "faithBonus": 5,
+   "magicResistanceBonus": 0.25,
+   "duration": "battle",
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": false
+  },
+  "antidote": {
+   "removesStatus": [
+    "poison"
+   ],
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  },
+  "purification_elixir": {
+   "corruptionReduction": 15,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  },
+  "smelling_salts": {
+   "revivePct": 0.25,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": false
+  },
+  "ashes_of_a_holy_martyr": {
+   "corruptionReduction": 25,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  }
  }
 }

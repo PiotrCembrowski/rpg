@@ -1,5 +1,5 @@
 {
- "note": "Every place the game can load. kind flat = 640x360 screen-space scene (walk mask, prop cut-outs sorted by baseY). kind baked = world-space scene with per-pixel depth (depth-tested characters). kind world = the world map. Exits name a target scene id here, or \"world\", or a manor node id (inside Morlaine House).",
+ "note": "Every place the game can load. kind flat = 640x360 screen-space scene (walk mask, prop cut-outs sorted by baseY). kind baked = world-space scene with per-pixel depth (depth-tested characters). kind world_explore = the explorable world map (world2.json; the old point-to-point world.json stays on disk but is no longer loaded as a place). Exits name a target scene id here, or \"world\" with a world2 spawn, or a manor node id (inside Morlaine House).",
  "scenes": {
   "undercroft": {
    "kind": "flat",
@@ -71,9 +71,9 @@
    "kind": "baked",
    "json": "res://assets/scenes/baked/herbalist/scene.json"
   },
-  "world": {
-   "kind": "world",
-   "json": "res://data/world.json"
+  "world2": {
+   "kind": "world_explore",
+   "json": "res://data/world2.json"
   },
   "battle_graveyard": {
    "kind": "battle",

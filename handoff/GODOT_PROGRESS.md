@@ -438,4 +438,248 @@ the handoff's docs, references and tools stay in `handoff/`.
     - the Party screen for all four heroes, with tabs, ← → and Esc back to the pause menu;
     - a real won battle → victory → level-up panel (Aldric 1 → 2, Elira 2 → 3 with her milestone) → Ashford;
     - the Party screen afterwards showing the new EXP.
+- **Consumables** (after levelling): Health Potion, Greater Health Potion, Holy Water, Greater Holy Water,
+  Antidote and Purification Elixir, added to the existing item system. Smelling Salts and Ashes stay; Healing
+  Draught and the Vial of Holy Water are retired, and old saves map them to the new items.
+  - **Data:**
+    - identity in `items.json`, numbers in `balance.json` → `consumables`;
+    - `core/items/item_book.gd` merges and validates them.
+  - **Rules (`BattleState`):**
+    - `can_use_item`, `item_targets` and `_item_effect`;
+    - the `holy_water` status: a temporary Faith term plus a resistance bonus after the Faith formula (later
+      revised: up to 100%, for the whole battle, no stacking; see below);
+    - `BattleRules.magic_resist(f, bonus)`;
+    - a working Poison;
+    - `use_outside`, for items used outside battle.
+  - **UI:**
+    - battle Items rows with icons and effect text;
+    - effect chips over the party cards;
+    - `scenes/ui/items_screen.gd`, opened by Pause → Items;
+    - `core/items/items_model.gd`.
+  - **Pack:**
+    - stacks stop at 20;
+    - loading replaces the starting pack;
+    - retired ids are mapped on load.
+  - **Fix:** single-ally battle targets were treated as "all".
+  - **Icons:** 8 icons from `handoff/tools/item_icons/make_item_icons.py`.
+  - **Tests:** `tests/test_consumables.gd` (34 tests). Two existing tests changed: the pause rows and the item test
+    in `test_m7_battle.gd`. 222/222 pass.
+  - **Checked with the driver:**
+    - battle Items menu;
+    - Health Potion on Garron (40 → 90);
+    - Holy Water on Aldric (Faith 7 → 10, chip with 3 turns);
+    - Items screen: potion and elixir used outside battle; Holy Water and Smelling Salts refused as battle-only.
 
+## World exploration (W1–W5): the walkable world map
+
+Built from `handoff/CLAUDE_CODE_PROMPT_world_explore.md` and the world2 handoff. The handoff's `godot/` part is
+in the project:
+- `assets/world2/`: 40 background chunks, `depth.bin`, the walk, terrain, floor and water masks, the overview and
+  the placeholder walker;
+- `data/world2.json`.
+
+The references are in `handoff/reference/world2/`, and the generator is in `handoff/tools/world2_generator/`. The
+old `data/world.json` and `assets/world/` stay on disk, but nothing loads them any more. Their scene, map screen,
+graph and tests are gone.
+
+### W1 – the scene, camera, movement and walker
+
+- `scenes/world2/world_scene.gd` (`WorldScene`) extends `BakedScene`, so it reuses its code rather than copying
+  it.
+  - To allow that, `BakedScene.enter` was split into the hooks `_load` and `_entered`.
+  - The fixed constants became the variables `stage_size`, `camera_lift`, `camera_lerp` and `body_radius`. A town
+    keeps 640×360; the world uses 960×540.
+- **Coordinates:** `sx = x − y + 1920`, `sy = (x+y)/2 − z − 944`, from `BakedRules.project` with the world's
+  origin.
+- **Camera:** follow 0.12 with a [48, 28] deadzone, clamped to the 3840×2160 map, whole pixels.
+- **Movement:**
+  - speed = 56 × terrain speed (× 1.6 running);
+  - the collision circle resolves x and y separately, so the body slides along walls;
+  - a step is allowed up to 6 floor units, or 10 when both cells are road, bridge or paved;
+  - z eases to the floor over 80 ms.
+- **Click to move:**
+  - the click is unprojected onto the floor in 3 passes;
+  - `AStarGrid2D` is weighted by 1 / terrain speed, so it prefers the road;
+  - the path is smoothed, and a gold marker shows the goal.
+- **The step rule in A\*:** `AStarGrid2D` has no edge costs, so a path that breaks the step rule has the breaking
+  cell made solid for one retry. About 600 cliff edges in the map break the rule.
+- **Walker:** a 16×24 sheet, feet on row 22, rows down/left/right/up, 8 fps × the speed factor, and a 9×3 shadow.
+  `BakedActor` gained `feet_row` and `set_shadow_size` for it.
+- **Shared data:** the grid, A\* and depth are built once (about 200 ms) and shared by every visit.
+- `core/world2/world2_rules.gd` (`World2Rules`) holds the pure logic: projection, click to floor, facing, the
+  deadzone, regions, triggers, spawns, the encounter chance and clock, and formation slots.
+- `core/world2/world2_data.gd` validates `world2.json` loudly. It checks:
+  - the `depth.bin` size and the terrain codes;
+  - the spawns and every location field (kind, icon, trigger, labelScreen, `enter.scene` / `manorNode`,
+    returnSpawn);
+  - region dangers 0–3, the pool enemies, the time block, the overview and the objective.
+
+### W2 – depth, silhouettes, wading, lights
+
+- **Depth:** the hero is depth-tested against `depth.bin`, through `BakedScene`'s existing actor shader.
+- **Hidden pixels:** these draw as a dithered silhouette, `#0E0C10` at 70%, through the shader's new
+  `silhouette_when_hidden` uniform. This applies behind Saint Jude's tower, the town hall, the graveyard wall and
+  inside the Splitwood.
+- **Marsh:** the bottom 4 sprite rows are cut (`wade_rows`). A `#9AB0C4` ring at 60% grows every 0.6 s while he
+  moves.
+- **Footsteps:** they go through `Audio.sfx("step_<footstep>")` every 14 units. These are hooks only; there are no
+  sounds yet.
+- **Aldric's tint:** the town light formula, from the converted `lights`.
+
+### W3 – locations, panels, regions, discovery and connections
+
+- **Prompts:** "E · Enter X" for places you enter, "E · Look around: X" for panels. The nearest trigger centre
+  within its radius wins.
+- **Entering:**
+  - **Ashford** uses `spawnFromGate`: the nearest of the three world gates picks the town gate
+    (`gate_church` / `gate_east` / `gate_south`).
+  - **The Undercroft** arrives at its start.
+  - **Morlaine** enters manor node E1, which completes the quest step `road` (`visited:E1`).
+- **Panels:** `scenes/world2/location_panel.gd`.
+  - It shows a banner, the examine text, and then Rest, Shop or Leave.
+  - Rest heals the party, moves the time to the next 06:00 and autosaves.
+  - Shop says "The trader has nothing to sell yet."
+- **Exits back onto the map:** every exit to the world now carries `worldSpawn`. The Ashford gates lead to
+  `ashford_gate_church` / `_east` / `_south`, the Undercroft stairs to `undercroft_stairs`, and the E1 road to
+  `morlaine_gate`.
+- **Router targets:** the Router takes `{"world":{"spawn":id}}` and `{"world":{"pos":[x,y,z]}}`. Old string
+  targets and old world saves map to a spawn (`PlaceTargets.LEGACY_WORLD_SPAWNS`).
+- **Regions:** the polygons are tested in order, and the last one, the Wilds, is the fallback. The location card
+  shows after the region has held for 0.5 s.
+- **Discovery:** stepping into a trigger discovers it, stored in `flags.discovered`, with the toast
+  "Discovered: <name>".
+- **Checked with the driver:**
+  - the Ashford east gate → the world at `ashford_gate_east`;
+  - the world at `ashford_gate_church` → E → the town at `gate_church`;
+  - the Undercroft trigger → the Undercroft → `stairs_up` → the world at `undercroft_stairs`;
+  - `morlaine_gate` → E1 → its world exit → `morlaine_gate`;
+  - the Fallen Shrine panel (Leave only);
+  - the Greenholt panel: Rest, Shop, Leave; resting at 22:00 → 06:00.
+
+### W4 – encounters, battles, time and saves
+
+- **The roll:** every 48 units on foot, with chance = 0.035 × danger × terrain encounter × the debug rate.
+- **No roll:**
+  - in danger-0 regions;
+  - on bridges;
+  - inside a trigger;
+  - while a UI is open;
+  - during the 6 s grace after arriving or returning.
+- **On a hit:**
+  - a 0.4 s dithered flash plays;
+  - then a battle against a formation from `pools[danger]`, in the graveyard arena;
+  - `{"battle":{"enemies":[..],"arena":"graveyard"}}` is a new battle target form;
+  - `World2Rules.formation_slots` places wraiths in the back row and the others in front.
+- **After the battle:**
+  - a win or a flight returns to the exact position and facing, with a fresh grace period;
+  - a loss goes to Game Over (the existing flow).
+- **Debug menu:** an encounter toggle (the existing one), a rate slider from 0 to 5, and teleports to every world
+  spawn and location.
+- **Time:** walking advances `hoursPerUnit` × distance. A save stores
+  `{"kind":"world","world":{"pos":[x,y,z],"facing":..},"name":region}`.
+- **Autosave:** on arrival (Router), after battles (arrival again) and every 2 in-game hours on foot.
+- **Checked with the driver:**
+  - `morlaine_gate`, rate 40 → a battle with two wraiths in the graveyard;
+  - flee → back at (2420.69, 818.58, 130), facing up, with grace 6 s;
+  - the autosave holds that `world` position.
+
+### W5 – HUD, full map, fast travel, ambient, checks
+
+- **HUD (`world2_hud.gd`):**
+  - top left: the region, with "Night · 22:00" under it (hidden while the location card shows);
+  - top right: the objective;
+  - bottom: "E Interact · M Map · Tab Quests · Shift Run", which fades after 6 s idle and returns on any input.
+- **Full map (`world2_map_screen.gd`):** opened by M, or by "World map" in the pause menu, which shows that row only
+  on the world map.
+  - The overview is fitted with linear filtering (the one allowed filtered image).
+  - The frame is the `WorldUI` board of `world_map2_board_with_ui.png`: compass, objective, title, motto, legend
+    (Q) and scale.
+  - Banners appear for discovered locations at labelScreen × 0.5, with icon rows, and the YOU ARE HERE pin shows
+    the walker.
+  - A dotted gold A\* route leads to the objective, resampled to about 40 points.
+  - Clicking a banner shows its info.
+  - Rest locations offer "Travel here": time = path length × `hoursPerUnit`, no encounters, arrival beside the
+    trigger.
+  - Esc or M closes the map.
+- **Ambient (`world2_fx.gd`):**
+  - water shimmer through `water_mask`;
+  - warm light glows flicker ±40%; red lights pulse over 3.2 s;
+  - 10 bats;
+  - smoke puffs from the chimney points.
+  - All of it freezes in capture mode.
+- **Fix:** the map info panel now measures wrapped text before sizing, and sits clear of the banner and its icons.
+- **Checked with the driver:**
+  - HUD with the objective;
+  - Pause → World map;
+  - select Greenholt → Travel here → 22:00 → 00:51, arriving in the Greenholt trigger.
+- **Visual check, art only:** no player, no UI, no ambient, a fixed camera (new `"camera":[x,y]` target key), at
+  (600, 300), (1440, 780), (2300, 1200) and (2880, 1620). Each was compared with its crop of
+  `world2_art_3840x2160.png`, upscaled ×2 nearest, at tol 24: **0.00%** each.
+  - With ambient on and the hero and HUD hidden, the view at (1440, 780) differs by 1.05%. The heat map shows the
+    differences only at lamp glows; the rest is the HUD panel and the hint.
+- **Silhouette captures (W2):** Aldric behind Saint Jude's tower at (1075.5, 1681.5, 72), and inside the Splitwood.
+- **Performance** (software GL, llvmpipe under xvfb):
+  - the world map idles at 33 fps, walks at 31–33 and runs the map screen at 25;
+  - the title screen alone runs 35 fps, with 32 ms of process time on this machine;
+  - so the world scene adds about 5 ms. A GPU will be far faster; it was not measured here.
+- **Tests:** `tests/test_world2.gd` has 35 tests:
+  - data and bad data;
+  - every trigger and spawn walkable and reachable by BFS with the step rule. All 291,207 walkable cells are
+    reachable from the Ashford east gate, so there are no grid-blocked spots;
+  - the body reaching every trigger, projection round trip, click convergence, facing, the walker sheet, the
+    deadzone, sliding, the step rule and terrain speeds;
+  - the scene's walking speed, A\* preferring the road and keeping the step rule;
+  - regions, triggers and prompts, entering, panels;
+  - encounter chance, roll frequency (2304 hits vs 2333 expected), no rolls when not allowed, where they are
+    allowed, the battle target, the 2-hour autosave, formation slots;
+  - spawns and location, Router targets, exits, a save round trip, old saves, walking time and rest, fast
+    travel, the map screen and the pause row.
+- **Old tests:**
+  - `test_m6_world.gd` was removed with the old map;
+  - `test_m4_manor`, `test_m5_baked`, `test_m8_flow` and `test_walk` follow the new `worldSpawn` exits and the
+    export bin count;
+  - **241 / 241** pass.
+- **Export:**
+  - `-- --verify-export` OK in the editor and in the Linux release build: 35 json, 9 bin, 36 data images;
+  - the walk, terrain and floor PNGs are read through `Image`, so they ship as data images.
+
+## Holy Water revised (after the world map)
+
+The updated Holy Water design replaces the 80% cap and the turn-based duration.
+
+- **Magic resistance:**
+  - the formula is now `clamp(Faith/(Faith+12) + bonus, 0, 1)`;
+  - `RESIST_CAP` is removed from `faith.json`, and the data check rejects it;
+  - a classified magical hit at 100% (no pierce) does 0 damage; below 100% a hit still does at least 1;
+  - guard keeps 0 at 0, and the zero hit tethers nothing and earns no hit-taken resource (`TODO(design)`);
+  - physical hits are unchanged;
+  - Soul Drain's Faith theft is not damage, so it still happens.
+- **Duration:**
+  - `balance.json` Holy Water `duration` is now `"battle"`, the only value the data check accepts;
+  - the status carries `battle: true` and no turn count;
+  - `holy_water` is gone from `END_OF_TURN_STATUSES`.
+- **End of battle:**
+  - `BattleState.end_battle()` removes every dose when the outcome is set (win, lose, fled);
+  - `BattlePlace._exit_tree` calls it again for interrupted battles;
+  - it is idempotent, and statuses never reach `write_back` or a save.
+- **No stacking:**
+  - `ItemBook.holy_improves` decides: the stronger dose replaces the weaker one;
+  - an equal or weaker dose is refused (`holy_active`) and not consumed;
+  - such a hero is not a target, and a row with no one left says "Holy Water is already active."
+- **Curses:** they keep `1 − clamp(0.50 + 0.07·(Faith − potency), 0.05, 0.95)` on effective Faith, so Holy Water's
+  Faith still helps, and 100% magic resistance is not immunity.
+- **UI:**
+  - the Holy Water chip shows the vial with no count;
+  - the effect text reads "Increases Faith by 3 and magic resistance by 15% until the battle ends."
+- **Tests:**
+  - `test_consumables.gd` has 47 tests, 13 of them new: exactly 100%, never above 100%, the spec's examples, zero
+    magical damage at 100%, physical unaffected, lasting the battle, not expiring after the holder's turn, ending
+    on victory / defeat / flight / interruption, not reaching the next battle or the save, original Faith
+    untouched, no stacking, Greater replacing Holy Water, Holy Water never replacing Greater, curses still landing
+    at 100%;
+  - `test_m7_battle` no longer expects the 80% cap;
+  - **254 / 254** pass.
+- **Checked with the driver** (demo battle):
+  - Holy Water on Aldric: Faith 7 → 10; a second dose is refused with `holy_active`;
+  - Greater Holy Water on Garron: Faith 6 → 11, resistance 0.73;
+  - both chips show the vial with no count.

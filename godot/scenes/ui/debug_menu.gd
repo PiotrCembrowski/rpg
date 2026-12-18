@@ -98,9 +98,14 @@ func _build_teleport() -> void:
 	for id: String in Data.scene_ids(""):
 		_targets.append({"scene": id})
 		teleport.add_item("scene  %s  (%s)" % [id, Data.scene_entry(id).get("kind", "")])
-	for n: Dictionary in Data.world().get("nodes", []):
-		_targets.append({"world": str(n["id"])})
-		teleport.add_item("world  %s  %s" % [n["id"], n.get("name", "")])
+	var w2: Dictionary = Data.doc("world2")
+	for id: String in w2.get("spawns", {}):
+		_targets.append({"world": {"spawn": id}})
+		teleport.add_item("world  spawn %s" % id)
+	for l: Dictionary in w2.get("locations", []):
+		var c: Array = l["trigger"]["center"]
+		_targets.append({"world": {"pos": [c[0], c[1], c[2]]}})
+		teleport.add_item("world  %s  %s" % [l["id"], l.get("name", "")])
 	var g := LocationGraph.shared()
 	for id: String in g.order:
 		_targets.append({"manor": id})
@@ -201,6 +206,19 @@ func _build_overlays() -> void:
 	enc.button_pressed = Debug.encounters_off
 	enc.toggled.connect(func(on: bool) -> void: Debug.encounters_off = on)
 	v.add_child(enc)
+	var rate_label := Label.new()
+	rate_label.text = "Encounter rate ×%.2f" % Debug.encounter_rate
+	v.add_child(rate_label)
+	var rate := HSlider.new()
+	rate.min_value = 0.0
+	rate.max_value = 5.0
+	rate.step = 0.25
+	rate.value = Debug.encounter_rate
+	rate.custom_minimum_size = Vector2(320, 24)
+	rate.value_changed.connect(func(x: float) -> void:
+		Debug.encounter_rate = x
+		rate_label.text = "Encounter rate ×%.2f" % x)
+	v.add_child(rate)
 
 
 func _go(t: Dictionary) -> void:

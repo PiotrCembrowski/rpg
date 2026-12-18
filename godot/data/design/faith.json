@@ -1,8 +1,8 @@
 {
  "note": "Faith system constants from the design canvas (sheets 01-08). Every tuning value lives here; code reads it, never hard-codes it.",
  "FAITH_K": 12,
- "RESIST_CAP": 0.8,
- "magicDamage": "damage = max(1, floor(base * (1 - min(RESIST_CAP, faith/(faith+FAITH_K)) * (1 - pierce))))",
+ "magicResistance": "resist = clamp(faith/(faith+FAITH_K) + temporary bonus (Holy Water), 0, 1). No cap below 100%: at 100% a magical hit does no damage.",
+ "magicDamage": "damage = floor(base * (1 - resist * (1 - pierce))), at least 1 unless resist * (1 - pierce) reaches 1 (then 0). Physical hits never use resist; curses and statuses use the status formula below.",
  "status": {
   "base": 0.5,
   "step": 0.07,

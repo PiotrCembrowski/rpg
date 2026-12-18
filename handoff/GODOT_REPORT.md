@@ -1,9 +1,10 @@
 # The Ashen Vow, Godot 4.8 build: final report
 
-The game is in `godot/` (res://). Milestones M0–M8 are done, plus the expanded world map. `GODOT_PROGRESS.md` has the
+The game is in `godot/` (res://). Milestones M0–M8 are done, plus levelling, consumables and the walkable world map
+(W1–W5, which replaced the node-and-road world map). `GODOT_PROGRESS.md` has the
 notes for each milestone; this report sums them up under the five headings the prompt asks for.
 
-- Tests: `cd godot && ./run_tests.sh` gives **149 / 149** passing (GUT, headless).
+- Tests: `cd godot && ./run_tests.sh` gives **254 / 254** passing (GUT, headless).
 - Exports: Windows, Linux, macOS and Web all export. `-- --verify-export` passes in the Linux release build and in
   the Web build. The flow New Game → prologue → town → world → battle → Morlaine E1 plays in the exported Linux build.
 
@@ -31,8 +32,10 @@ notes for each milestone; this report sums them up under the five headings the p
 | `data/` | One validator per data family: flat, baked, cutscene, manor, world and encounters, battle, quests. |
 | `explore/` | Walk mask → nav grid, A* plus smoothing, flat-scene rules, the placeholder room generator. |
 | `baked/` | Projection, depth rule, light tint, walk grid, depth.bin reader. |
-| `rules/` | Lock rules, quest logic, the Morlaine graph, the world graph (Dijkstra, travel time, encounter roll), place targets. |
+| `rules/` | Lock rules, quest logic, the Morlaine graph, place targets (world spawns, legacy world nodes). |
+| `world2/` | `World2Rules` (projection, click to floor, regions, triggers, spawns, encounter chance and clock, formation slots) and `World2Data` (validation of `world2.json`). |
 | `battle/` | `BattleRules` (every formula), `BattleState` (CTB, skills, items, statuses, outcomes, events), `Combatant`, `EnemyAI`, `Progression` (EXP, levels, class growth, milestones). |
+| `items/` | `ItemBook` (consumables: `items.json` identity merged with `balance.json` numbers, validation, effect text, icons), `ItemsModel` (what the Items screen shows). |
 | `util/`, `ui/`, `heroes/` | JSON I/O, time of day, pixel scale, `ExportCheck`, menu navigation, `SymbolFont`, hero definitions, animation sets, `PartyModel` (what the Party screen shows). |
 
 ### Places (`scenes/`)
@@ -45,7 +48,7 @@ Each place extends `scenes/place.gd`, which provides a stage layer, a UI layer (
 | Title | `title/` (320×180 stage) |
 | Flat scenes | `explore_flat/` (640×360: Undercroft, chapel square, the six Morlaine rooms) |
 | Baked scenes | `explore_baked/` (Ashford and its seven interiors) |
-| World map | `world/` (1920×1080) |
+| World map | `world2/` (`WorldScene`, a `BakedScene` on a 960×540 stage; HUD, location panel, full map, ambient) |
 | Battle and Game Over | `battle/` |
 | Morlaine placeholder rooms and map screen | `manor/` |
 | Cutscene player and its commands | `cutscene/` |
@@ -54,6 +57,7 @@ Shared UI is in `scenes/ui/`:
 - `PixelStage`, `Panel9`, `Modal`, `ChoiceList`, `ConfirmDialog`;
 - `ExamineBox`, `LocationCard`, `DialogueView`, `Toast`, `InteractPrompt`;
 - `SlotPicker`, `OptionsMenu`, `PauseMenu`, `QuestLog`;
+- `WorldUI` (the map board frame, banners, info box) and `MapIcons`;
 - `Cursors` and the debug menu.
 
 ### Other folders
@@ -109,28 +113,27 @@ run the game (or `./run_tests.sh`) after each edit.
    - Register the scene in `data/scenes.json` with `"kind": "baked"`.
 3. Exits are rectangles. Each one uses one of:
    - `to: <scene id>` with `spawn`;
-   - `to: "world"` with `worldNode` and `road`.
+   - `to: "world"` with `worldSpawn` (a spawn id in `world2.json`).
    NPCs need a preset that has a line in `data/npc_lines.json`.
-4. If it is a town on the world map, set `enter.scene` and `enter.spawnByRoad` on its world node.
+4. If it is a town on the world map, add a location with `enter.scene` (and `spawnFromGate`) to `world2.json`, and give its gate exits a `worldSpawn`.
 5. Check the scene against the Python oracle:
    - `handoff/tools/preview_baked_bin.py`, then `compare_capture.py`;
    - see M5 in `GODOT_PROGRESS.md`.
 
-### A world-map node
+### A world-map location
 
-1. Add the node to `data/world.json → nodes`:
-   - `id`, `name`, `subtitle`, `kind`, `at`;
-   - `banner` (+ `bannerSize`) or `label`;
-   - `icon`;
-   - what happens on arrival: `enter: {scene, spawnByRoad}`, `manorNode`, `rest`, `shop`, or nothing (Leave only).
-2. Add its roads to `edges`:
-   - `a`, `b`, `road`, `hours`, `danger` (0–3), `painted`;
-   - `points`: a polyline from the art;
-   - `length`: within 2% of the polyline, with each end within 16 px of its node.
-3. To make it painted on the map, add it to `handoff/tools/voxel_generator/worldmap_expanded.py` and run
-   `export_world_expanded.py OUT`. That rewrites `bg.png`, `water_mask.png` and `world.json` together.
-4. If a quest points at the node, use `marker: {"world": "<id>"}` in `data/design/quests.json`.
-5. The M6 tests check that every place is reachable from Ashford, and check routes and spawn keys.
+The map art is fixed; a location is a trigger on it.
+1. Add it to `data/world2.json → locations`:
+   - `id`, `name`, `subtitle`, `kind`, `icon`;
+   - `trigger: {center: [x,y,z], radius}` in world units;
+   - `labelScreen`: the banner point in map pixels;
+   - then either `enter: {scene}` (plus `spawnFromGate` for a town), `enter: {manorNode}`, or `panel` (examine
+     text, `rest`, `shop`).
+2. A scene that leads back to the map needs a `returnSpawn` in `spawns`, and the scene's world exit must carry
+   that `worldSpawn`.
+3. If a quest points at it, use `marker: {"world": "<id>"}` in `data/design/quests.json`; the full map draws the
+   route to it.
+4. `tests/test_world2.gd` checks that every trigger and spawn is walkable and reachable with the step rules.
 
 ### A cutscene
 
@@ -180,8 +183,9 @@ percentage is the share of pixels that differ by more than the tolerance.
 | Morlaine rooms (6) | hero hidden, tol 24 | **0.00%** each | With the hero shown: 0.48–0.63% (the hero and the move marker) |
 | Baked interiors (7) | vs the Python oracle, two camera corners each | **0.00–0.07%** | Contact shadows the game depth-tests behind furniture |
 | Ashford views | square, tavern, chapel, park, cemetery | **0.00–0.06%** vs the oracle; **0.00–0.81%** vs the supplied views | The supplied views add a baked moon shadow that the rules don't specify |
-| World map, art only | old and expanded art, tol 0 | **0.00%** | – |
-| World map with UI | vs `world_map_with_ui_1920x1080.png`, tol 24 | **4.76%** | Newer objective text, marching route dots, glyph edges |
+| Walkable world map, art only | 4 camera corners vs crops of `world2_art_3840x2160.png` (×2 nearest), tol 24 | **0.00%** each | – |
+| Walkable world map, ambient on | camera (1440, 780), hero and HUD hidden | **1.05%** | Lamp glow flicker only |
+| World silhouette | Aldric behind Saint Jude's tower, in the Splitwood | Dithered `#0E0C10` silhouette where hidden | – |
 | Battle, command view | debug battle, no UI, vs `battle_command_1920x1080.png`, tol 8 | **0.45%** | Shadows: the spec's two ellipses vs the reference's single ellipse |
 | Oath Strike at 360 ms | vs `battle_strike_1920x1080.png`, tol 8 | **1.60%** | 1.22% is the back skeleton, which the reference moved from its slot; the rest is shadows, sparks and arc edges |
 
@@ -305,6 +309,141 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
   - the climb to 15 takes about 40 fights;
   - growth is linear.
 
+### Consumables (asked for after levelling)
+
+- **One item system, extended.** The game already had consumables (`items.json`), a pack in `GameState.inventory`
+  and an Items command in battle. Those were kept and extended; no second system was added.
+  - `items.json` holds each item's identity and look: id, name, description, icon, category, rarity, target and
+    starting count;
+  - `balance.json` → `consumables` holds every number: healing, Faith and resistance bonuses, duration,
+    `removesStatus`, `corruptionReduction`, `revivePct`, `maxStack`, `usableInCombat`, `usableOutsideCombat`;
+  - `ItemBook` merges the two and validates both at boot. The data check fails loudly on a missing or extra
+    entry, an unknown key, rarity or status, a missing icon, `magicResistanceBonus` written as 15 instead of 0.15,
+    a Holy Water `duration` other than `"battle"`, or a battle-long item marked usable outside battle;
+  - effect text ("Restores 50 HP.") is built from the numbers, so no number is written twice.
+- **Items:**
+
+  | Item | Effect | Battle / outside | Rarity | Start |
+  |---|---|---|---|---|
+  | Health Potion | +50 HP | ✓ / ✓ | Common | 3 |
+  | Greater Health Potion | +100 HP | ✓ / ✓ | Uncommon | 0 |
+  | Holy Water | +3 Faith, +15 points magic resistance, until the battle ends | ✓ / — | Uncommon | 2 |
+  | Greater Holy Water | +5 Faith, +25 points magic resistance, until the battle ends | ✓ / — | Rare | 0 |
+  | Antidote | removes Poison only | ✓ / ✓ | Common | 1 |
+  | Purification Elixir | −15 Corruption, never below 0 | ✓ / ✓ | Rare | 0 |
+  | Smelling Salts (kept) | revives a fallen hero at 25% HP | ✓ / — | Uncommon | 1 |
+  | Ashes of a Holy Martyr (kept, faith_system.md) | −25 Corruption | ✓ / ✓ | Rare | 0 |
+- **Retired items.** `healing_draught` (60 HP) duplicated the Health Potion. `holy_water_vial`, an attack on an
+  unholy foe, clashed with the new protective Holy Water, and Malachai's Holy Water rite already does that job.
+  Both are gone. `formerIds` in `items.json` turns their saved counts into Health Potions and Holy Water on load.
+- **Holy Water, temporary Faith and resistance** (revised by the updated Holy Water design, which replaced the 80%
+  cap and the turn counts):
+  - a dose sets the battle status `holy_water` {battle: true, faith, magic_resist, item}. It has no turn counter.
+    `faith_base` and the ratings are never touched;
+  - effective Faith is base + relics + passives + buffs (Divine Protection, then Holy Water) − Corruption −
+    drained, floored at 0. The Party screen's Faith breakdown has a `holy_water` term;
+  - magic resistance is `clamp(f/(f+12) + bonus, 0, 1)`. `f` is the effective Faith, which already includes the
+    +3, and the bonus (0.15 = +15 points) is added once, after the Faith formula. There is no cap below 100%:
+    `RESIST_CAP` is gone from faith.json, and the data check rejects it if it comes back. Faith alone never
+    reaches 100%; with Holy Water it can (75% + 25% = 100%, 90% + 25% = 100%);
+  - magic damage is `floor(base × (1 − resist × (1 − pierce)))`, at least 1, except that a hit at
+    `resist × (1 − pierce) = 1` does **0**. Guard never turns that 0 into 1, a tether heals nothing, and the hit
+    earns no "hit taken" resource (`TODO(design)`). Boss pierce still gets through 100%;
+  - the classification is the action's own: enemy actions with `"magic": true` (Shadow Bolt, Soul Drain's hit)
+    use it, `power` actions are physical whatever their effects look like. Soul Drain's Faith theft is not damage
+    and still happens at 100%;
+  - curses still roll `1 − clamp(0.50 + 0.07·(Faith − potency), 0.05, 0.95)`, so Holy Water helps there through
+    its Faith only (+3 Faith = 21 points less chance to land). 100% magic resistance is not curse or status
+    immunity;
+  - doses never stack. A stronger dose (Greater over Holy Water) replaces the weaker one: +5, not +8. An equal or
+    weaker dose is refused with "Holy Water is already active." and is not used up: `can_use_item` gives reason
+    `holy_active`, the hero is not offered as a target, and a Holy Water row with nobody left to help is greyed
+    with that message. Strength compares the resistance bonus, then the Faith bonus.
+- **Duration:** until the battle ends. `pass_turn` never ticks it. `BattleState.end_battle()` removes every dose
+  and runs as the outcome is set (win, loss, flight). `BattlePlace._exit_tree` calls it too, so an interrupted
+  battle (a load, quitting to the title, a debug teleport) also cleans up. Statuses are never written back to the
+  party or a save, and the next battle starts without it. A knocked-out hero loses it, as every status ends on
+  death.
+- **Targets:** an item only targets a hero it would help:
+  - a potion: a living hero below max HP (restored = min(healing, max HP − HP), never a revive);
+  - the Antidote: a poisoned hero;
+  - an elixir: a hero with Corruption;
+  - Holy Water: a living hero without an equal or stronger dose;
+  - Smelling Salts: a fallen hero.
+- **In battle:**
+  - Items lists each battle-usable item held, with its icon, count and effect. An item that would help no one
+    is greyed out;
+  - Battle Items now go through `BattleState.can_use_item`: the battle not over, the item held, exactly one valid
+    target. A rejected command uses nothing and spends no turn, and the battle loop asks again. Cancelling never
+    reaches the rules;
+  - an accepted item spends the turn like any action;
+  - timed effects show above each party card: the status name with the turns left, or the Holy Water vial alone
+    (it has no count).
+- **Poison** is now a working status (it was a stub). It does 6% of max HP at the start of the victim's turn,
+  like Burning. `TODO(design)`: no enemy inflicts it yet and its numbers are ours.
+- **Bug fixed along the way:** the battle menu treated any target starting with `all` as "everyone", and `ally`
+  does. So single-ally skills (Divine Protection, Holy Absolution, Last Sacrament, Brace) and items were cast on
+  the whole party. Only `all_…` targets hit everyone now.
+- **Outside battle:** Pause → Items (after Party) shows the pack grouped into Healing, Protection and
+  Purification, each item with its icon, name, count, rarity, description, effect and where it can be used.
+  Confirm picks a hero (only those it helps) and uses the item through `BattleState.use_outside`, the battle's
+  own effect code, then writes HP, Corruption and the pack back. Battle-only items say so instead.
+- **The pack:**
+  - stacks stop at `maxStack` (20) in `GameState.give_item`, which returns how many fit;
+  - empty stacks are removed;
+  - key items have no limit.
+- **Saves** keep the pack as before. Loading now replaces the starting pack instead of adding to it, which fixes
+  a used-up starting stack coming back on load. Stacks are clamped on load. The save version is unchanged.
+- **Icons:** 16×16 pixel art made by `handoff/tools/item_icons/make_item_icons.py` into `godot/assets/items/`,
+  drawn at 2×, 3× and 6× with nearest filtering:
+  - Health Potion: red glass, glowing;
+  - Greater Health Potion: a gilded flask;
+  - Holy Water: a blue-white vial with a gold cross;
+  - Greater Holy Water: an ornate gold vial with a golden-white glow;
+  - Antidote: a green bottle;
+  - Purification Elixir: a pale violet and silver bottle;
+  - Smelling Salts: an amber jar;
+  - Ashes of a Holy Martyr: a gold reliquary.
+- **Acquisition:** the game has no shop, loot table or battle drop yet. The world map's Trade action still says
+  "nothing to sell". `TODO(design)`: once a shop or loot table exists, it should read `rarity`:
+  - common: Health Potion, Antidote;
+  - uncommon: Holy Water, Greater Health Potion;
+  - rare: Greater Holy Water, Purification Elixir.
+
+  Until then the starting pack and the debug menu are the only sources.
+- **Name clash kept:** Malachai's rite `smite` is also called "Holy Water" (skills.json). It sits under Rites,
+  the item under Items. `TODO(design)`: rename one if it confuses.
+
+### World exploration (W1–W5)
+
+- **Body radius:** the collision radius is min(radius, half a cell) = 2 units.
+  - With the data's 3, the marsh and the Undercroft stairs are cut off, because their passages are one cell wide.
+  - `World2Rules.body_radius` has a `TODO(design)`.
+- **Step rule and A\*:** `AStarGrid2D` cannot forbid single edges.
+  - A path that breaks the step rule is retried with the breaking cell made solid, up to a limit.
+  - About 600 cliff edges in the map break the rule.
+- **The prologue's `road_to_manor`:** it still leads into Ashford town at the chapel door, with "First light" and
+  06:00, because you asked for that after M8.
+  - The world prompt sends it to `new_game_after_prologue` (`ashford_gate_south`) on the map.
+  - Leaving town by the south gate lands there, so the map flow is the same one step later.
+- **Light glows:** the sizes are radius × 0.5 (outer) and × 0.25 (inner), at strength 0.10 (`TODO(design)`). Red
+  lights (r > 1.8 g) pulse; the others flicker.
+- **Formation slots:** wraiths go in the back row and the others in front, filling `E_front_1..` then `E_back_1..`
+  (`TODO(design)`).
+- **Map screen:**
+  - region-name banners are not drawn, only discovered locations;
+  - the info panel sits beside the banner;
+  - Q toggles the legend;
+  - "Travel here" is offered only at rest locations, as the prompt says.
+- **HUD:** the region panel fades out while the location card shows, so the two are not stacked.
+- **Pause menu:** a "World map" row, shown only on the world map.
+- **Grid-blocked spots:** none. Every walkable cell is reachable from the Ashford east gate under the step rule
+  (291,207 cells).
+- **Known limits, as the prompt says:**
+  - the walker is the handoff's placeholder sheet;
+  - the art is night only and is not tinted by time;
+  - footsteps are audio hooks with no sounds.
+
 ### Pause, quests and fonts (M8)
 
 - The pause menu adds Quests to the spec's five rows, and Rest only at rest points.
@@ -326,6 +465,8 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 - `assets/sprites/npc/npc_aldric.png` and `player_aldric_idle.png`: in Ashford, Aldric is drawn with his hero
   sprite and its walk frames.
 - The first world map: its art and references moved to `reference/world/` when the expanded map replaced it.
+- The node-and-road world map (`data/world.json`, `assets/world/`): kept on disk, but no scene, test or flow uses it
+  since the walkable map (W1–W5). `world.json`'s data check is gone; `encounters.json` is still validated.
 
 ### Legacy rules or reference details not followed
 
@@ -350,7 +491,8 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
   - audio;
   - day and dusk art;
   - other arenas, bosses and the §5 casters;
-  - milestone rewards past level 3, the shop and the Confession shrine;
+  - milestone rewards past level 3, the shop (and any loot table for consumables), enemies that poison, and the
+    Confession shrine;
   - side-quest content;
   - re-staging the prologue;
   - real art for the 53 placeholder Morlaine rooms.
@@ -364,7 +506,7 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 
 | Preset | Output | Checked |
 |---|---|---|
-| Linux | `TheAshenVow.x86_64` + `.pck` | `--verify-export` OK (34 JSON, 8 .bin, 33 data images). The full flow plays in the debug export via `--drive`. |
+| Linux | `TheAshenVow.x86_64` + `.pck` | `--verify-export` OK (35 JSON, 9 .bin, 36 data images, after W5). The full flow plays in the debug export via `--drive` (checked before W5). |
 | Windows Desktop | `TheAshenVow.exe` + `.pck` (x86_64) | Exports without errors. Not run: there is no Windows machine here. |
 | macOS | `TheAshenVow.zip` (universal, unsigned) | Exports without errors. Not run. It needs signing or notarising before distribution. |
 | Web | `index.html` + `.wasm` + `.pck` (no threads, so no special headers are needed) | In headless Chromium: `--verify-export` OK, and the title screen renders. |

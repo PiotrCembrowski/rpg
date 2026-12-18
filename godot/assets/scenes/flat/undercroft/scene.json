@@ -213,7 +213,7 @@
   {
    "id": "stairs_up",
    "to": "world",
-   "worldNode": "undercroft",
+   "worldSpawn": "undercroft_stairs",
    "polygon": [
     [
      352,

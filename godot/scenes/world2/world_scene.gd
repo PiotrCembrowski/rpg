@@ -1,0 +1,560 @@
+class_name WorldScene
+extends BakedScene
+## The explorable world map (world2.json; it replaces section 11's point-to-point map).
+## Aldric walks it like the Ashford town scene, whose engine this extends: the chunked
+## background, the depth-tested actor with its contact shadow and light tint, and the
+## lagging camera all come from BakedScene / BakedActor / BakedRules. On top: terrain
+## speeds and step rules, a dead-zone camera on a 960×540 stage, the 16×24 walker,
+## the forest silhouette and marsh wading, location triggers, regions, discovery, random
+## encounters, walking time and autosaves. Targets:
+##   {"world": {"spawn": id}} · {"world": {"pos": [x, y, z], "facing": row}}
+##   extra keys: "art_only" (no player, no UI, no ambient: capture compare), "camera": [x, y]
+##   (a fixed camera corner), "seed".
+
+const SCENE_ID: String = "world2"
+## Sprite centre above the feet: the camera follows this point.
+const BODY_LIFT: float = 11.0
+const REGION_HOLD_S: float = 0.5
+const AUTOSAVE_HOURS: float = 2.0
+const FLASH_S: float = 0.4
+const RIPPLE_PERIOD: float = 0.6
+const RIPPLE_COLOR := Color(0x9A / 255.0, 0xB0 / 255.0, 0xC4 / 255.0, 0.6)
+## Distance between footstep sounds (world units).
+const STRIDE: float = 14.0
+const ROW_DIRECTION: Dictionary[String, String] = {"down": "s", "left": "w", "right": "e", "up": "n"}
+
+## The parsed world2.json, its grid and depth: shared by every visit (the A* grid of a
+## million cells takes a moment to build).
+static var _shared: Dictionary = {}
+
+var locations: Array = []
+var regions: Array = []
+var row: String = "down"
+var region: Dictionary = {}
+var trigger: Dictionary = {}
+var art_only: bool = false
+var rng := RandomNumberGenerator.new()
+var encounter_clock: World2Rules.EncounterClock
+## Seconds left in which no encounter rolls (after arriving or a battle).
+var grace: float = 0.0
+var encountering: bool = false
+var hud: World2Hud
+var fx: World2Fx
+var ripple: RippleDraw
+var deadzone: Vector2 = Vector2(48, 28)
+var walk_speed: float = 56.0
+var run_mult: float = 1.6
+var _region_pending: String = ""
+var _region_t: float = 0.0
+var _hours_pending: float = 0.0
+var _hours_since_save: float = 0.0
+var _stride: float = 0.0
+var _flash_layer: CanvasLayer
+var _flash_rect: ColorRect
+
+
+# --- loading -------------------------------------------------------------------
+
+## world2.json, its depth and walk grid, built once per run.
+static func shared() -> Dictionary:
+	if not _shared.is_empty():
+		return _shared
+	var d: Dictionary = Data.doc("world2").duplicate()
+	d["_path"] = Data.path_of("world2")
+	var w: Dictionary = d["walk"]
+	var grid: BakedRules.WalkGrid = World2Rules.make_grid(d, _img(str(w["image"])), _img(str(w["terrain"])), _img(str(w["floor"])))
+	grid.nav_grid(World2Rules.body_radius(d))
+	var dp: Dictionary = d["depth"]
+	_shared = {"data": d, "grid": grid, "depth": BakedDepth.from_file(str(dp["bin"]), int(dp["width"]), int(dp["height"])),
+		"lights": World2Rules.lights(d)}
+	_shared["light_index"] = BakedRules.LightIndex.new(_shared["lights"])
+	return _shared
+
+
+static func _img(path: String) -> Image:
+	var img: Image = (load(path) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	return img
+
+
+func _load(t: Dictionary) -> void:
+	scene_id = SCENE_ID
+	var sh: Dictionary = shared()
+	data = sh["data"]
+	grid = sh["grid"]
+	depth = sh["depth"]
+	lights = sh["lights"]
+	light_index = sh["light_index"]
+	proj = World2Rules.PROJ
+	image_size = Vector2i(int(data["size"][0]), int(data["size"][1]))
+	ambient = data["ambient"]["color"]
+	locations = data["locations"]
+	regions = data["regions"]
+	stage_size = Vector2i(int(data["stage"]["size"][0]), int(data["stage"]["size"][1]))
+	camera_lift = BODY_LIFT
+	camera_lerp = float(data["camera"]["follow"])
+	deadzone = Vector2(float(data["camera"]["deadzone"][0]), float(data["camera"]["deadzone"][1]))
+	body_radius = World2Rules.body_radius(data)
+	walk_speed = float(data["player"]["walkSpeed"])
+	run_mult = float(data["player"]["runMult"])
+	art_only = bool(t.get("art_only", false))
+	rng.seed = int(t.get("seed", Time.get_ticks_usec()))
+	if Fx.capture_mode:
+		rng.seed = 1
+	encounter_clock = World2Rules.EncounterClock.new(float(data["encounters"]["rollEveryUnits"]))
+	grace = float(data["encounters"]["graceSeconds"])
+
+
+func _build_world() -> void:
+	super._build_world()
+	if not art_only:
+		fx = World2Fx.new()
+		fx.name = "Ambient"
+		fx.z_index = 3
+		world_root.add_child(fx)
+		fx.setup(self)
+	ripple = RippleDraw.new()
+	ripple.name = "Ripple"
+	ripple.scene = self
+	ripple.z_index = 3000
+	world_root.add_child(ripple)
+	_flash_layer = CanvasLayer.new()
+	_flash_layer.layer = 5
+	stage.add_to_stage(_flash_layer)
+	_flash_rect = ColorRect.new()
+	_flash_rect.size = Vector2(stage_size)
+	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/dither_tint.gdshader")
+	_flash_rect.material = m
+	_flash_rect.visible = false
+	_flash_layer.add_child(_flash_rect)
+
+
+func _build_hero(t: Dictionary) -> void:
+	hero = BakedActor.new("player")
+	var pl: Dictionary = data["player"]
+	hero.feet_row = int(pl["feetRow"])
+	hero.set_shadow_size(Vector2i(int(pl["shadow"][0]), int(pl["shadow"][1])))
+	hero.set_silhouette(true)
+	hero.set_animations(walker_animations(pl))
+	var p: Vector3 = spawn_point(t)
+	var free: Vector2 = grid.nearest_free(Vector2(p.x, p.y), body_radius)
+	hero.sim = Vector3(free.x, free.y, grid.floor_at(free.x, free.y))
+	var w: Variant = t.get("world")
+	if w is Dictionary and ROW_DIRECTION.has(str(w.get("facing", ""))):
+		row = str(w["facing"])
+	hero.facing = ROW_DIRECTION[row]
+	actors_root.add_child(hero)
+	if art_only:
+		hero.visible = false
+
+
+## The walker sheet cut into frames (rows down/left/right/up; idle, then the walk frames).
+static func walker_animations(pl: Dictionary) -> AnimationSet:
+	var sheet: Image = _img(str(pl["sheet"]))
+	var fw: int = int(pl["frame"][0])
+	var fh: int = int(pl["frame"][1])
+	var a := AnimationSet.new()
+	a.fps = float(pl["fps"])
+	var rows: Array = pl["rows"]
+	var ncols: int = (pl["cols"] as Array).size()
+	for r: int in rows.size():
+		var dir: String = ROW_DIRECTION[str(rows[r])]
+		var idle: Array[Texture2D] = []
+		var walk: Array[Texture2D] = []
+		for c: int in ncols:
+			var tex := ImageTexture.create_from_image(sheet.get_region(Rect2i(c * fw, r * fh, fw, fh)))
+			if c == 0:
+				idle.append(tex)
+			else:
+				walk.append(tex)
+		a.add("idle", dir, idle)
+		a.add("walk", dir, walk)
+		if r == 0:
+			a.fallback = idle[0]
+	return a
+
+
+func _build_ui() -> void:
+	super._build_ui()
+	if art_only:
+		return
+	hud = World2Hud.new()
+	hud.scene = self
+	ui.add_child(hud)
+	ui.move_child(hud, 0)
+
+
+## {"world": {"pos": [...]}} or {"world": {"spawn": id}}; else the east gate of Ashford.
+func spawn_point(t: Dictionary) -> Vector3:
+	var w: Variant = t.get("world", {})
+	if w is Dictionary:
+		if w.get("pos") is Array:
+			var a: Array = w["pos"]
+			return Vector3(float(a[0]), float(a[1]), float(a[2]) if a.size() > 2 else 0.0)
+		if data["spawns"].has(str(w.get("spawn", ""))):
+			return World2Rules.spawn(data, str(w["spawn"]))
+	return World2Rules.spawn(data, PlaceTargets.DEFAULT_WORLD_SPAWN)
+
+
+func _entered(t: Dictionary) -> void:
+	if t.get("camera") is Array:  # capture compare: a fixed top-left corner in map pixels
+		cam_pos = Vector2(float(t["camera"][0]), float(t["camera"][1]))
+		_cam_fixed = true
+	else:
+		cam_pos = clamp_camera(BakedRules.project(proj, hero.sim) - Vector2(0, camera_lift) - Vector2(stage_size) / 2.0)
+	_apply_camera()
+	_update_actors(0.0)
+	region = World2Rules.region_at(regions, hero.sim.x, hero.sim.y)
+	_region_pending = str(region.get("id", ""))
+	trigger = World2Rules.trigger_at(locations, hero.sim.x, hero.sim.y)
+	if not trigger.is_empty():
+		GameState.discover(str(trigger["id"]))
+	_update_location()
+	if not art_only and (not Fx.capture_mode or t.get("card", false)):
+		card.show_card(str(region.get("name", "")), "", Fx.capture_mode)
+
+
+func arrived() -> void:
+	grace = float(data["encounters"]["graceSeconds"])
+
+
+func allows_autosave() -> bool:
+	return control_enabled and not encountering and not art_only
+
+
+func allows_save() -> bool:
+	return allows_autosave() and GameState.busy_reason.is_empty()
+
+
+## Rest from the pause menu where a rest location's trigger holds the feet.
+func can_rest() -> bool:
+	return allows_save() and bool(trigger.get("rest", false))
+
+
+## Back here, as he stands now (after a battle).
+func return_target() -> Dictionary:
+	return {"world": {"pos": [snappedf(hero.sim.x, 0.01), snappedf(hero.sim.y, 0.01), snappedf(hero.sim.z, 0.01)], "facing": row}}
+
+
+func _update_location() -> void:
+	GameState.location = {"kind": "world", "world": return_target()["world"], "name": str(region.get("name", ""))}
+
+
+# --- per frame ---------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if not frozen:
+		_clock += delta
+	var active: bool = not frozen and not art_only and not Router.busy and control_enabled and not encountering \
+		and not _modal_open() and not get_tree().paused
+	walking = false
+	if active:
+		_move_player(delta)
+		grace = maxf(0.0, grace - delta)
+	_update_actors(delta)
+	_update_wading()
+	if not _cam_fixed:
+		var k: float = 1.0 - pow(1.0 - camera_lerp, delta * 60.0)
+		cam_pos = cam_pos.lerp(clamp_camera(_camera_target()), k)
+	_apply_camera()
+	if active:
+		_update_trigger()
+		_update_prompt()
+		_update_region(delta)
+	elif not art_only:
+		prompt.hide_prompt()
+	if not art_only:
+		_update_location()
+	ripple.queue_redraw()
+
+
+## Keyboard / gamepad (screen → world as in town) or the click path; terrain speed,
+## the step rule and sliding collision; the walk advances time, encounters and steps.
+func _move_player(delta: float) -> void:
+	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var factor: float = grid.speed_at(hero.sim.x, hero.sim.y) * (run_mult if Input.is_action_pressed("run") else 1.0)
+	var speed: float = walk_speed * factor
+	var step := Vector2.ZERO
+	if v != Vector2.ZERO:
+		_cancel_order()
+		step = BakedRules.screen_to_world_dir(v) * speed * delta
+	elif not path.is_empty():
+		var at := Vector2(hero.sim.x, hero.sim.y)
+		var to: Vector2 = path[0]
+		var d: float = at.distance_to(to)
+		var s: float = speed * delta
+		step = (to - at) if d <= s else (to - at) / d * s
+		if d <= s:
+			path.remove_at(0)
+			if path.is_empty():
+				marker = Vector3.INF
+				marker_node.queue_redraw()
+	if step != Vector2.ZERO:
+		var at := Vector2(hero.sim.x, hero.sim.y)
+		var moved: Vector2 = grid.move_circle(at, step, body_radius)
+		var dist: float = at.distance_to(moved)
+		if dist < 1e-4 and not path.is_empty():
+			_cancel_order()
+		hero.sim.x = moved.x
+		hero.sim.y = moved.y
+		row = World2Rules.facing_row(step, row)
+		hero.facing = ROW_DIRECTION[row]
+		walking = dist > 1e-4
+		if walking:
+			hero.anim_t += delta * factor
+			walked(dist)
+	var fz: float = grid.floor_at(hero.sim.x, hero.sim.y)
+	hero.sim.z = lerpf(hero.sim.z, fz, minf(1.0, delta / BakedRules.Z_EASE_S)) if absf(fz - hero.sim.z) > 0.01 else fz
+
+
+## After `dist` units on foot: time, footsteps, the encounter roll, the 2-hour autosave.
+func walked(dist: float) -> void:
+	var h: float = dist * float(data["time"]["hoursPerUnit"])
+	_hours_pending += h
+	_hours_since_save += h
+	if _hours_pending >= 1.0 / 60.0:
+		GameState.advance_hours(_hours_pending)
+		_hours_pending = 0.0
+	_stride += dist
+	if _stride >= STRIDE:
+		_stride -= STRIDE
+		var tdef: Dictionary = World2Rules.terrain_def(data, grid.terrain_at(hero.sim.x, hero.sim.y))
+		Audio.sfx("step_" + str(tdef.get("footstep", "grass")))
+	var code: int = grid.terrain_at(hero.sim.x, hero.sim.y)
+	if encounter_clock.advance(dist, encounters_allowed(), World2Rules.encounter_chance(data, danger(), code, Debug.encounter_rate), rng):
+		ambush()
+		return
+	if _hours_since_save >= AUTOSAVE_HOURS and allows_save() and not Fx.capture_mode:
+		_hours_since_save = 0.0
+		SaveService.autosave()
+
+
+func danger() -> int:
+	return int(World2Rules.region_at(regions, hero.sim.x, hero.sim.y).get("danger", 0))
+
+
+## No rolls with encounters off, in the grace time, on bridges, inside a location, in UI.
+func encounters_allowed() -> bool:
+	if Debug.encounters_off or grace > 0.0 or encountering or _modal_open():
+		return false
+	if not GameState.busy_reason.is_empty() or not control_enabled:
+		return false
+	if grid.terrain_at(hero.sim.x, hero.sim.y) == World2Rules.code_of("bridge"):
+		return false
+	return World2Rules.trigger_at(locations, hero.sim.x, hero.sim.y).is_empty()
+
+
+## Marsh: the bottom rows are under water; a ripple ring at the feet while moving.
+func _update_wading() -> void:
+	var tdef: Dictionary = World2Rules.terrain_def(data, grid.terrain_at(hero.sim.x, hero.sim.y))
+	hero.wade_rows = int(tdef.get("wading", 0))
+
+
+func _camera_target() -> Vector2:
+	var centre: Vector2 = cam_pos + Vector2(stage_size) / 2.0
+	var target: Vector2 = BakedRules.project(proj, hero.sim) - Vector2(0, camera_lift)
+	return World2Rules.deadzone_centre(centre, target, deadzone) - Vector2(stage_size) / 2.0
+
+
+## Discovery the first time a trigger holds the feet.
+func _update_trigger() -> void:
+	var l: Dictionary = World2Rules.trigger_at(locations, hero.sim.x, hero.sim.y)
+	if str(l.get("id", "")) == str(trigger.get("id", "")):
+		return
+	trigger = l
+	if not l.is_empty() and GameState.discover(str(l["id"])):
+		Toast.show_on(ui, Data.text("world2.discovered") % str(l["name"]))
+
+
+## A new region shows its card once it has held for half a second.
+func _update_region(delta: float) -> void:
+	var r: Dictionary = World2Rules.region_at(regions, hero.sim.x, hero.sim.y)
+	var id: String = str(r.get("id", ""))
+	if id == str(region.get("id", "")):
+		_region_pending = id
+		return
+	if id != _region_pending:
+		_region_pending = id
+		_region_t = 0.0
+	_region_t += delta
+	if _region_t >= REGION_HOLD_S:
+		region = r
+		card.show_card(str(r.get("name", "")), "")
+
+
+# --- interaction ---------------------------------------------------------------
+
+## "Enter Ashford", "Look around: The Fallen Shrine"; "" where there is nothing to do.
+static func prompt_text(l: Dictionary) -> String:
+	if l.is_empty():
+		return ""
+	if l.get("enter") is Dictionary:
+		return Data.text("world2.enter") % str(l["name"])
+	if l.get("panel", false):
+		return Data.text("world2.look") % str(l["name"])
+	return ""
+
+
+func _update_prompt() -> void:
+	var text: String = prompt_text(trigger)
+	if text.is_empty():
+		prompt.hide_prompt()
+		return
+	var head: Vector2 = bg_to_stage(BakedRules.project(proj, hero.sim)) + Vector2(0, -float(hero.size().y) + 2.0)
+	prompt.show_prompt(text, stage.stage_to_ui(head))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if art_only or not control_enabled or frozen or Router.busy or encountering or _modal_open():
+		return
+	if hud != null:
+		hud.poke()
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var sp: Vector2 = stage.ui_to_stage(event.position)
+		if Rect2(Vector2.ZERO, Vector2(stage_size)).has_point(sp):
+			click_at(stage_to_bg(sp))
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("interact"):
+		interact()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("map"):
+		open_map()
+		get_viewport().set_input_as_handled()
+
+
+## Click to move: the floor under the click (three passes from his height), A* weighted
+## by terrain speed, smoothed by line of sight; the gold marker at the goal.
+func click_at(bg: Vector2) -> bool:
+	_cancel_order()
+	var w: Vector3 = World2Rules.click_to_floor(grid, bg, hero.sim.z)
+	return order_move(Vector2(w.x, w.y))
+
+
+## E inside a trigger: enter the place, or open its panel.
+func interact() -> void:
+	var l: Dictionary = trigger
+	if l.is_empty():
+		return
+	var e: Variant = l.get("enter")
+	if e is Dictionary:
+		_cancel_order()
+		prompt.hide_prompt()
+		Router.go(enter_target(l, hero.sim))
+	elif l.get("panel", false):
+		_cancel_order()
+		prompt.hide_prompt()
+		var p := LocationPanel.new(l)
+		p.rest_chosen.connect(rest)
+		ui.add_child(p)
+
+
+## Where entering a location leads: Ashford at the gate nearest to p, a scene's start,
+## or the manor node (Morlaine's estate gate, E1).
+static func enter_target(l: Dictionary, p: Vector3) -> Dictionary:
+	var e: Dictionary = l["enter"]
+	if e.has("manorNode"):
+		return {"manor": str(e["manorNode"]), "from": "world"}
+	var t: Dictionary = {"scene": str(e["scene"]), "from": "world"}
+	if e.get("spawnFromGate", false):
+		t["spawn"] = World2Rules.nearest_gate(Data.doc("world2"), p)["town"]
+	return t
+
+
+## Rest: the next 06:00, HP restored, autosave.
+func rest() -> void:
+	GameState.rest_until_morning()
+	SaveService.autosave()
+	Toast.show_on(ui, Data.text("world.rested"), GameState.clock_text())
+
+
+func open_map() -> void:
+	if _modal_open():
+		return
+	_cancel_order()
+	prompt.hide_prompt()
+	var m := World2MapScreen.new(self)
+	ui.add_child(m)
+
+
+## Fast travel (map screen): time for the path, no encounters, arrival beside the trigger.
+func travel_to(l: Dictionary) -> bool:
+	var goal: Vector2 = arrival_point(l)
+	var p: PackedVector2Array = grid.find_path(Vector2(hero.sim.x, hero.sim.y), goal, body_radius)
+	if p.is_empty():
+		return false
+	var length: float = BakedRules.WalkGrid.path_length(Vector2(hero.sim.x, hero.sim.y), p)
+	GameState.advance_hours(length * float(data["time"]["hoursPerUnit"]))
+	_cancel_order()
+	Router.go({"world": {"pos": [goal.x, goal.y, grid.floor_at(goal.x, goal.y)], "facing": "down"}})
+	return true
+
+
+## The walkable spot nearest to a location's trigger centre (fast-travel arrival).
+func arrival_point(l: Dictionary) -> Vector2:
+	var c: Array = l["trigger"]["center"]
+	return grid.nearest_free(Vector2(float(c[0]), float(c[1])), body_radius)
+
+
+# --- encounters ----------------------------------------------------------------
+
+## Stop, a 0.4 s flash (white pulse on Aldric, dithered tint on screen), then battle with a
+## random formation of the danger's pool in the graveyard arena.
+func ambush() -> void:
+	if encountering:
+		return
+	encountering = true
+	_cancel_order()
+	walking = false
+	prompt.hide_prompt()
+	var bt: Dictionary = encounter_target()
+	_flash_rect.visible = true
+	var t: float = 0.0
+	while t < FLASH_S and is_inside_tree():
+		var k: float = sin(PI * t / FLASH_S)
+		hero.set_flash(k)
+		(_flash_rect.material as ShaderMaterial).set_shader_parameter("amount", k)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	if not is_inside_tree():
+		return
+	hero.set_flash(0.0)
+	_flash_rect.visible = false
+	Router.go(bt)
+
+
+## The battle for an encounter here: a formation from pools[danger] in the graveyard arena,
+## returning to this exact spot.
+func encounter_target() -> Dictionary:
+	var pools: Dictionary = data["encounters"]["pools"]
+	var forms: Array = pools.get(str(clampi(danger(), 1, 3)), [])
+	var form: Array = forms[rng.randi_range(0, forms.size() - 1)]
+	return {"battle": {"enemies": form, "arena": "graveyard"}, "return": return_target()}
+
+
+# --- drawing ---------------------------------------------------------------------
+
+## The marsh ripple: a 2-pixel ring at the feet that grows every RIPPLE_PERIOD while moving.
+class RippleDraw:
+	extends Node2D
+	var scene: WorldScene
+
+	func _draw() -> void:
+		if scene == null or scene.hero == null or scene.hero.wade_rows <= 0 or not scene.walking:
+			return
+		var p: Vector2 = BakedRules.project(scene.proj, scene.hero.sim).floor()
+		var k: float = fmod(scene._clock, RIPPLE_PERIOD) / RIPPLE_PERIOD
+		var rx: float = 3.0 + 6.0 * k
+		var ry: float = maxf(1.0, rx / 2.0)
+		var c := Color(RIPPLE_COLOR, RIPPLE_COLOR.a * (1.0 - 0.6 * k))
+		var n: int = 28
+		var last := Vector2i(-99999, -99999)
+		for i: int in n:
+			var a: float = TAU * i / n
+			var q := Vector2i(roundi(p.x + cos(a) * rx), roundi(p.y + sin(a) * ry))
+			if q != last:
+				draw_rect(Rect2(Vector2(q), Vector2(2, 1)), c)
+				last = q

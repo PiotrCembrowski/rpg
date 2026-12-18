@@ -77,18 +77,23 @@ func physical_damage(attack: float, power: float, defense: float, variance: floa
 	return maxi(1, int(floor(raw + 1e-9)))
 
 
-## Faith resistance to magic: min(RESIST_CAP, faith / (faith + FAITH_K)).
-func magic_resist(f: float) -> float:
+## Resistance to magic: clamp(faith / (faith + FAITH_K) + bonus, 0, 1). The Faith term is the
+## base; `bonus` is a temporary modifier added after it (Holy Water: 0.15 means +15 percentage
+## points, not ×1.15). Faith alone never reaches 1; with a bonus the sum can be exactly 100%.
+func magic_resist(f: float, bonus: float = 0.0) -> float:
 	var k: float = float(faith.get("FAITH_K", 12))
-	var cap: float = float(faith.get("RESIST_CAP", 0.8))
-	if f <= 0.0:
-		return 0.0
-	return minf(cap, f / (f + k))
+	var base: float = 0.0 if f <= 0.0 else f / (f + k)
+	return clampf(base + maxf(0.0, bonus), 0.0, 1.0)
 
 
-## max(1, floor(base × (1 − resist × (1 − pierce)))).
-func magic_damage(base: float, f: float, pierce: float = 0.0) -> int:
-	return maxi(1, int(floor(base * (1.0 - magic_resist(f) * (1.0 - pierce)) + 1e-9)))
+## floor(base × (1 − resist × (1 − pierce))), at least 1, resist as in magic_resist. When
+## resist × (1 − pierce) reaches 1 (100% resistance, no pierce) the hit does no damage at all.
+## Only hits classed as magical use this; physical hits never do, whatever their effects look like.
+func magic_damage(base: float, f: float, pierce: float = 0.0, bonus: float = 0.0) -> int:
+	var cut: float = magic_resist(f, bonus) * (1.0 - clampf(pierce, 0.0, 1.0))
+	if cut >= 1.0 - 1e-9:
+		return 0
+	return maxi(1, int(floor(base * (1.0 - cut) + 1e-9)))
 
 
 ## clamp(0.50 + 0.07 × (faith − potency), 0.05, 0.95): the chance a target RESISTS a status

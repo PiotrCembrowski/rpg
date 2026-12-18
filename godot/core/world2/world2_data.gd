@@ -1,0 +1,158 @@
+class_name World2Data
+extends RefCounted
+## Validation of world2.json, the explorable world map (it replaces section 11's world.json).
+
+const LOCATION_KINDS: Array[String] = ["town", "location", "dungeon", "landmark", "quest", "ancient"]
+const ICONS: Array[String] = ["main_quest", "side_quest", "location", "dungeon", "shop", "rest", "ancient"]
+const SPAWNS: Array[String] = ["ashford_gate_church", "ashford_gate_east", "ashford_gate_south",
+	"undercroft_stairs", "morlaine_gate", "new_game_after_prologue"]
+
+
+static func validate_doc(data: Node) -> PackedStringArray:
+	return validate(data.doc("world2"), data.path_of("world2"), data.scene_ids(), data.manor(), data.doc("enemies"),
+		data.quests())
+
+
+static func validate(d: Dictionary, path: String, scene_ids: PackedStringArray, manor: Dictionary,
+		enemies: Dictionary, quests: Array) -> PackedStringArray:
+	var c := DataCheck.new(path)
+	if d.is_empty():
+		c.fail("", "empty or missing")
+		return c.errors
+	c.vec(d.get("size"), 2, "size")
+	var ch: Dictionary = c.dict(d.get("chunks"), "chunks")
+	for k: String in ["size", "cols", "rows"]:
+		c.num(ch, k, "chunks")
+	if ch.has("dir") and ch.has("pattern"):
+		for row: int in int(ch.get("rows", 0)):
+			for col: int in int(ch.get("cols", 0)):
+				c.res_file(str(ch["dir"]) + "/" + str(ch["pattern"]).replace("{row}", str(row)).replace("{col}", str(col)), "chunks")
+	var dp: Dictionary = c.dict(d.get("depth"), "depth")
+	var bin: String = c.str_of(dp, "bin", "depth")
+	c.res_file(bin, "depth.bin")
+	if FileAccess.file_exists(bin):
+		var f := FileAccess.open(bin, FileAccess.READ)
+		if f != null and f.get_length() != int(dp.get("width", 0)) * int(dp.get("height", 0)) * 2:
+			c.fail("depth.bin", "%d bytes, expected width × height × 2" % f.get_length())
+	var w: Dictionary = c.dict(d.get("walk"), "walk")
+	for k: String in ["image", "terrain", "floor"]:
+		c.res_file(c.str_of(w, k, "walk"), "walk." + k)
+	for k: String in ["cell", "stepUp", "stepUpPaved"]:
+		c.num(w, k, "walk")
+	c.vec(w.get("grid"), 2, "walk.grid")
+	var codes: Dictionary = c.dict(w.get("terrainCodes"), "walk.terrainCodes")
+	for i: int in World2Rules.TERRAIN_CODES.size():
+		if str(codes.get(str(i), "")) != World2Rules.TERRAIN_CODES[i]:
+			c.fail("walk.terrainCodes." + str(i), "expected " + World2Rules.TERRAIN_CODES[i])
+	var terr: Dictionary = c.dict(d.get("terrain"), "terrain")
+	for n: String in World2Rules.TERRAIN_CODES.slice(1):
+		var t: Dictionary = c.dict(terr.get(n), "terrain." + n)
+		c.num(t, "speed", "terrain." + n)
+		c.num(t, "encounter", "terrain." + n)
+		if float(t.get("speed", 0)) <= 0.0:
+			c.fail("terrain." + n + ".speed", "must be > 0")
+	var pl: Dictionary = c.dict(d.get("player"), "player")
+	c.res_file(c.str_of(pl, "sheet", "player"), "player.sheet")
+	c.vec(pl.get("frame"), 2, "player.frame")
+	c.vec(pl.get("shadow"), 2, "player.shadow")
+	for k: String in ["feetRow", "walkSpeed", "runMult", "radius", "fps"]:
+		c.num(pl, k, "player")
+	if pl.get("rows") != World2Rules.ROWS:
+		c.fail("player.rows", "expected %s" % [World2Rules.ROWS])
+	if c.arr(pl.get("cols"), "player.cols").size() < 2:
+		c.fail("player.cols", "needs idle and walk frames")
+	c.vec(c.dict(d.get("stage"), "stage").get("size"), 2, "stage.size")
+	var cam: Dictionary = c.dict(d.get("camera"), "camera")
+	c.num(cam, "follow", "camera")
+	c.vec(cam.get("deadzone"), 2, "camera.deadzone")
+	var amb: Dictionary = c.dict(d.get("ambient"), "ambient")
+	c.vec(amb.get("color"), 3, "ambient.color")
+	var ls: Array = c.arr(amb.get("lights"), "ambient.lights")
+	for i: int in ls.size():
+		var l: Dictionary = c.dict(ls[i], "ambient.lights[%d]" % i)
+		c.vec(l.get("pos"), 3, "ambient.lights[%d].pos" % i)
+		c.vec(l.get("color"), 3, "ambient.lights[%d].color" % i)
+		c.num(l, "radius", "ambient.lights[%d]" % i)
+	c.res_file(c.str_of(amb, "waterMask", "ambient"), "ambient.waterMask")
+	var bats: Dictionary = c.dict(amb.get("bats"), "ambient.bats")
+	c.vec(bats.get("center"), 2, "ambient.bats.center")
+	c.vec(bats.get("radius"), 2, "ambient.bats.radius")
+	var spawns: Dictionary = c.dict(d.get("spawns"), "spawns")
+	for id: String in SPAWNS:
+		if not spawns.has(id):
+			c.fail("spawns." + id, "missing")
+	for id: String in spawns:
+		c.vec(spawns[id], 3, "spawns." + id)
+	var manor_ids: Dictionary[String, bool] = {}
+	for m: Variant in manor.get("nodes", []):
+		if m is Dictionary:
+			manor_ids[str(m.get("id", ""))] = true
+	var loc_ids: Dictionary[String, bool] = {}
+	var locs: Array = c.arr(d.get("locations"), "locations")
+	for i: int in locs.size():
+		var f: String = "locations[%d]" % i
+		var l: Dictionary = c.dict(locs[i], f)
+		var id: String = c.str_of(l, "id", f)
+		if loc_ids.has(id):
+			c.fail(f + ".id", "duplicate id " + id)
+		loc_ids[id] = true
+		c.str_of(l, "name", f)
+		if str(l.get("kind", "")) not in LOCATION_KINDS:
+			c.fail(f + ".kind", "unknown kind %s" % l.get("kind"))
+		if l.has("icon") and str(l["icon"]) not in ICONS:
+			c.fail(f + ".icon", "unknown icon %s" % l["icon"])
+		var tr: Dictionary = c.dict(l.get("trigger"), f + ".trigger")
+		c.vec(tr.get("center"), 3, f + ".trigger.center")
+		if float(tr.get("radius", 0)) <= 0.0:
+			c.fail(f + ".trigger.radius", "must be > 0")
+		c.vec(l.get("labelScreen"), 2, f + ".labelScreen")
+		var e: Variant = l.get("enter")
+		if e is Dictionary:
+			if e.has("scene") and not scene_ids.has(str(e["scene"])):
+				c.fail(f + ".enter.scene", "unknown scene %s" % e["scene"])
+			if e.has("manorNode") and not manor_ids.has(str(e["manorNode"])):
+				c.fail(f + ".enter.manorNode", "unknown manor node %s" % e["manorNode"])
+		elif not l.get("panel", false) and str(l.get("kind", "")) != "landmark":
+			c.fail(f, "needs enter or panel")
+		if l.has("returnSpawn") and not spawns.has(str(l["returnSpawn"])):
+			c.fail(f + ".returnSpawn", "unknown spawn %s" % l["returnSpawn"])
+	var regs: Array = c.arr(d.get("regions"), "regions")
+	for i: int in regs.size():
+		var f: String = "regions[%d]" % i
+		var r: Dictionary = c.dict(regs[i], f)
+		c.str_of(r, "name", f)
+		var dg: int = int(r.get("danger", -1))
+		if dg < 0 or dg > 3:
+			c.fail(f + ".danger", "must be 0..3")
+		if i < regs.size() - 1 and c.arr(r.get("poly"), f + ".poly").size() < 3:
+			c.fail(f + ".poly", "needs 3 points or more")
+	var enc: Dictionary = c.dict(d.get("encounters"), "encounters")
+	for k: String in ["rollEveryUnits", "base", "graceSeconds"]:
+		c.num(enc, k, "encounters")
+	var pools: Dictionary = c.dict(enc.get("pools"), "encounters.pools")
+	for dg: String in ["1", "2", "3"]:
+		var forms: Array = c.arr(pools.get(dg), "encounters.pools." + dg)
+		if forms.is_empty():
+			c.fail("encounters.pools." + dg, "empty")
+		for form: Variant in forms:
+			if not (form is Array) or (form as Array).is_empty() or (form as Array).size() > 4:
+				c.fail("encounters.pools." + dg, "a formation is a list of 1–4 enemy ids")
+				continue
+			for en: Variant in form:
+				if not enemies.get("enemies", enemies).has(str(en)):
+					c.fail("encounters.pools." + dg, "unknown enemy %s" % en)
+	c.num(c.dict(d.get("time"), "time"), "hoursPerUnit", "time")
+	var ov: Dictionary = c.dict(d.get("overview"), "overview")
+	c.res_file(c.str_of(ov, "image", "overview"), "overview.image")
+	var obj: Dictionary = c.dict(d.get("objective"), "objective")
+	var quest_ids: Dictionary[String, Dictionary] = {}
+	for q: Variant in quests:
+		if q is Dictionary:
+			quest_ids[str(q.get("id", ""))] = q
+	for q: String in obj:
+		if not quest_ids.has(q):
+			c.fail("objective." + q, "unknown quest")
+		for step: String in obj[q]:
+			if not loc_ids.has(str(obj[q][step])):
+				c.fail("objective.%s.%s" % [q, step], "unknown location %s" % obj[q][step])
+	return c.errors

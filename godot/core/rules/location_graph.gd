@@ -72,10 +72,7 @@ func node(id: String) -> Dictionary:
 func name_of(id: String) -> String:
 	if id.begins_with(WORLD_PREFIX):
 		var wid: String = id.substr(WORLD_PREFIX.length())
-		for n: Dictionary in Data.world().get("nodes", []):
-			if str(n.get("id", "")) == wid:
-				return str(n.get("name", wid))
-		return wid
+		return str(World2Rules.location(Data.doc("world2"), wid).get("name", wid))
 	return str(node(id).get("name", id))
 
 

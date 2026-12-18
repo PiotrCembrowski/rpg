@@ -6,6 +6,8 @@ var show_walk: bool = false
 var show_exits: bool = false
 var show_hotspots: bool = false
 var encounters_off: bool = false
+## World-map encounter chance multiplier (debug menu slider).
+var encounter_rate: float = 1.0
 var _menu: Node = null
 
 signal overlays_changed

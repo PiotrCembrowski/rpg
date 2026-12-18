@@ -45,10 +45,26 @@ var _leaving: bool = false
 var _pending_exit: Dictionary = {}
 var _pending_talk: BakedActor = null
 var _cam_fixed: bool = false
+## The stage, camera lift and camera lag; the world map (WorldScene) sets its own.
+var stage_size: Vector2i = STAGE
+var camera_lift: float = CAMERA_LIFT
+var camera_lerp: float = BakedRules.CAMERA_LERP
+var body_radius: float = BakedRules.BODY_RADIUS
 
 
 func enter(t: Dictionary) -> void:
 	super.enter(t)
+	_load(t)
+	make_stage(stage_size)
+	_build_world()
+	_build_npcs()
+	_build_hero(t)
+	_build_ui()
+	_entered(t)
+
+
+## Reads the scene data, depth and walk grid.
+func _load(t: Dictionary) -> void:
 	scene_id = str(t.get("scene", ""))
 	data = Data.scene_json(scene_id)
 	proj = data["projection"]
@@ -60,12 +76,11 @@ func enter(t: Dictionary) -> void:
 	depth = BakedDepth.from_file(_file(str(data["depth"]["bin"])), image_size.x, image_size.y)
 	grid = BakedRules.WalkGrid.from_images(_image(str(data["walk"]["image"])), _image(str(data["floor"]["image"])),
 		float(data["walk"]["cell"]))
-	grid.nav_grid(BakedRules.BODY_RADIUS)  # built now (~150 ms in the town), not on the first click
-	make_stage(STAGE)
-	_build_world()
-	_build_npcs()
-	_build_hero(t)
-	_build_ui()
+	grid.nav_grid(body_radius)  # built now (~150 ms in the town), not on the first click
+
+
+## After building: exits, the camera, the first frame and the location card.
+func _entered(t: Dictionary) -> void:
 	for e: Dictionary in data.get("exits", []):
 		exits.append({"data": e, "inside": BakedRules.in_rect(e["rect"], hero.sim)})
 	GameState.mark_visited(scene_id)
@@ -170,7 +185,7 @@ func _build_hero(t: Dictionary) -> void:
 	hero = BakedActor.new("player")
 	hero.set_animations(AnimationSet.for_sprite(str(Data.hero(PLAYER_HERO)["file"])))
 	var p: Vector3 = spawn_point(t)
-	var free: Vector2 = grid.nearest_free(Vector2(p.x, p.y), BakedRules.BODY_RADIUS)
+	var free: Vector2 = grid.nearest_free(Vector2(p.x, p.y), body_radius)
 	hero.sim = Vector3(free.x, free.y, p.z)
 	actors_root.add_child(hero)
 
@@ -182,16 +197,14 @@ func _build_ui() -> void:
 	ui.add_child(card)
 
 
-## Where the player appears: an explicit position, a named spawn, the gate of the road they
-## came by (world.json → <node>.enter.spawnByRoad), else spawn.start / spawn.door / the first.
+## Where the player appears: an explicit position, a named spawn, else spawn.start /
+## spawn.door / the first.
 func spawn_point(t: Dictionary) -> Vector3:
 	var spawns: Dictionary = data.get("spawn", {})
 	if t.get("position") is Array:
 		var a: Array = t["position"]
 		return Vector3(float(a[0]), float(a[1]), float(a[2]) if a.size() > 2 else ground_z)
 	var key: String = str(t.get("spawn", ""))
-	if key.is_empty() and t.has("road"):
-		key = str(_world_enter().get("spawnByRoad", {}).get(str(t["road"]), ""))
 	for k: String in [key, "start", "door"]:
 		if spawns.has(k):
 			var s: Array = spawns[k]
@@ -200,13 +213,6 @@ func spawn_point(t: Dictionary) -> Vector3:
 		var s: Array = spawns.values()[0]
 		return Vector3(float(s[0]), float(s[1]), float(s[2]))
 	return Vector3(grid.cols * grid.cell / 2.0, grid.rows * grid.cell / 2.0, ground_z)
-
-
-func _world_enter() -> Dictionary:
-	for n: Dictionary in Data.doc("world").get("nodes", []):
-		if str(n.get("enter", {}).get("scene", "")) == scene_id:
-			return n["enter"]
-	return {}
 
 
 # --- per frame ---------------------------------------------------------------
@@ -218,7 +224,7 @@ func _process(delta: float) -> void:
 		_move_player(delta)
 	_update_actors(delta)
 	if not _cam_fixed:
-		var k: float = 1.0 - pow(1.0 - BakedRules.CAMERA_LERP, delta * 60.0)
+		var k: float = 1.0 - pow(1.0 - camera_lerp, delta * 60.0)
 		cam_pos = cam_pos.lerp(clamp_camera(_camera_target()), k)
 	_apply_camera()
 	if not frozen and not Router.busy and control_enabled:
@@ -251,7 +257,7 @@ func _move_player(delta: float) -> void:
 	walking = step != Vector2.ZERO
 	if walking:
 		var at := Vector2(hero.sim.x, hero.sim.y)
-		var moved: Vector2 = grid.move_circle(at, step, BakedRules.BODY_RADIUS, _blockers())
+		var moved: Vector2 = grid.move_circle(at, step, body_radius, _blockers())
 		if moved == at and not path.is_empty():
 			_cancel_order()  # an NPC stands on the path
 		hero.sim.x = moved.x
@@ -310,14 +316,14 @@ func tint_at(p: Vector3) -> Color:
 
 func _camera_target() -> Vector2:
 	var feet: Vector2 = BakedRules.project(proj, hero.sim)
-	return feet - Vector2(0, CAMERA_LIFT) - Vector2(STAGE) / 2.0
+	return feet - Vector2(0, camera_lift) - Vector2(stage_size) / 2.0
 
 
 ## The camera's top-left clamped to the image (a smaller image is centred).
 func clamp_camera(p: Vector2) -> Vector2:
 	var out: Vector2 = p
 	for axis: int in 2:
-		var room: float = float(image_size[axis] - STAGE[axis])
+		var room: float = float(image_size[axis] - stage_size[axis])
 		out[axis] = clampf(p[axis], 0.0, room) if room >= 0.0 else room / 2.0
 	return out
 
@@ -380,7 +386,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var sp: Vector2 = stage.ui_to_stage(event.position)
-		if not Rect2(Vector2.ZERO, Vector2(STAGE)).has_point(sp):
+		if not Rect2(Vector2.ZERO, Vector2(stage_size)).has_point(sp):
 			return
 		click_at(stage_to_bg(sp))
 		get_viewport().set_input_as_handled()
@@ -410,7 +416,7 @@ func click_at(bg: Vector2) -> bool:
 
 
 func order_move(to: Vector2, show_marker: bool = true) -> bool:
-	var p: PackedVector2Array = grid.find_path(Vector2(hero.sim.x, hero.sim.y), to, BakedRules.BODY_RADIUS)
+	var p: PackedVector2Array = grid.find_path(Vector2(hero.sim.x, hero.sim.y), to, body_radius)
 	if p.is_empty():
 		_pending_exit = {}
 		_pending_talk = null
@@ -544,10 +550,7 @@ func take_exit(d: Dictionary) -> void:
 func exit_target(d: Dictionary) -> Dictionary:
 	var to: String = str(d.get("to", ""))
 	if to == "world":
-		var w: Dictionary = {"world": str(d.get("worldNode", "ashford")), "from_scene": scene_id}
-		if d.has("road"):
-			w["road"] = d["road"]
-		return w
+		return PlaceTargets.world_exit(d)
 	var t: Dictionary = {"scene": to, "from": scene_id}
 	if d.get("spawn") != null:
 		t["spawn"] = d["spawn"]

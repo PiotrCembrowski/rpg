@@ -63,7 +63,7 @@ func test_magic_resistance_matches_the_faith_examples() -> void:
 	var want: Dictionary = {3: 20, 6: 33, 7: 37, 10: 45, 14: 54}
 	for f: int in want:
 		assert_eq(roundi(r.magic_resist(f) * 100.0), want[f], "faith %d" % f)
-	assert_almost_eq(r.magic_resist(1000), 0.8, 0.0001, "capped at RESIST_CAP")
+	assert_lt(r.magic_resist(1000), 1.0, "Faith alone never reaches 100%")
 	assert_eq(r.magic_damage(100, 0), 100)
 	assert_eq(r.magic_damage(100, 10), 54)          # 100 × (1 − 10/22)
 	assert_eq(r.magic_damage(100, 10, 0.5), 77)     # boss pierce halves the resistance
@@ -377,10 +377,10 @@ func test_items() -> void:
 	var s := _demo()
 	var g: Combatant = s.get_c("garron")
 	g.hp = 10
-	assert_eq(int(s.inventory.get("healing_draught", 0)), 3)
-	s.perform(s.get_c("elira"), "item:healing_draught", ["garron"])
-	assert_eq(g.hp, 70)
-	assert_eq(int(s.inventory["healing_draught"]), 2)
+	assert_eq(int(s.inventory.get("health_potion", 0)), 3)
+	s.perform(s.get_c("elira"), "item:health_potion", ["garron"])
+	assert_eq(g.hp, 60)
+	assert_eq(int(s.inventory["health_potion"]), 2)
 	g.hp = 0
 	s.perform(s.get_c("elira"), "item:smelling_salts", ["garron"])
 	assert_eq(g.hp, int(g.max_hp * 0.25))

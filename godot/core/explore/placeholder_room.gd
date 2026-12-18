@@ -105,7 +105,7 @@ static func exits_for(node_id: String, g: LocationGraph) -> Array:
 				"labelAt": [p.x, p.y - 40.0 if e < 2 else p.y + 14.0], "edge": e}
 			if to.begins_with(LocationGraph.WORLD_PREFIX):
 				ex["to"] = "world"
-				ex["worldNode"] = to.substr(LocationGraph.WORLD_PREFIX.length())
+				ex["worldSpawn"] = PlaceTargets.return_spawn(to.substr(LocationGraph.WORLD_PREFIX.length()))
 				ex["backFrom"] = to
 			out.append(ex)
 	return out

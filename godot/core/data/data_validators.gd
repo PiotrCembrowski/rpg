@@ -17,10 +17,12 @@ static func validate_all(data: Node) -> PackedStringArray:
 static var _extra: Array[Callable] = [
 	ManorData.validate_doc,
 	WorldData.validate_doc,
+	World2Data.validate_doc,
 	BattleData.validate_docs,
 	QuestData.validate_doc,
 	BakedSceneData.validate_lines,
 	Progression.validate_doc,
+	ItemBook.validate_doc,
 ]
 
 
@@ -92,9 +94,9 @@ static func scenes(d: Dictionary, path: String) -> PackedStringArray:
 		var f: String = "scenes." + id
 		var e: Dictionary = c.dict(all[id], f)
 		var kind: String = c.str_of(e, "kind", f)
-		if kind not in ["flat", "baked", "world", "battle"]:
+		if kind not in ["flat", "baked", "world", "world_explore", "battle"]:
 			c.fail(f + ".kind", "unknown kind " + kind)
-		if kind in ["flat", "baked", "world"]:
+		if kind in ["flat", "baked", "world", "world_explore"]:
 			c.res_file(c.str_of(e, "json", f), f + ".json")
 	return c.errors
 

@@ -41,7 +41,7 @@ static func validate(d: Dictionary, c: DataCheck) -> void:
 		_polygon(e.get("polygon"), c, f + ".polygon")
 		c.vec(e.get("spawnPoint"), 2, f + ".spawnPoint")
 		if e.get("to") == "world":
-			c.str_of(e, "worldNode", f)
+			PlaceTargets.check_world_spawn(c, e, f)
 		if e.has("locked") and e["locked"] != null and not (e["locked"] is String):
 			c.fail(f + ".locked", "expected text or null")
 
