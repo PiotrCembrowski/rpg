@@ -49,9 +49,11 @@ static func round_half_even(v: float) -> int:
 	return int(f) if int(f) % 2 == 0 else int(f) + 1
 
 
-## Where a w×h sprite is drawn for feet at screen (fsx, fsy): centred, feet 4 px above its bottom.
-static func sprite_top_left(feet: Vector2, size: Vector2i) -> Vector2i:
-	return Vector2i(round_half_even(feet.x - size.x / 2.0), round_half_even(feet.y - (size.y - 4)))
+## Where a w×h sprite is drawn for feet at screen (fsx, fsy): centred, feet on row `feet_row`
+## (−1: 4 px above its bottom, the town sprites).
+static func sprite_top_left(feet: Vector2, size: Vector2i, feet_row: int = -1) -> Vector2i:
+	var fr: int = size.y - 4 if feet_row < 0 else feet_row
+	return Vector2i(round_half_even(feet.x - size.x / 2.0), round_half_even(feet.y - fr))
 
 
 ## A sprite pixel on screen row `row` (inside the sprite) is visible when the scene is not in front.
@@ -123,12 +125,25 @@ class LightIndex:
 
 ## The top-down walk grid: cell (col, row) covers x ∈ [col·cell, …), y ∈ [row·cell, …).
 ## Outside the grid is blocked. floor holds the floor height per cell.
+## The world map adds terrain codes (speed per code, A* weights) and step rules: a move
+## between two cells needs |floor difference| ≤ step_up, or ≤ step_up_paved when both
+## cells are paved-like (road, bridge, paved) or either is marsh.
 class WalkGrid:
 	var cols: int
 	var rows: int
 	var cell: float
 	var walk: PackedByteArray  # 1 = walkable
 	var floor_z: PackedByteArray
+	## Terrain code per cell (empty: no terrain, every speed 1).
+	var terrain: PackedByteArray = PackedByteArray()
+	## Speed factor per terrain code.
+	var speeds: PackedFloat32Array = PackedFloat32Array()
+	## Codes that count as paved for the step rule, and the marsh code (-1 = none).
+	var paved: PackedByteArray = PackedByteArray()
+	var marsh_code: int = -1
+	## Step limits; step_up < 0 turns the rule off (baked scenes).
+	var step_up: float = -1.0
+	var step_up_paved: float = -1.0
 
 	static func from_images(walk_img: Image, floor_img: Image, cell_size: float) -> WalkGrid:
 		var g := WalkGrid.new()
@@ -150,6 +165,25 @@ class WalkGrid:
 		g.floor_z = f.get_data()
 		return g
 
+	## Adds terrain codes from a grid image of the same size, with speed per code, the paved
+	## codes and the marsh code, and turns the step rule on.
+	func set_terrain(terrain_img: Image, speed_by_code: PackedFloat32Array, paved_codes: PackedByteArray,
+			marsh: int, up: float, up_paved: float) -> void:
+		var t: Image = terrain_img.duplicate()
+		if t.is_compressed():
+			t.decompress()
+		t.convert(Image.FORMAT_L8)
+		terrain = t.get_data()
+		speeds = speed_by_code
+		paved = PackedByteArray()
+		paved.resize(256)
+		for c: int in paved_codes:
+			paved[c] = 1
+		marsh_code = marsh
+		step_up = up
+		step_up_paved = up_paved
+		_astar = null
+
 	static func from_rows(lines: Array[String], cell_size: float) -> WalkGrid:
 		var g := WalkGrid.new()
 		g.rows = lines.size()
@@ -167,6 +201,52 @@ class WalkGrid:
 
 	func walkable_at(x: float, y: float) -> bool:
 		return walkable_cell(floori(x / cell), floori(y / cell))
+
+	func terrain_cell(col: int, row: int) -> int:
+		if terrain.is_empty() or col < 0 or row < 0 or col >= cols or row >= rows:
+			return 0
+		return terrain[row * cols + col]
+
+	func terrain_at(x: float, y: float) -> int:
+		return terrain_cell(floori(x / cell), floori(y / cell))
+
+	## The speed factor of the terrain under (x, y): 1 without terrain.
+	func speed_at(x: float, y: float) -> float:
+		if terrain.is_empty():
+			return 1.0
+		var c: int = terrain_at(x, y)
+		return speeds[c] if c < speeds.size() and speeds[c] > 0.0 else 1.0
+
+	func floor_cell(col: int, row: int) -> float:
+		return float(floor_z[clampi(row, 0, rows - 1) * cols + clampi(col, 0, cols - 1)])
+
+	## The step rule between two cells (any two; with the rule off, always true).
+	func step_ok(a: Vector2i, b: Vector2i) -> bool:
+		if step_up < 0.0 or a == b:
+			return true
+		var ta: int = terrain_cell(a.x, a.y)
+		var tb: int = terrain_cell(b.x, b.y)
+		var limit: float = step_up
+		if (paved[ta] == 1 and paved[tb] == 1) or ta == marsh_code or tb == marsh_code:
+			limit = step_up_paved
+		return absf(floor_cell(a.x, a.y) - floor_cell(b.x, b.y)) <= limit
+
+	## A move between neighbouring cells (8-way): a diagonal one needs one of its two
+	## orthogonal detours to be open and within the step rule too.
+	func move_ok(a: Vector2i, b: Vector2i) -> bool:
+		if a == b:
+			return true
+		if absi(a.x - b.x) + absi(a.y - b.y) <= 1:
+			return step_ok(a, b)
+		if absi(a.x - b.x) <= 1 and absi(a.y - b.y) <= 1:
+			for m: Vector2i in [Vector2i(b.x, a.y), Vector2i(a.x, b.y)]:
+				if walkable_cell(m.x, m.y) and step_ok(a, m) and step_ok(m, b):
+					return true
+			return false
+		return step_ok(a, b)
+
+	func cell_of(p: Vector2) -> Vector2i:
+		return Vector2i(floori(p.x / cell), floori(p.y / cell))
 
 	func floor_at(x: float, y: float) -> float:
 		var col: int = clampi(floori(x / cell), 0, cols - 1)
@@ -201,6 +281,8 @@ class WalkGrid:
 
 	func _free(from: Vector2, to: Vector2, r: float, blockers: Array[Vector2]) -> bool:
 		if not circle_free(to.x, to.y, r):
+			return false
+		if step_up >= 0.0 and not move_ok(cell_of(from), cell_of(to)):
 			return false
 		for b: Vector2 in blockers:
 			var dist: float = to.distance_to(b)
@@ -237,10 +319,18 @@ class WalkGrid:
 		_astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 		_astar.update()
 		var reach: int = ceili(r / cell)
+		# A body no wider than a cell fits at the centre of every open cell.
+		var thin: bool = r <= cell / 2.0
+		var weighted: bool = not terrain.is_empty()
 		for row: int in rows:
 			for col: int in cols:
 				if walk[row * cols + col] == 0:
 					_astar.set_point_solid(Vector2i(col, row))
+					continue
+				if weighted:
+					var sp: float = speeds[terrain[row * cols + col]] if terrain[row * cols + col] < speeds.size() else 1.0
+					_astar.set_point_weight_scale(Vector2i(col, row), 1.0 / maxf(sp, 0.05))
+				if thin:
 					continue
 				var cx: float = (col + 0.5) * cell
 				var cy: float = (row + 0.5) * cell
@@ -295,7 +385,7 @@ class WalkGrid:
 		var b: Vector2i = _open_cell_near(astar, goal, r)
 		if a.x < 0 or b.x < 0:
 			return PackedVector2Array()
-		var cells: Array[Vector2i] = astar.get_id_path(a, b)
+		var cells: Array[Vector2i] = _cells_path(astar, a, b)
 		if cells.is_empty():
 			return PackedVector2Array()
 		var pts := PackedVector2Array()
@@ -303,6 +393,45 @@ class WalkGrid:
 			pts.append((Vector2(c) + Vector2(0.5, 0.5)) * cell)
 		pts.append(goal)
 		return smooth(from, pts, r)
+
+	## A* cells from a to b that keep the step rule: AStarGrid2D knows only solid cells, so a
+	## step that breaks the rule closes the cell it climbs into and the search runs again
+	## (cliff edges are few; the closed cells are opened again afterwards).
+	func _cells_path(astar: AStarGrid2D, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+		var closed: Array[Vector2i] = []
+		var cells: Array[Vector2i] = astar.get_id_path(a, b)
+		for attempt: int in 200:
+			var bad: int = -1
+			if step_up >= 0.0:
+				for i: int in range(1, cells.size()):
+					if not move_ok(cells[i - 1], cells[i]):
+						bad = i
+						break
+			if bad < 0:
+				break
+			var c: Vector2i = cells[bad]
+			if c == b:
+				c = cells[bad - 1]
+			if c == a:
+				cells = []
+				break
+			astar.set_point_solid(c)
+			closed.append(c)
+			cells = astar.get_id_path(a, b)
+			if cells.is_empty():
+				break
+		for c: Vector2i in closed:
+			astar.set_point_solid(c, false)
+		return cells
+
+	## Length of a path from `from` through `pts` (world units).
+	static func path_length(from: Vector2, pts: PackedVector2Array) -> float:
+		var total: float = 0.0
+		var at: Vector2 = from
+		for p: Vector2 in pts:
+			total += at.distance_to(p)
+			at = p
+		return total
 
 	## Drops waypoints that can be reached in a straight line with the body free all the way.
 	func smooth(from: Vector2, pts: PackedVector2Array, r: float) -> PackedVector2Array:
@@ -320,8 +449,15 @@ class WalkGrid:
 
 	func segment_free(a: Vector2, b: Vector2, r: float) -> bool:
 		var n: int = maxi(1, ceili(a.distance_to(b) / (cell / 2.0)))
+		var last: Vector2i = cell_of(a)
 		for k: int in n + 1:
 			var p: Vector2 = a.lerp(b, float(k) / n)
 			if not circle_free(p.x, p.y, r):
 				return false
+			if step_up >= 0.0:
+				var c: Vector2i = cell_of(p)
+				if c != last:
+					if not move_ok(last, c):
+						return false
+					last = c
 		return true

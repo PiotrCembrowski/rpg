@@ -112,7 +112,15 @@ func _exits(id: String) -> Array:
 
 
 func _target(e: Dictionary) -> String:
-	return "world:" + str(e["worldNode"]) if e["to"] == "world" else str(e["to"])
+	return "world:" + _world_location(str(e["worldSpawn"])) if e["to"] == "world" else str(e["to"])
+
+
+## The world2 location whose returnSpawn is this spawn (the road out of the estate).
+func _world_location(spawn: String) -> String:
+	for l: Dictionary in Data.doc("world2")["locations"]:
+		if str(l.get("returnSpawn", "")) == spawn:
+			return str(l["id"])
+	return spawn
 
 
 func test_scene_exits_match_the_graph() -> void:
@@ -174,7 +182,7 @@ func test_placeholder_room_build() -> void:
 	assert_eq(e1["hotspots"][0]["take"][0]["id"], "gate_key")
 	var road: Array = e1["exits"].filter(func(e: Dictionary) -> bool: return e["to"] == "world")
 	assert_eq(road.size(), 1)
-	assert_eq(road[0]["worldNode"], "morlaine")
+	assert_eq(road[0]["worldSpawn"], "morlaine_gate")
 
 
 func test_estate_map_positions_inside_rects() -> void:

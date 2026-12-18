@@ -31,8 +31,14 @@ var _crop_tex: ImageTexture
 var _shadow_tex: ImageTexture
 var _key: Array = []
 var _shadow_key: Array = []
+## The sprite row the feet stand on (−1: four rows above the bottom, the town sprites).
+var feet_row: int = -1
+## The contact shadow ellipse (25×7 in town; the world walker's is 9×3).
+var shadow_size: Vector2i = Vector2i(SHADOW_RX * 2 + 1, 7)
+## Rows cut from the bottom of the sprite (wading in marsh water).
+var wade_rows: int = 0
 
-static var _shadow_image: ImageTexture = null
+static var _shadow_images: Dictionary[Vector2i, ImageTexture] = {}
 
 
 func _init(actor_id: String = "", texture: Texture2D = null) -> void:
@@ -59,17 +65,37 @@ func _init(actor_id: String = "", texture: Texture2D = null) -> void:
 	add_child(sprite)
 
 
-## The 25×7 ellipse of tools/preview_baked_scene.py: (i/12)² + (j/3.5)² ≤ 1.
-static func shadow_texture() -> ImageTexture:
-	if _shadow_image != null:
-		return _shadow_image
-	var img := Image.create_empty(SHADOW_RX * 2 + 1, 7, false, Image.FORMAT_RGBA8)
-	for j: int in range(-3, 4):
-		for i: int in range(-SHADOW_RX, SHADOW_RX + 1):
-			if pow(i / float(SHADOW_RX), 2) + pow(j / SHADOW_RY, 2) <= 1.0:
-				img.set_pixel(i + SHADOW_RX, j + 3, Color.WHITE)
-	_shadow_image = ImageTexture.create_from_image(img)
-	return _shadow_image
+## The w×h ellipse; 25×7 is the one of tools/preview_baked_scene.py: (i/12)² + (j/3.5)² ≤ 1.
+static func shadow_texture(sz: Vector2i = Vector2i(SHADOW_RX * 2 + 1, 7)) -> ImageTexture:
+	if _shadow_images.has(sz):
+		return _shadow_images[sz]
+	var img := Image.create_empty(sz.x, sz.y, false, Image.FORMAT_RGBA8)
+	var rx: float = (sz.x - 1) / 2.0
+	var ry: float = sz.y / 2.0
+	var hy: int = (sz.y - 1) / 2
+	for j: int in range(-hy, sz.y - hy):
+		for i: int in range(-int(rx), int(rx) + 1):
+			if pow(i / rx, 2) + pow(j / ry, 2) <= 1.0:
+				img.set_pixel(i + int(rx), j + hy, Color.WHITE)
+	_shadow_images[sz] = ImageTexture.create_from_image(img)
+	return _shadow_images[sz]
+
+
+func set_shadow_size(sz: Vector2i) -> void:
+	shadow_size = sz
+	shadow.texture = shadow_texture(sz)
+	_shadow_key = []
+
+
+## Where the scene hides the sprite, draw a dithered dark silhouette instead (world map).
+func set_silhouette(on: bool) -> void:
+	mat.set_shader_parameter("silhouette_when_hidden", on)
+
+
+## A white pulse over the whole sprite (0..1).
+func set_flash(k: float, c: Color = Color.WHITE) -> void:
+	mat.set_shader_parameter("flash", k)
+	mat.set_shader_parameter("flash_color", c)
 
 
 func set_animations(a: AnimationSet) -> void:
@@ -96,7 +122,7 @@ func refresh(proj: Dictionary, depth: BakedDepth) -> void:
 	_apply_frame()
 	var feet: Vector2 = BakedRules.project(proj, sim)
 	var s: Vector2i = size()
-	var tl: Vector2i = BakedRules.sprite_top_left(feet, s)
+	var tl: Vector2i = BakedRules.sprite_top_left(feet, s, feet_row)
 	var top: int = tl.y - lift
 	var feet_depth: float = sim.x + sim.y + sim.z
 	sprite.position = Vector2(tl.x, top)
@@ -113,13 +139,14 @@ func refresh(proj: Dictionary, depth: BakedDepth) -> void:
 		mat.set_shader_parameter("feet_depth", feet_depth)
 		mat.set_shader_parameter("feet_row", feet.y - top)
 		mat.set_shader_parameter("flip_h", flip)
-	var sx: int = floori(feet.x) - SHADOW_RX
-	var sy: int = floori(feet.y) - 3
+	mat.set_shader_parameter("wade_rows", wade_rows)
+	var sx: int = floori(feet.x) - (shadow_size.x - 1) / 2
+	var sy: int = floori(feet.y) - (shadow_size.y - 1) / 2
 	shadow.position = Vector2(sx, sy)
 	var skey: Array = [sx, sy, snappedf(feet_depth, 0.01), snappedf(feet.y, 0.01)]
 	if skey != _shadow_key:
 		_shadow_key = skey
-		var simg: Image = depth.crop_image(sx, sy, SHADOW_RX * 2 + 1, 7)
+		var simg: Image = depth.crop_image(sx, sy, shadow_size.x, shadow_size.y)
 		if _shadow_tex == null:
 			_shadow_tex = ImageTexture.create_from_image(simg)
 		else:

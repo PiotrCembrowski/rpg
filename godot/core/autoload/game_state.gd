@@ -88,6 +88,23 @@ func set_flag(id: String, value: Variant = true) -> void:
 	changed.emit()
 
 
+## World-map locations found on foot (flags["discovered"]: a list of location ids).
+func is_discovered(id: String) -> bool:
+	var v: Variant = flags.get("discovered", [])
+	return v is Array and (v as Array).has(id)
+
+
+## True the first time.
+func discover(id: String) -> bool:
+	if is_discovered(id):
+		return false
+	var list: Array = (flags.get("discovered", []) as Array).duplicate() if flags.get("discovered") is Array else []
+	list.append(id)
+	flags["discovered"] = list
+	changed.emit()
+	return true
+
+
 func clear_flag(id: String) -> void:
 	flags.erase(id)
 	changed.emit()

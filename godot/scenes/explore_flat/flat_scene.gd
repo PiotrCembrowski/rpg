@@ -543,10 +543,7 @@ func exit_target(d: Dictionary) -> Dictionary:
 	var to: String = str(d.get("to", ""))
 	var here: String = manor_node if not manor_node.is_empty() else scene_id
 	if to == "world":
-		var w: Dictionary = {"world": str(d.get("worldNode", "ashford")), "from_scene": scene_id}
-		if d.has("road"):
-			w["road"] = d["road"]
-		return w
+		return PlaceTargets.world_exit(d)
 	if not Data.scene_entry(to).is_empty():
 		var t: Dictionary = {"scene": to, "from": here}
 		if d.get("spawn") != null:

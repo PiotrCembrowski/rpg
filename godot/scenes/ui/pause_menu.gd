@@ -1,6 +1,7 @@
 class_name PauseMenu
 extends Modal
-## Esc / Start: Resume / Party / Items / Save / Load / Options / Quests / Quit to title.
+## Esc / Start: Resume / Party / Items / Save / Load / Options / Quests / Quit to title,
+## plus World map on the explorable world map (the place has open_map).
 ## TODO(design): the spec lists Resume / Save / Load / Options / Quit. "Quests" is added because Tab
 ## cycles hotspots in flat scenes, and "Rest until dawn" appears only at rest points (Morlaine G16,
 ## G18 once reconsecrated; world-map rest nodes).
@@ -8,20 +9,22 @@ extends Modal
 ## Save is disabled during cutscenes and battles. The tree is paused while it is open;
 ## the Router keeps it on its own layer, which always processes.
 
-const ROWS: Array[String] = ["resume", "party", "items", "save", "load", "rest", "options", "quests", "quit"]
+const ROWS: Array[String] = ["resume", "map", "party", "items", "save", "load", "rest", "options", "quests", "quit"]
 
 var rows: Array[String] = []
 var list: ChoiceList
 var info: Label
 var can_save: bool = true
 var can_rest: bool = false
+var can_map: bool = false
 var _sub: Modal = null
 
 
-func _init(p_can_save: bool = true, p_can_rest: bool = false) -> void:
+func _init(p_can_save: bool = true, p_can_rest: bool = false, p_can_map: bool = false) -> void:
 	can_save = p_can_save
 	can_rest = p_can_rest
-	rows = rows_for(can_rest)
+	can_map = p_can_map
+	rows = rows_for(can_rest, can_map)
 	var h: float = 284.0 + 66.0 * rows.size()
 	super._init(Rect2(660, round((1080.0 - h) / 2.0), 600, h), 0.6, Data.text("pause.title"))
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -48,11 +51,11 @@ func _init(p_can_save: bool = true, p_can_rest: bool = false) -> void:
 	list.cancelled.connect(resume)
 
 
-## The rows shown: Rest only where the place is a rest point.
-static func rows_for(rest_here: bool) -> Array[String]:
+## The rows shown: Rest only where the place is a rest point, World map only on the world map.
+static func rows_for(rest_here: bool, map_here: bool = false) -> Array[String]:
 	var out: Array[String] = []
 	for r: String in ROWS:
-		if r != "rest" or rest_here:
+		if (r != "rest" or rest_here) and (r != "map" or map_here):
 			out.append(r)
 	return out
 
@@ -96,6 +99,10 @@ func _on_chosen(i: int) -> void:
 	match rows[i]:
 		"resume":
 			resume()
+		"map":
+			resume()
+			if Router.current != null and Router.current.has_method("open_map"):
+				Router.current.call("open_map")
 		"rest":
 			GameState.rest_until_morning()
 			SaveService.autosave()

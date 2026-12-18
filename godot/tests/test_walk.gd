@@ -100,19 +100,6 @@ func test_screen_dir_follows_the_projection() -> void:
 		assert_almost_eq(BakedScene.screen_dir(v), b - a, Vector2(0.0001, 0.0001))
 
 
-func test_world_token_is_the_knight_standing_on_the_node() -> void:
-	var fx := WorldStageFx.new()
-	add_child_autofree(fx)
-	fx.knight = _knight()
-	fx.token_at = Vector2(500, 300)
-	assert_eq(fx.token_texture(), load(KNIGHT), "standing still he faces us")
-	assert_eq(fx.token_rect(), Rect2(480, 240, 40, 64), "feet row 60 on the node point")
-	fx.token_walking = true
-	fx.token_facing = AnimationSet.direction_of(Vector2(-3, -1))
-	assert_eq(fx.token_facing, "w")
-	assert_true(_knight().frames["walk"]["w"].has(fx.token_texture()))
-
-
 func test_bad_hero_animations_are_reported() -> void:
 	var d: Dictionary = Data.doc("heroes").duplicate(true)
 	var anim: Dictionary = d["heroes"][0]["animations"]

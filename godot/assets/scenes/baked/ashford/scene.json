@@ -1031,8 +1031,7 @@
     2488
    ],
    "to": "world",
-   "worldNode": "ashford",
-   "road": "church",
+   "worldSpawn": "ashford_gate_church",
    "edge": true,
    "prompt": "Leave by the church road"
   },
@@ -1045,8 +1044,7 @@
     1525
    ],
    "to": "world",
-   "worldNode": "ashford",
-   "road": "whisper",
+   "worldSpawn": "ashford_gate_east",
    "edge": true,
    "prompt": "Leave by the Whispering Path"
   },
@@ -1059,8 +1057,7 @@
     2432
    ],
    "to": "world",
-   "worldNode": "ashford",
-   "road": "lakeside",
+   "worldSpawn": "ashford_gate_south",
    "edge": true,
    "prompt": "Leave by the Lakeside Road"
   }

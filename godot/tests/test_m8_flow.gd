@@ -78,7 +78,7 @@ func test_export_check_passes_in_the_project() -> void:
 	var r: Dictionary = ExportCheck.run()
 	assert_true(r["ok"], str(r["errors"]))
 	assert_gt(int(r["json"]), 20)
-	assert_eq(int(r["bin"]), 8, "one depth.bin per baked scene")
+	assert_eq(int(r["bin"]), 9, "one depth.bin per baked scene and the world map's")
 	assert_gt(int(r["images"]), 20)
 
 

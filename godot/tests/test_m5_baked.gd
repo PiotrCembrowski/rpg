@@ -292,23 +292,18 @@ func test_no_spawn_lands_inside_an_edge_exit() -> void:
 					assert_false(BakedRules.in_rect(e["rect"], _v3(d["spawn"][key])), "%s spawn %s in %s" % [id, key, e["id"]])
 
 
-func test_three_gates_lead_to_the_world_by_their_road() -> void:
+func test_three_gates_lead_to_their_world_spawns() -> void:
 	var town: Dictionary = Data.scene_json("ashford")
-	var by_road: Dictionary = {}
-	for n: Dictionary in Data.doc("world").get("nodes", []):
-		if n["id"] == "ashford":
-			by_road = n["enter"]["spawnByRoad"]
 	var gates: Dictionary[String, String] = {}
 	for e: Dictionary in town["exits"]:
 		if e["to"] == "world":
 			assert_true(e.get("edge", false))
-			assert_eq(e["worldNode"], "ashford")
-			gates[str(e["id"])] = str(e["road"])
-	assert_eq(gates, {"gate_church": "church", "gate_east": "whisper", "gate_south": "lakeside"} as Dictionary[String, String])
-	for road: String in by_road:
-		assert_true(town["spawn"].has(str(by_road[road])), road)
+			gates[str(e["id"])] = str(e["worldSpawn"])
+			assert_eq(PlaceTargets.world_exit(e), {"world": {"spawn": e["worldSpawn"]}})
+	assert_eq(gates, {"gate_church": "ashford_gate_church", "gate_east": "ashford_gate_east",
+		"gate_south": "ashford_gate_south"} as Dictionary[String, String])
 	for g: String in gates:
-		assert_eq(by_road[gates[g]], g, "arriving by %s puts you at %s" % [gates[g], g])
+		assert_true(town["spawn"].has(g), "the town has spawn " + g)
 
 
 # --- the scene ---------------------------------------------------------------------------
@@ -320,8 +315,8 @@ func _load(t: Dictionary) -> BakedScene:
 	return _scene
 
 
-func test_scene_spawns_by_road_and_by_door() -> void:
-	var s: BakedScene = await _load({"scene": "ashford", "road": "whisper"})
+func test_scene_spawns_by_gate_and_by_door() -> void:
+	var s: BakedScene = await _load({"scene": "ashford", "spawn": "gate_east"})
 	var gate: Vector3 = _v3(Data.scene_json("ashford")["spawn"]["gate_east"])
 	assert_lt(Vector2(s.hero.sim.x, s.hero.sim.y).distance_to(Vector2(gate.x, gate.y)), 8.0)
 	assert_eq(s.npcs.size(), 8)

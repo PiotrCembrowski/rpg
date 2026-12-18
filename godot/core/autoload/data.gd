@@ -6,7 +6,7 @@ const FILES: Dictionary[String, String] = {
 	"heroes": "res://data/heroes.json",
 	"scenes": "res://data/scenes.json",
 	"manor": "res://data/manor.json",
-	"world": "res://data/world.json",
+	"world2": "res://data/world2.json",
 	"formation": "res://data/battle/formation.json",
 	"battle_sprites": "res://data/battle/sprites.json",
 	"encounters": "res://data/battle/encounters.json",
@@ -131,10 +131,6 @@ func cutscene(id: String) -> Dictionary:
 		_report(e)
 	_cutscenes[id] = d
 	return d
-
-
-func world() -> Dictionary:
-	return doc("world")
 
 
 func manor() -> Dictionary:

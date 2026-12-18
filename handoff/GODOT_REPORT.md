@@ -1,9 +1,10 @@
 # The Ashen Vow, Godot 4.8 build: final report
 
-The game is in `godot/` (res://). Milestones M0–M8 are done, plus the expanded world map. `GODOT_PROGRESS.md` has the
+The game is in `godot/` (res://). Milestones M0–M8 are done, plus levelling, consumables and the walkable world map
+(W1–W5, which replaced the node-and-road world map). `GODOT_PROGRESS.md` has the
 notes for each milestone; this report sums them up under the five headings the prompt asks for.
 
-- Tests: `cd godot && ./run_tests.sh` gives **149 / 149** passing (GUT, headless).
+- Tests: `cd godot && ./run_tests.sh` gives **241 / 241** passing (GUT, headless).
 - Exports: Windows, Linux, macOS and Web all export. `-- --verify-export` passes in the Linux release build and in
   the Web build. The flow New Game → prologue → town → world → battle → Morlaine E1 plays in the exported Linux build.
 
@@ -31,7 +32,8 @@ notes for each milestone; this report sums them up under the five headings the p
 | `data/` | One validator per data family: flat, baked, cutscene, manor, world and encounters, battle, quests. |
 | `explore/` | Walk mask → nav grid, A* plus smoothing, flat-scene rules, the placeholder room generator. |
 | `baked/` | Projection, depth rule, light tint, walk grid, depth.bin reader. |
-| `rules/` | Lock rules, quest logic, the Morlaine graph, the world graph (Dijkstra, travel time, encounter roll), place targets. |
+| `rules/` | Lock rules, quest logic, the Morlaine graph, place targets (world spawns, legacy world nodes). |
+| `world2/` | `World2Rules` (projection, click to floor, regions, triggers, spawns, encounter chance and clock, formation slots) and `World2Data` (validation of `world2.json`). |
 | `battle/` | `BattleRules` (every formula), `BattleState` (CTB, skills, items, statuses, outcomes, events), `Combatant`, `EnemyAI`, `Progression` (EXP, levels, class growth, milestones). |
 | `items/` | `ItemBook` (consumables: `items.json` identity merged with `balance.json` numbers, validation, effect text, icons), `ItemsModel` (what the Items screen shows). |
 | `util/`, `ui/`, `heroes/` | JSON I/O, time of day, pixel scale, `ExportCheck`, menu navigation, `SymbolFont`, hero definitions, animation sets, `PartyModel` (what the Party screen shows). |
@@ -46,7 +48,7 @@ Each place extends `scenes/place.gd`, which provides a stage layer, a UI layer (
 | Title | `title/` (320×180 stage) |
 | Flat scenes | `explore_flat/` (640×360: Undercroft, chapel square, the six Morlaine rooms) |
 | Baked scenes | `explore_baked/` (Ashford and its seven interiors) |
-| World map | `world/` (1920×1080) |
+| World map | `world2/` (`WorldScene`, a `BakedScene` on a 960×540 stage; HUD, location panel, full map, ambient) |
 | Battle and Game Over | `battle/` |
 | Morlaine placeholder rooms and map screen | `manor/` |
 | Cutscene player and its commands | `cutscene/` |
@@ -55,6 +57,7 @@ Shared UI is in `scenes/ui/`:
 - `PixelStage`, `Panel9`, `Modal`, `ChoiceList`, `ConfirmDialog`;
 - `ExamineBox`, `LocationCard`, `DialogueView`, `Toast`, `InteractPrompt`;
 - `SlotPicker`, `OptionsMenu`, `PauseMenu`, `QuestLog`;
+- `WorldUI` (the map board frame, banners, info box) and `MapIcons`;
 - `Cursors` and the debug menu.
 
 ### Other folders
@@ -110,28 +113,27 @@ run the game (or `./run_tests.sh`) after each edit.
    - Register the scene in `data/scenes.json` with `"kind": "baked"`.
 3. Exits are rectangles. Each one uses one of:
    - `to: <scene id>` with `spawn`;
-   - `to: "world"` with `worldNode` and `road`.
+   - `to: "world"` with `worldSpawn` (a spawn id in `world2.json`).
    NPCs need a preset that has a line in `data/npc_lines.json`.
-4. If it is a town on the world map, set `enter.scene` and `enter.spawnByRoad` on its world node.
+4. If it is a town on the world map, add a location with `enter.scene` (and `spawnFromGate`) to `world2.json`, and give its gate exits a `worldSpawn`.
 5. Check the scene against the Python oracle:
    - `handoff/tools/preview_baked_bin.py`, then `compare_capture.py`;
    - see M5 in `GODOT_PROGRESS.md`.
 
-### A world-map node
+### A world-map location
 
-1. Add the node to `data/world.json → nodes`:
-   - `id`, `name`, `subtitle`, `kind`, `at`;
-   - `banner` (+ `bannerSize`) or `label`;
-   - `icon`;
-   - what happens on arrival: `enter: {scene, spawnByRoad}`, `manorNode`, `rest`, `shop`, or nothing (Leave only).
-2. Add its roads to `edges`:
-   - `a`, `b`, `road`, `hours`, `danger` (0–3), `painted`;
-   - `points`: a polyline from the art;
-   - `length`: within 2% of the polyline, with each end within 16 px of its node.
-3. To make it painted on the map, add it to `handoff/tools/voxel_generator/worldmap_expanded.py` and run
-   `export_world_expanded.py OUT`. That rewrites `bg.png`, `water_mask.png` and `world.json` together.
-4. If a quest points at the node, use `marker: {"world": "<id>"}` in `data/design/quests.json`.
-5. The M6 tests check that every place is reachable from Ashford, and check routes and spawn keys.
+The map art is fixed; a location is a trigger on it.
+1. Add it to `data/world2.json → locations`:
+   - `id`, `name`, `subtitle`, `kind`, `icon`;
+   - `trigger: {center: [x,y,z], radius}` in world units;
+   - `labelScreen`: the banner point in map pixels;
+   - then either `enter: {scene}` (plus `spawnFromGate` for a town), `enter: {manorNode}`, or `panel` (examine
+     text, `rest`, `shop`).
+2. A scene that leads back to the map needs a `returnSpawn` in `spawns`, and the scene's world exit must carry
+   that `worldSpawn`.
+3. If a quest points at it, use `marker: {"world": "<id>"}` in `data/design/quests.json`; the full map draws the
+   route to it.
+4. `tests/test_world2.gd` checks that every trigger and spawn is walkable and reachable with the step rules.
 
 ### A cutscene
 
@@ -181,8 +183,9 @@ percentage is the share of pixels that differ by more than the tolerance.
 | Morlaine rooms (6) | hero hidden, tol 24 | **0.00%** each | With the hero shown: 0.48–0.63% (the hero and the move marker) |
 | Baked interiors (7) | vs the Python oracle, two camera corners each | **0.00–0.07%** | Contact shadows the game depth-tests behind furniture |
 | Ashford views | square, tavern, chapel, park, cemetery | **0.00–0.06%** vs the oracle; **0.00–0.81%** vs the supplied views | The supplied views add a baked moon shadow that the rules don't specify |
-| World map, art only | old and expanded art, tol 0 | **0.00%** | – |
-| World map with UI | vs `world_map_with_ui_1920x1080.png`, tol 24 | **4.76%** | Newer objective text, marching route dots, glyph edges |
+| Walkable world map, art only | 4 camera corners vs crops of `world2_art_3840x2160.png` (×2 nearest), tol 24 | **0.00%** each | – |
+| Walkable world map, ambient on | camera (1440, 780), hero and HUD hidden | **1.05%** | Lamp glow flicker only |
+| World silhouette | Aldric behind Saint Jude's tower, in the Splitwood | Dithered `#0E0C10` silhouette where hidden | – |
 | Battle, command view | debug battle, no UI, vs `battle_command_1920x1080.png`, tol 8 | **0.45%** | Shadows: the spec's two ellipses vs the reference's single ellipse |
 | Oath Strike at 360 ms | vs `battle_strike_1920x1080.png`, tol 8 | **1.60%** | 1.22% is the back skeleton, which the reference moved from its slot; the rest is shadows, sparks and arc edges |
 
@@ -400,6 +403,36 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 - **Name clash kept:** Malachai's rite `smite` is also called "Holy Water" (skills.json). It sits under Rites,
   the item under Items. `TODO(design)`: rename one if it confuses.
 
+### World exploration (W1–W5)
+
+- **Body radius:** the collision radius is min(radius, half a cell) = 2 units.
+  - With the data's 3, the marsh and the Undercroft stairs are cut off, because their passages are one cell wide.
+  - `World2Rules.body_radius` has a `TODO(design)`.
+- **Step rule and A\*:** `AStarGrid2D` cannot forbid single edges.
+  - A path that breaks the step rule is retried with the breaking cell made solid, up to a limit.
+  - About 600 cliff edges in the map break the rule.
+- **The prologue's `road_to_manor`:** it still leads into Ashford town at the chapel door, with "First light" and
+  06:00, because you asked for that after M8.
+  - The world prompt sends it to `new_game_after_prologue` (`ashford_gate_south`) on the map.
+  - Leaving town by the south gate lands there, so the map flow is the same one step later.
+- **Light glows:** the sizes are radius × 0.5 (outer) and × 0.25 (inner), at strength 0.10 (`TODO(design)`). Red
+  lights (r > 1.8 g) pulse; the others flicker.
+- **Formation slots:** wraiths go in the back row and the others in front, filling `E_front_1..` then `E_back_1..`
+  (`TODO(design)`).
+- **Map screen:**
+  - region-name banners are not drawn, only discovered locations;
+  - the info panel sits beside the banner;
+  - Q toggles the legend;
+  - "Travel here" is offered only at rest locations, as the prompt says.
+- **HUD:** the region panel fades out while the location card shows, so the two are not stacked.
+- **Pause menu:** a "World map" row, shown only on the world map.
+- **Grid-blocked spots:** none. Every walkable cell is reachable from the Ashford east gate under the step rule
+  (291,207 cells).
+- **Known limits, as the prompt says:**
+  - the walker is the handoff's placeholder sheet;
+  - the art is night only and is not tinted by time;
+  - footsteps are audio hooks with no sounds.
+
 ### Pause, quests and fonts (M8)
 
 - The pause menu adds Quests to the spec's five rows, and Rest only at rest points.
@@ -421,6 +454,8 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 - `assets/sprites/npc/npc_aldric.png` and `player_aldric_idle.png`: in Ashford, Aldric is drawn with his hero
   sprite and its walk frames.
 - The first world map: its art and references moved to `reference/world/` when the expanded map replaced it.
+- The node-and-road world map (`data/world.json`, `assets/world/`): kept on disk, but no scene, test or flow uses it
+  since the walkable map (W1–W5). `world.json`'s data check is gone; `encounters.json` is still validated.
 
 ### Legacy rules or reference details not followed
 
@@ -460,7 +495,7 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 
 | Preset | Output | Checked |
 |---|---|---|
-| Linux | `TheAshenVow.x86_64` + `.pck` | `--verify-export` OK (34 JSON, 8 .bin, 33 data images). The full flow plays in the debug export via `--drive`. |
+| Linux | `TheAshenVow.x86_64` + `.pck` | `--verify-export` OK (35 JSON, 9 .bin, 36 data images, after W5). The full flow plays in the debug export via `--drive` (checked before W5). |
 | Windows Desktop | `TheAshenVow.exe` + `.pck` (x86_64) | Exports without errors. Not run: there is no Windows machine here. |
 | macOS | `TheAshenVow.zip` (universal, unsigned) | Exports without errors. Not run. It needs signing or notarising before distribution. |
 | Web | `index.html` + `.wasm` + `.pck` (no threads, so no special headers are needed) | In headless Chromium: `--verify-export` OK, and the title screen renders. |

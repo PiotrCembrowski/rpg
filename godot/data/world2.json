@@ -1,0 +1,2603 @@
+{
+ "id": "world2",
+ "title": "The Ashen Vow · expanded world map",
+ "kind": "world_explore",
+ "size": [
+  3840,
+  2160
+ ],
+ "projection": {
+  "formula": "sx = x - y + 1920 ; sy = (x + y) / 2 - z - 944",
+  "note": "world units -> pixels of the full map image; 1 unit = 1 px"
+ },
+ "chunks": {
+  "dir": "res://assets/world2/bg_chunks",
+  "size": 512,
+  "cols": 8,
+  "rows": 5,
+  "pattern": "bg_{row}_{col}.png"
+ },
+ "depth": {
+  "bin": "res://assets/world2/depth.bin",
+  "width": 3840,
+  "height": 2160,
+  "encoding": "uint16 little-endian, row-major; depth = x + y + z of the visible surface; 0 = sky. Higher = closer to the camera."
+ },
+ "walk": {
+  "image": "res://assets/world2/walk.png",
+  "terrain": "res://assets/world2/terrain.png",
+  "floor": "res://assets/world2/floor.png",
+  "cell": 4,
+  "grid": [
+   1024,
+   1024
+  ],
+  "convention": "row = y / cell, col = x / cell (top-down world grid); walk 255 = walkable; floor = ground height in world units",
+  "terrainCodes": {
+   "0": "blocked",
+   "1": "road",
+   "2": "open",
+   "3": "forest",
+   "4": "marsh",
+   "5": "bridge",
+   "6": "paved"
+  },
+  "stepUp": 6,
+  "stepUpPaved": 10,
+  "note": "Only cells reachable from Ashford are walkable. A move between two cells is allowed when |floor difference| <= stepUp, or <= stepUpPaved when both cells are road, bridge or paved, or when either cell is marsh."
+ },
+ "terrain": {
+  "road": {
+   "speed": 1.25,
+   "encounter": 0.3,
+   "footstep": "dirt"
+  },
+  "open": {
+   "speed": 1.0,
+   "encounter": 1.0,
+   "footstep": "grass"
+  },
+  "forest": {
+   "speed": 0.7,
+   "encounter": 1.6,
+   "footstep": "leaves",
+   "occluded": true
+  },
+  "marsh": {
+   "speed": 0.5,
+   "encounter": 2.0,
+   "footstep": "water",
+   "wading": 4
+  },
+  "bridge": {
+   "speed": 1.25,
+   "encounter": 0.0,
+   "footstep": "wood"
+  },
+  "paved": {
+   "speed": 1.0,
+   "encounter": 0.3,
+   "footstep": "stone"
+  }
+ },
+ "player": {
+  "sheet": "res://assets/world2/aldric_map_walker.png",
+  "frame": [
+   16,
+   24
+  ],
+  "feetRow": 22,
+  "rows": [
+   "down",
+   "left",
+   "right",
+   "up"
+  ],
+  "cols": [
+   "idle",
+   "walk1",
+   "walk2",
+   "walk3",
+   "walk4"
+  ],
+  "walkSpeed": 56,
+  "runMult": 1.6,
+  "radius": 3,
+  "shadow": [
+   9,
+   3
+  ],
+  "fps": 8
+ },
+ "stage": {
+  "size": [
+   960,
+   540
+  ],
+  "note": "Pixel stage for exploring: 2x at 1080p, 4x at 4K. The art is drawn 1:1."
+ },
+ "camera": {
+  "follow": 0.12,
+  "deadzone": [
+   48,
+   28
+  ],
+  "clamp": true
+ },
+ "ambient": {
+  "color": [
+   0.208,
+   0.251,
+   0.353
+  ],
+  "lights": [
+   {
+    "pos": [
+     1217.1,
+     1708.7,
+     36.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1235.1,
+     1708.7,
+     36.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1271.1,
+     1708.7,
+     36.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1289.1,
+     1708.7,
+     36.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1305.1,
+     1629.1,
+     36.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1305.1,
+     1647.1,
+     36.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1305.1,
+     1665.1,
+     36.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1305.1,
+     1683.1,
+     36.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1254.1,
+     1714.7,
+     34.0
+    ],
+    "color": [
+     0.9,
+     0.621,
+     0.339
+    ],
+    "radius": 70.0
+   },
+   {
+    "pos": [
+     1254.1,
+     1681.9,
+     96.0
+    ],
+    "color": [
+     0.364,
+     0.351,
+     0.301
+    ],
+    "radius": 40.0
+   },
+   {
+    "pos": [
+     1274.1,
+     1661.9,
+     96.0
+    ],
+    "color": [
+     0.364,
+     0.351,
+     0.301
+    ],
+    "radius": 40.0
+   },
+   {
+    "pos": [
+     1389.7,
+     1694.1,
+     33.0
+    ],
+    "color": [
+     0.3,
+     0.207,
+     0.113
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1416.7,
+     1694.1,
+     33.0
+    ],
+    "color": [
+     0.3,
+     0.207,
+     0.113
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1425.7,
+     1694.1,
+     33.0
+    ],
+    "color": [
+     0.3,
+     0.207,
+     0.113
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1434.7,
+     1694.1,
+     33.0
+    ],
+    "color": [
+     0.3,
+     0.207,
+     0.113
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1399.6,
+     1693.1,
+     34.0
+    ],
+    "color": [
+     1.1,
+     0.759,
+     0.414
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1336.3,
+     1608.9,
+     33.0
+    ],
+    "color": [
+     0.3,
+     0.207,
+     0.113
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1363.3,
+     1608.9,
+     33.0
+    ],
+    "color": [
+     0.3,
+     0.207,
+     0.113
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1372.3,
+     1608.9,
+     33.0
+    ],
+    "color": [
+     0.3,
+     0.207,
+     0.113
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1401.1,
+     1617.9,
+     33.0
+    ],
+    "color": [
+     0.3,
+     0.207,
+     0.113
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1428.1,
+     1617.9,
+     33.0
+    ],
+    "color": [
+     0.3,
+     0.207,
+     0.113
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1437.1,
+     1617.9,
+     33.0
+    ],
+    "color": [
+     0.3,
+     0.207,
+     0.113
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1357.3,
+     1691.1,
+     32.0
+    ],
+    "color": [
+     0.8,
+     0.552,
+     0.301
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1322.7,
+     1781.9,
+     31.5
+    ],
+    "color": [
+     0.264,
+     0.452,
+     0.226
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1345.3,
+     1781.9,
+     33.0
+    ],
+    "color": [
+     0.439,
+     0.753,
+     0.376
+    ],
+    "radius": 50.0
+   },
+   {
+    "pos": [
+     1229.6,
+     1915.7,
+     37.0
+    ],
+    "color": [
+     0.264,
+     0.066,
+     0.055
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1238.6,
+     1915.7,
+     37.0
+    ],
+    "color": [
+     0.264,
+     0.066,
+     0.055
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1247.6,
+     1915.7,
+     37.0
+    ],
+    "color": [
+     0.264,
+     0.066,
+     0.055
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1256.6,
+     1915.7,
+     37.0
+    ],
+    "color": [
+     0.264,
+     0.066,
+     0.055
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1265.6,
+     1915.7,
+     37.0
+    ],
+    "color": [
+     0.264,
+     0.066,
+     0.055
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1158.9,
+     1685.9,
+     31.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1178.1,
+     1823.9,
+     31.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1530.9,
+     1919.9,
+     31.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1190.1,
+     1949.9,
+     31.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1206.9,
+     1601.9,
+     31.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1423.3,
+     1839.9,
+     32.0
+    ],
+    "color": [
+     0.452,
+     0.113,
+     0.094
+    ],
+    "radius": 40.0
+   },
+   {
+    "pos": [
+     1438.3,
+     1893.9,
+     40.0
+    ],
+    "color": [
+     1.0,
+     0.69,
+     0.376
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1497.1,
+     1833.9,
+     40.0
+    ],
+    "color": [
+     1.0,
+     0.69,
+     0.376
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1214.0,
+     1721.1,
+     38.0
+    ],
+    "color": [
+     1.7,
+     1.173,
+     0.64
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1292.6,
+     1689.3,
+     38.0
+    ],
+    "color": [
+     1.7,
+     1.173,
+     0.64
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1456.8,
+     1690.4,
+     38.0
+    ],
+    "color": [
+     1.7,
+     1.173,
+     0.64
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1472.2,
+     1594.6,
+     38.0
+    ],
+    "color": [
+     1.7,
+     1.173,
+     0.64
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1480.6,
+     1542.3,
+     38.0
+    ],
+    "color": [
+     1.7,
+     1.173,
+     0.64
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1352.2,
+     1824.2,
+     38.0
+    ],
+    "color": [
+     1.7,
+     1.173,
+     0.64
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1291.9,
+     1855.3,
+     38.0
+    ],
+    "color": [
+     1.7,
+     1.173,
+     0.64
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1394.6,
+     1686.7,
+     38.0
+    ],
+    "color": [
+     1.7,
+     1.173,
+     0.64
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1026.8,
+     1770.6,
+     91.0
+    ],
+    "color": [
+     0.414,
+     0.104,
+     0.086
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1040.8,
+     1770.6,
+     91.0
+    ],
+    "color": [
+     0.414,
+     0.104,
+     0.086
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1054.8,
+     1770.6,
+     91.0
+    ],
+    "color": [
+     0.414,
+     0.104,
+     0.086
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1068.8,
+     1770.6,
+     91.0
+    ],
+    "color": [
+     0.414,
+     0.104,
+     0.086
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1082.8,
+     1770.6,
+     91.0
+    ],
+    "color": [
+     0.414,
+     0.104,
+     0.086
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1096.8,
+     1770.6,
+     91.0
+    ],
+    "color": [
+     0.414,
+     0.104,
+     0.086
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1135.3,
+     1746.6,
+     104.0
+    ],
+    "color": [
+     0.602,
+     0.151,
+     0.125
+    ],
+    "radius": 70.0
+   },
+   {
+    "pos": [
+     1141.3,
+     1746.6,
+     88.0
+    ],
+    "color": [
+     1.5,
+     1.035,
+     0.565
+    ],
+    "radius": 110.0
+   },
+   {
+    "pos": [
+     980.3,
+     1702.6,
+     80.0
+    ],
+    "color": [
+     0.452,
+     0.113,
+     0.094
+    ],
+    "radius": 40.0
+   },
+   {
+    "pos": [
+     995.3,
+     1840.6,
+     88.0
+    ],
+    "color": [
+     1.0,
+     0.69,
+     0.376
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1175.3,
+     1696.6,
+     88.0
+    ],
+    "color": [
+     1.0,
+     0.69,
+     0.376
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1484.4,
+     1315.8,
+     58.0
+    ],
+    "color": [
+     1.6,
+     1.104,
+     0.602
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1504.5,
+     1329.0,
+     58.0
+    ],
+    "color": [
+     1.6,
+     1.104,
+     0.602
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1547.1,
+     1220.2,
+     58.0
+    ],
+    "color": [
+     1.6,
+     1.104,
+     0.602
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1567.1,
+     1233.3,
+     58.0
+    ],
+    "color": [
+     1.6,
+     1.104,
+     0.602
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1609.7,
+     1124.6,
+     58.0
+    ],
+    "color": [
+     1.6,
+     1.104,
+     0.602
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1629.8,
+     1137.7,
+     58.0
+    ],
+    "color": [
+     1.6,
+     1.104,
+     0.602
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     2438.1,
+     780.3,
+     152.5
+    ],
+    "color": [
+     0.414,
+     0.086,
+     0.052
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     2464.1,
+     780.3,
+     152.5
+    ],
+    "color": [
+     0.414,
+     0.086,
+     0.052
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     2490.1,
+     780.3,
+     152.5
+    ],
+    "color": [
+     0.414,
+     0.086,
+     0.052
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     2453.6,
+     816.3,
+     148.0
+    ],
+    "color": [
+     0.904,
+     0.188,
+     0.113
+    ],
+    "radius": 70.0
+   },
+   {
+    "pos": [
+     2474.6,
+     816.3,
+     148.0
+    ],
+    "color": [
+     0.904,
+     0.188,
+     0.113
+    ],
+    "radius": 70.0
+   },
+   {
+    "pos": [
+     2464.1,
+     798.3,
+     155.0
+    ],
+    "color": [
+     1.205,
+     0.251,
+     0.151
+    ],
+    "radius": 150.0
+   },
+   {
+    "pos": [
+     2536.1,
+     748.3,
+     150.0
+    ],
+    "color": [
+     0.753,
+     0.157,
+     0.094
+    ],
+    "radius": 110.0
+   },
+   {
+    "pos": [
+     1619.3,
+     2533.7,
+     124.0
+    ],
+    "color": [
+     1.4,
+     0.966,
+     0.527
+    ],
+    "radius": 80.0
+   },
+   {
+    "pos": [
+     1640.3,
+     2533.7,
+     124.0
+    ],
+    "color": [
+     1.4,
+     0.966,
+     0.527
+    ],
+    "radius": 80.0
+   },
+   {
+    "pos": [
+     1611.8,
+     2485.7,
+     162.0
+    ],
+    "color": [
+     0.5,
+     0.345,
+     0.188
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1645.8,
+     2467.7,
+     180.0
+    ],
+    "color": [
+     0.5,
+     0.345,
+     0.188
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1611.8,
+     2485.7,
+     192.0
+    ],
+    "color": [
+     0.5,
+     0.345,
+     0.188
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1663.8,
+     2475.7,
+     120.0
+    ],
+    "color": [
+     0.4,
+     0.276,
+     0.151
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1635.8,
+     2487.7,
+     120.0
+    ],
+    "color": [
+     1.0,
+     0.69,
+     0.376
+    ],
+    "radius": 90.0
+   },
+   {
+    "pos": [
+     1388.9,
+     1565.6,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     1448.6,
+     1395.8,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     1619.7,
+     1108.2,
+     38.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     1662.4,
+     932.9,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     1937.5,
+     875.4,
+     150.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     2260.7,
+     785.7,
+     122.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     1652.7,
+     1760.5,
+     43.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     1905.1,
+     1691.7,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     2125.3,
+     1499.0,
+     43.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     2047.3,
+     1150.4,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     1522.0,
+     1996.8,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     1848.9,
+     2059.9,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     2301.9,
+     2272.1,
+     176.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     1400.9,
+     1569.6,
+     34.0
+    ],
+    "color": [
+     0.9,
+     0.678,
+     0.395
+    ],
+    "radius": 50.0
+   },
+   {
+    "pos": [
+     1631.7,
+     1135.1,
+     30.0
+    ],
+    "color": [
+     0.9,
+     0.678,
+     0.395
+    ],
+    "radius": 50.0
+   },
+   {
+    "pos": [
+     1519.7,
+     1468.3,
+     30.0
+    ],
+    "color": [
+     2.2,
+     1.191,
+     0.414
+    ],
+    "radius": 130.0
+   },
+   {
+    "pos": [
+     1888.2,
+     1486.7,
+     36.0
+    ],
+    "color": [
+     1.6,
+     1.104,
+     0.602
+    ],
+    "radius": 100.0
+   },
+   {
+    "pos": [
+     1978.5,
+     3117.1,
+     36.0
+    ],
+    "color": [
+     1.4,
+     1.186,
+     0.791
+    ],
+    "radius": 90.0
+   },
+   {
+    "pos": [
+     2214.2,
+     2675.3,
+     31.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     2283.0,
+     2631.3,
+     32.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     1596.8,
+     2324.0,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     2015.2,
+     2490.0,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     2267.5,
+     2902.9,
+     43.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     1822.3,
+     2587.4,
+     118.0
+    ],
+    "color": [
+     0.9,
+     0.678,
+     0.395
+    ],
+    "radius": 50.0
+   },
+   {
+    "pos": [
+     2792.1,
+     1496.6,
+     82.0
+    ],
+    "color": [
+     1.132,
+     1.876,
+     2.6
+    ],
+    "radius": 150.0
+   },
+   {
+    "pos": [
+     2762.1,
+     1602.6,
+     88.0
+    ],
+    "color": [
+     1.132,
+     1.876,
+     2.6
+    ],
+    "radius": 150.0
+   },
+   {
+    "pos": [
+     2792.1,
+     1496.6,
+     120.0
+    ],
+    "color": [
+     0.348,
+     0.649,
+     1.054
+    ],
+    "radius": 200.0
+   },
+   {
+    "pos": [
+     2485.4,
+     2019.8,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     2726.3,
+     1847.7,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     2664.3,
+     2693.8,
+     39.0
+    ],
+    "color": [
+     1.2,
+     0.828,
+     0.452
+    ],
+    "radius": 80.0
+   },
+   {
+    "pos": [
+     2501.0,
+     2665.2,
+     31.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     2403.7,
+     2855.3,
+     31.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     2403.3,
+     2717.1,
+     31.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     2421.0,
+     2538.6,
+     33.5
+    ],
+    "color": [
+     0.35,
+     0.242,
+     0.132
+    ],
+    "radius": 60.0
+   },
+   {
+    "pos": [
+     2439.5,
+     2524.4,
+     44.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     2898.3,
+     2524.4,
+     44.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     2818.0,
+     2788.2,
+     42.0
+    ],
+    "color": [
+     2.1,
+     1.268,
+     0.527
+    ],
+    "radius": 120.0
+   },
+   {
+    "pos": [
+     2463.0,
+     2425.2,
+     34.0
+    ],
+    "color": [
+     0.9,
+     0.678,
+     0.395
+    ],
+    "radius": 50.0
+   },
+   {
+    "pos": [
+     2428.6,
+     2322.0,
+     34.0
+    ],
+    "color": [
+     0.9,
+     0.678,
+     0.395
+    ],
+    "radius": 50.0
+   }
+  ],
+  "smoke": [
+   [
+    1219.1075439453125,
+    1633.099609375,
+    93.0
+   ],
+   [
+    1287.1075439453125,
+    1631.099609375,
+    93.0
+   ],
+   [
+    1388.70751953125,
+    1646.4996337890625,
+    88.0
+   ],
+   [
+    1335.3074951171875,
+    1570.899658203125,
+    83.0
+   ],
+   [
+    1400.1075439453125,
+    1570.899658203125,
+    91.0
+   ],
+   [
+    1303.907470703125,
+    1747.4996337890625,
+    56.0
+   ],
+   [
+    1132.1075439453125,
+    1647.899658203125,
+    65.0
+   ],
+   [
+    1144.1075439453125,
+    1779.899658203125,
+    68.0
+   ],
+   [
+    1588.1075439453125,
+    1695.899658203125,
+    71.0
+   ],
+   [
+    1600.1075439453125,
+    1803.899658203125,
+    65.0
+   ],
+   [
+    1504.1075439453125,
+    1875.899658203125,
+    68.0
+   ],
+   [
+    1156.1075439453125,
+    1899.899658203125,
+    71.0
+   ],
+   [
+    1180.1075439453125,
+    1563.899658203125,
+    65.0
+   ],
+   [
+    1651.79931640625,
+    2447.6630859375,
+    156.0
+   ],
+   [
+    2181.85009765625,
+    2725.015380859375,
+    56.0
+   ],
+   [
+    2203.939697265625,
+    2658.811279296875,
+    54.0
+   ],
+   [
+    2272.561279296875,
+    2611.00634765625,
+    57.0
+   ],
+   [
+    2340.0966796875,
+    2576.10595703125,
+    55.0
+   ],
+   [
+    2490.17333984375,
+    2645.97802734375,
+    55.0
+   ],
+   [
+    2313.08203125,
+    2914.243896484375,
+    56.0
+   ],
+   [
+    2392.116455078125,
+    2834.314208984375,
+    56.0
+   ],
+   [
+    2394.04345703125,
+    2697.2607421875,
+    55.0
+   ],
+   [
+    2408.543701171875,
+    2520.1845703125,
+    57.0
+   ]
+  ],
+  "waterMask": "res://assets/world2/water_mask.png",
+  "bats": {
+   "center": [
+    3635.8,
+    472.2
+   ],
+   "radius": [
+    140,
+    60
+   ],
+   "count": 10
+  }
+ },
+ "locations": [
+  {
+   "id": "ashford",
+   "name": "Ashford",
+   "subtitle": "Your town · 200 souls",
+   "kind": "town",
+   "icon": "location",
+   "rest": true,
+   "trigger": {
+    "center": [
+     1410.0,
+     1726.0,
+     25.0
+    ],
+    "radius": 150
+   },
+   "enter": {
+    "scene": "ashford",
+    "spawnFromGate": true
+   },
+   "note": "Entering from the world uses the town gate nearest to where Aldric stands (see spawns: ashford_gate_*).",
+   "labelScreen": [
+    1604.0,
+    599.0
+   ]
+  },
+  {
+   "id": "saint_jude",
+   "name": "Saint Jude’s Church & Graveyard",
+   "subtitle": "The old church on the hill",
+   "kind": "location",
+   "icon": "location",
+   "rest": true,
+   "trigger": {
+    "center": [
+     1250.0,
+     1814.0,
+     57.5
+    ],
+    "radius": 60
+   },
+   "panel": true,
+   "examine": "Saint Jude’s, the old church above Ashford. Its graveyard is older than the town.",
+   "labelScreen": [
+    1356.0,
+    530.5
+   ]
+  },
+  {
+   "id": "undercroft",
+   "name": "The Undercroft",
+   "subtitle": "Beneath Saint Jude’s graveyard",
+   "kind": "dungeon",
+   "icon": "dungeon",
+   "trigger": {
+    "center": [
+     1122.0,
+     1894.0,
+     72.0
+    ],
+    "radius": 36
+   },
+   "enter": {
+    "scene": "undercroft"
+   },
+   "returnSpawn": "undercroft_stairs",
+   "labelScreen": [
+    1148.0,
+    492.0
+   ]
+  },
+  {
+   "id": "stonebridge",
+   "name": "Stonebridge Crossing",
+   "kind": "landmark",
+   "trigger": {
+    "center": [
+     1558.0,
+     1226.0,
+     40.0
+    ],
+    "radius": 90
+   },
+   "labelScreen": [
+    2252.0,
+    408.0
+   ]
+  },
+  {
+   "id": "travellers_camp",
+   "name": "Traveller’s Camp",
+   "kind": "location",
+   "icon": "shop",
+   "rest": true,
+   "shop": true,
+   "trigger": {
+    "center": [
+     1518.0,
+     1462.0,
+     24.0
+    ],
+    "radius": 50
+   },
+   "panel": true,
+   "examine": "Two tents and a fire that never quite goes out. Pilgrims rest here before the bridge.",
+   "labelScreen": [
+    1976.0,
+    522.0
+   ]
+  },
+  {
+   "id": "fishers_dock",
+   "name": "Fisher’s Dock",
+   "kind": "location",
+   "icon": "shop",
+   "shop": true,
+   "trigger": {
+    "center": [
+     1970.0,
+     1598.0,
+     20.0
+    ],
+    "radius": 40
+   },
+   "panel": true,
+   "examine": "Three boats, one of them sound. The fisherman will not row out after dark.",
+   "labelScreen": [
+    2292.0,
+    820.0
+   ]
+  },
+  {
+   "id": "splitwood",
+   "name": "The Splitwood Forest",
+   "kind": "dungeon",
+   "icon": "dungeon",
+   "trigger": {
+    "center": [
+     1362.0,
+     758.0,
+     76.0
+    ],
+    "radius": 60
+   },
+   "panel": true,
+   "examine": "The trees grow too close here, and nothing sings.",
+   "labelScreen": [
+    2524.0,
+    40.0
+   ]
+  },
+  {
+   "id": "morlaine",
+   "name": "Morlaine House",
+   "subtitle": "The vampire’s estate",
+   "kind": "quest",
+   "icon": "main_quest",
+   "trigger": {
+    "center": [
+     2466.0,
+     818.0,
+     130.0
+    ],
+    "radius": 40
+   },
+   "enter": {
+    "manorNode": "E1"
+   },
+   "returnSpawn": "morlaine_gate",
+   "labelScreen": [
+    3568.0,
+    568.0
+   ]
+  },
+  {
+   "id": "watchers_keep",
+   "name": "The Watcher’s Keep",
+   "subtitle": "Fortress of the old order",
+   "kind": "location",
+   "icon": "location",
+   "trigger": {
+    "center": [
+     1646.0,
+     2530.0,
+     108.0
+    ],
+    "radius": 50
+   },
+   "panel": true,
+   "examine": "The old order’s fortress. The gate is barred; someone still lights the windows.",
+   "labelScreen": [
+    1036.0,
+    1036.0
+   ]
+  },
+  {
+   "id": "ironspine",
+   "name": "The Ironspine Pass",
+   "kind": "landmark",
+   "trigger": {
+    "center": [
+     2302.0,
+     2274.0,
+     158.5
+    ],
+    "radius": 80
+   },
+   "labelScreen": [
+    1948.0,
+    1185.5
+   ]
+  },
+  {
+   "id": "greenholt",
+   "name": "Greenholt Fields",
+   "subtitle": "Farms and the old mill",
+   "kind": "location",
+   "icon": "side_quest",
+   "rest": true,
+   "shop": true,
+   "trigger": {
+    "center": [
+     2382.0,
+     2718.0,
+     24.0
+    ],
+    "radius": 110
+   },
+   "panel": true,
+   "examine": "Farmsteads around a crossroads. The Hollin boy was taken from the mill.",
+   "labelScreen": [
+    1584.0,
+    1582.0
+   ]
+  },
+  {
+   "id": "old_mill",
+   "name": "The Old Mill",
+   "kind": "location",
+   "icon": "side_quest",
+   "trigger": {
+    "center": [
+     2658.0,
+     2666.0,
+     25.0
+    ],
+    "radius": 40
+   },
+   "panel": true,
+   "examine": "The sails still turn, though no one works them.",
+   "labelScreen": [
+    1912.0,
+    1693.0
+   ]
+  },
+  {
+   "id": "fallen_shrine",
+   "name": "The Fallen Shrine",
+   "kind": "ancient",
+   "icon": "ancient",
+   "trigger": {
+    "center": [
+     1986.0,
+     3114.0,
+     29.0
+    ],
+    "radius": 50
+   },
+   "panel": true,
+   "examine": "A broken arch and a robed saint with no face. The candles are fresh.",
+   "labelScreen": [
+    792.0,
+    1577.0
+   ]
+  },
+  {
+   "id": "drowned_ruins",
+   "name": "The Drowned Ruins",
+   "subtitle": "Ancient relics",
+   "kind": "dungeon",
+   "icon": "ancient",
+   "trigger": {
+    "center": [
+     2790.0,
+     1750.0,
+     63.0
+    ],
+    "radius": 60
+   },
+   "panel": true,
+   "examine": "Blue light moves behind the broken windows.",
+   "labelScreen": [
+    2960.0,
+    1263.0
+   ]
+  },
+  {
+   "id": "sorrowing_marsh",
+   "name": "The Sorrowing Marsh",
+   "kind": "dungeon",
+   "icon": "dungeon",
+   "trigger": {
+    "center": [
+     3298.0,
+     2238.0,
+     16.0
+    ],
+    "radius": 120
+   },
+   "panel": true,
+   "examine": "Black water to the knee. A wreck lies on its side among the dead trees.",
+   "labelScreen": [
+    2980.0,
+    1808.0
+   ]
+  }
+ ],
+ "spawns": {
+  "ashford_gate_church": [
+   1310.0,
+   1726.0,
+   24.0
+  ],
+  "ashford_gate_east": [
+   1402.0,
+   1506.0,
+   24.0
+  ],
+  "ashford_gate_south": [
+   1542.0,
+   1854.0,
+   25.0
+  ],
+  "undercroft_stairs": [
+   1154.0,
+   1898.0,
+   72.0
+  ],
+  "morlaine_gate": [
+   2466.0,
+   838.0,
+   130.0
+  ],
+  "new_game_after_prologue": [
+   1542.0,
+   1854.0,
+   25.0
+  ]
+ },
+ "regions": [
+  {
+   "id": "ashford",
+   "name": "Ashford",
+   "danger": 0,
+   "poly": [
+    [
+     1086.1,
+     1721.5
+    ],
+    [
+     1384.3,
+     1423.3
+    ],
+    [
+     1717.0,
+     1733.0
+    ],
+    [
+     1407.3,
+     2042.7
+    ]
+   ]
+  },
+  {
+   "id": "saint_jude",
+   "name": "Saint Jude’s",
+   "danger": 0,
+   "poly": [
+    [
+     742.1,
+     1698.6
+    ],
+    [
+     1040.3,
+     1400.4
+    ],
+    [
+     1292.6,
+     1652.7
+    ],
+    [
+     994.4,
+     1950.9
+    ]
+   ]
+  },
+  {
+   "id": "whispering",
+   "name": "The Whispering Path",
+   "danger": 1,
+   "poly": [
+    [
+     1292.6,
+     1331.6
+    ],
+    [
+     1407.3,
+     1216.9
+    ],
+    [
+     1636.7,
+     1446.3
+    ],
+    [
+     1522.0,
+     1561.0
+    ]
+   ]
+  },
+  {
+   "id": "lake",
+   "name": "Lake Veridian",
+   "danger": 1,
+   "poly": [
+    [
+     1315.5,
+     1262.8
+    ],
+    [
+     1751.4,
+     826.9
+    ],
+    [
+     2359.3,
+     1411.9
+    ],
+    [
+     1889.0,
+     1882.1
+    ]
+   ]
+  },
+  {
+   "id": "splitwood",
+   "name": "The Splitwood Forest",
+   "danger": 3,
+   "poly": [
+    [
+     833.8,
+     918.7
+    ],
+    [
+     1292.6,
+     459.9
+    ],
+    [
+     1705.5,
+     872.8
+    ],
+    [
+     1246.7,
+     1331.6
+    ]
+   ]
+  },
+  {
+   "id": "hollow_ridge",
+   "name": "The Hollow Ridge",
+   "danger": 2,
+   "poly": [
+    [
+     1430.2,
+     781.0
+    ],
+    [
+     1866.1,
+     345.2
+    ],
+    [
+     2164.3,
+     643.4
+    ],
+    [
+     1728.4,
+     1079.3
+    ]
+   ]
+  },
+  {
+   "id": "morlaine",
+   "name": "Morlaine Grounds",
+   "danger": 3,
+   "poly": [
+    [
+     2072.5,
+     551.7
+    ],
+    [
+     2301.9,
+     322.3
+    ],
+    [
+     2691.9,
+     712.2
+    ],
+    [
+     2462.5,
+     941.6
+    ]
+   ]
+  },
+  {
+   "id": "frostcrown",
+   "name": "Frostcrown Foothills",
+   "danger": 2,
+   "poly": [
+    [
+     512.7,
+     2432.7
+    ],
+    [
+     1051.7,
+     1893.6
+    ],
+    [
+     1533.4,
+     2375.3
+    ],
+    [
+     994.4,
+     2914.4
+    ]
+   ]
+  },
+  {
+   "id": "keep",
+   "name": "The Watcher’s Keep",
+   "danger": 1,
+   "poly": [
+    [
+     1338.5,
+     2340.9
+    ],
+    [
+     1544.9,
+     2134.5
+    ],
+    [
+     1957.8,
+     2547.4
+    ],
+    [
+     1751.4,
+     2753.8
+    ]
+   ]
+  },
+  {
+   "id": "gorge",
+   "name": "The West Gorge",
+   "danger": 2,
+   "poly": [
+    [
+     1166.4,
+     2742.3
+    ],
+    [
+     1453.2,
+     2455.6
+    ],
+    [
+     1957.8,
+     2914.4
+    ],
+    [
+     1648.1,
+     3224.1
+    ]
+   ]
+  },
+  {
+   "id": "shrine",
+   "name": "The Fallen Shrine",
+   "danger": 2,
+   "poly": [
+    [
+     1705.5,
+     3166.7
+    ],
+    [
+     2003.7,
+     2868.5
+    ],
+    [
+     2279.0,
+     3143.8
+    ],
+    [
+     1980.8,
+     3442.0
+    ]
+   ]
+  },
+  {
+   "id": "ironspine",
+   "name": "The Ironspine Pass",
+   "danger": 2,
+   "poly": [
+    [
+     1934.9,
+     2157.4
+    ],
+    [
+     2164.3,
+     1928.0
+    ],
+    [
+     2508.4,
+     2272.1
+    ],
+    [
+     2279.0,
+     2501.5
+    ]
+   ]
+  },
+  {
+   "id": "greenholt",
+   "name": "Greenholt Fields",
+   "danger": 0,
+   "poly": [
+    [
+     2072.5,
+     2707.9
+    ],
+    [
+     2508.4,
+     2272.1
+    ],
+    [
+     2921.3,
+     2685.0
+    ],
+    [
+     2485.4,
+     3120.8
+    ]
+   ]
+  },
+  {
+   "id": "east_woods",
+   "name": "The Eastern Woods",
+   "danger": 2,
+   "poly": [
+    [
+     1957.8,
+     1721.5
+    ],
+    [
+     2313.4,
+     1366.0
+    ],
+    [
+     3047.4,
+     2100.0
+    ],
+    [
+     2691.9,
+     2455.6
+    ]
+   ]
+  },
+  {
+   "id": "ruins",
+   "name": "The Drowned Ruins",
+   "danger": 3,
+   "poly": [
+    [
+     2313.4,
+     1366.0
+    ],
+    [
+     2829.5,
+     849.9
+    ],
+    [
+     3471.8,
+     1492.2
+    ],
+    [
+     2955.7,
+     2008.3
+    ]
+   ]
+  },
+  {
+   "id": "marsh",
+   "name": "The Sorrowing Marsh",
+   "danger": 3,
+   "poly": [
+    [
+     2772.2,
+     2283.6
+    ],
+    [
+     3517.7,
+     1538.0
+    ],
+    [
+     4114.1,
+     2134.5
+    ],
+    [
+     3368.6,
+     2880.0
+    ]
+   ]
+  },
+  {
+   "id": "south_woods",
+   "name": "The Southern Woods",
+   "danger": 2,
+   "poly": [
+    [
+     1751.4,
+     3671.4
+    ],
+    [
+     2955.7,
+     2467.1
+    ],
+    [
+     3414.5,
+     2925.8
+    ],
+    [
+     2210.2,
+     4130.2
+    ]
+   ]
+  },
+  {
+   "id": "wilds",
+   "name": "The Wilds",
+   "danger": 2,
+   "poly": [
+    [
+     -336.1,
+     1813.3
+    ],
+    [
+     1843.1,
+     -365.9
+    ],
+    [
+     4366.4,
+     2157.4
+    ],
+    [
+     2187.2,
+     4336.6
+    ]
+   ],
+   "note": "fallback: last in the list"
+  }
+ ],
+ "encounters": {
+  "rollEveryUnits": 48,
+  "base": 0.035,
+  "graceSeconds": 6,
+  "noneWhenDanger": 0,
+  "pools": {
+   "1": [
+    [
+     "skeleton",
+     "skeleton"
+    ],
+    [
+     "skeleton",
+     "skeleton",
+     "skeleton"
+    ]
+   ],
+   "2": [
+    [
+     "skeleton",
+     "ghoul"
+    ],
+    [
+     "ghoul",
+     "ghoul"
+    ],
+    [
+     "skeleton",
+     "skeleton",
+     "ghoul"
+    ]
+   ],
+   "3": [
+    [
+     "ghoul",
+     "wraith"
+    ],
+    [
+     "skeleton",
+     "ghoul",
+     "wraith"
+    ],
+    [
+     "wraith",
+     "wraith"
+    ]
+   ]
+  },
+  "note": "chance per roll = base x region danger x terrain encounter; no rolls in danger 0 regions, on bridges, or during the grace period"
+ },
+ "time": {
+  "hoursPerUnit": 0.0015625,
+  "note": "walking advances the clock: about one hour per 640 world units"
+ },
+ "overview": {
+  "image": "res://assets/world2/overview_1920x1080.png",
+  "scale": 0.5,
+  "note": "full-map screen (M): the art at half size, banners and the player marker on top"
+ },
+ "objective": {
+  "q_ashen_vow": {
+   "road": "morlaine"
+  }
+ }
+}

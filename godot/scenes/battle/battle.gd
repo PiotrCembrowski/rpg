@@ -3,6 +3,8 @@ extends Place
 ## The battle place (section 12): a BattleState (rules), a BattleStage in a 640×360
 ## PixelStage (presentation) and the BattleUI. Targets:
 ##   {"battle": encounter id | "demo", "return": target}
+##   {"battle": {"enemies": [enemy ids], "arena": arena id}, "return": target} (world-map encounters;
+##   the ids are placed by World2Rules.formation_slots)
 ## Capture and debug keys: "ui": false (no UI), "active": hero id (that hero's command
 ## phase without advancing the timeline), "strike_ms": n (Oath Strike paused at n ms),
 ## "seed": n.
@@ -31,7 +33,12 @@ func enter(t: Dictionary) -> void:
 	super.enter(t)
 	GameState.busy_reason = "battle"
 	var enc_id: String = str(t.get("battle", "demo"))
-	if enc_id == "demo":
+	if t.get("battle") is Dictionary:
+		# A world-map formation: {"enemies": [ids], "arena": id}.
+		var f: Dictionary = t["battle"]
+		encounter = {"name": enemy_names(f.get("enemies", [])), "arena": str(f.get("arena", "graveyard")),
+			"slots": World2Rules.formation_slots(f.get("enemies", []))}
+	elif enc_id == "demo":
 		encounter = {"name": "Demo", "arena": "graveyard", "slots": Data.formation().get("demo_encounter", {})}
 	else:
 		encounter = Data.doc("encounters").get("encounters", {}).get(enc_id, {})
@@ -185,6 +192,16 @@ func _has_visible(ev: Array[Dictionary]) -> bool:
 		if e.get("t", "") in ["damage", "death", "res", "heal"]:
 			return true
 	return false
+
+
+## "Skeletons", "A ghoul and a wraith" … from enemy ids (enemies.json names).
+static func enemy_names(ids: Array) -> String:
+	var names: Array[String] = []
+	for id: Variant in ids:
+		var n: String = str(Data.enemies().get(str(id), {}).get("name", str(id)))
+		if not names.has(n):
+			names.append(n)
+	return " & ".join(names)
 
 
 func _finish() -> void:
