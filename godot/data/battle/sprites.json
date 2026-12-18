@@ -276,7 +276,70 @@
     104,
     125
    ]
+  },
+  "drowned": {
+   "file": "res://assets/battle/sprites/drowned.png",
+   "faces": "right",
+   "bounds": [
+    37,
+    19,
+    114,
+    125
+   ],
+   "lights": [],
+   "portrait": {
+    "file": "res://assets/battle/portraits/drowned.png",
+    "crop": [
+     73,
+     17,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 46,
+   "floats": false,
+   "drips": true,
+   "targetBox": [
+    40,
+    19,
+    100,
+    125
+   ],
+   "idle": "sway",
+   "idlePeriodS": 1.2
+  },
+  "drowned_fisherman": {
+   "file": "res://assets/battle/sprites/drowned_fisherman.png",
+   "faces": "right",
+   "bounds": [
+    19,
+    4,
+    118,
+    125
+   ],
+   "lights": [],
+   "portrait": {
+    "file": "res://assets/battle/portraits/drowned_fisherman.png",
+    "crop": [
+     70,
+     11,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 52,
+   "floats": false,
+   "drips": true,
+   "targetBox": [
+    50,
+    6,
+    104,
+    125
+   ],
+   "idle": "sway",
+   "idlePeriodS": 1.2
   }
  },
- "note_targetBox": "targetBox = body area for brackets and hit sparks (weapons excluded where they stick out). Sprite-local pixels, x0,y0,x1,y1."
+ "note_targetBox": "targetBox = body area for brackets and hit sparks (weapons excluded where they stick out). Sprite-local pixels, x0,y0,x1,y1.",
+ "note_idle": "idle (optional): sway (1 px sideways), bob, twitch or float; idlePeriodS: its loop. Without it the actor keeps its built-in idle. drips: 1 px water drops falling from the lower half of the body, 2 per second."
 }

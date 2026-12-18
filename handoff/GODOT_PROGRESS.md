@@ -683,3 +683,99 @@ The updated Holy Water design replaces the 80% cap and the turn-based duration.
   - Holy Water on Aldric: Faith 7 → 10; a second dose is refused with `holy_active`;
   - Greater Holy Water on Garron: Faith 6 → 11, resistance 0.73;
   - both chips show the vial with no count.
+
+## Living water and nature (water handoff, part 1)
+
+Commit `bae300e`.
+
+- **Shader:**
+  - `shaders/world_fx.gdshader` moves only pixels of the fx classes (water, falls, marsh, grass, crops, trees) on
+    the world chunks;
+  - the art comes in through an `art_tex` uniform because TEXTURE cannot be passed to functions.
+- **Particles:** `scenes/fx/pixel_particles.gd` draws spray and mist at the falls, marsh rings, and fireflies at
+  night. Spray and mist rates count per 16 px of fall foot (`world2.json fx.particles`).
+- **Fall feet:** `handoff/tools/water/export_fx_points.py` now writes one foot per connected falls component.
+- **Ambient motion** (Options; Full / Reduced / Off):
+  - Off is exactly the art: 0 px differ at four cameras;
+  - Full changes only fx pixels, never past the +28 brightness cap.
+- **Debug:** F1 → Living world has Water / Grass and crops / Trees / Particles / Show fx classes / Freeze time.
+- **Tests:** `test_living_water.gd` has 11 tests. 3-frame captures are in `handoff/reports/water/`.
+
+## The Drowned (water handoff, part 2)
+
+**Data:**
+
+- **Enemies:** `drowned` and `drowned_fisherman` in `enemies.json`, merged from `handoff/data_water`.
+  - The handoff's `habitat`, `onDeath` and action `desc` were dropped.
+  - AI flags: `ai.focusLowestHpPct`, `prefersBackRow`, `noRepeat`.
+  - Targets: `front_row`, `row`, `all_heroes`.
+- **Statuses:** in `balance.json` under `statuses`:
+  - grasped: chance 0.6, delayPct 25;
+  - ensnared: chance 0.45, delayPct 40, blocks Brace, Cut Free;
+  - dirge.
+- **Absolution** cleanses `dirge`.
+
+**Battle rules** (`battle_state.gd`):
+
+- **Grasped and ensnared:**
+  - they are physical: a fixed chance that Faith does not resist;
+  - each delays the hero's next turn by delayPct of their own turn delay;
+  - they end after that turn, or when the source dies (grasped) or the hero is cut free; an early end refunds
+    the delay;
+  - a second hold on a held hero only renews it (`TODO(design)`).
+- **Cut Free:** a command on another hero's turn while someone is ensnared. It is free once per battle for Elira
+  and Garron: the turn goes on.
+- **Gaff Hook:** pulls a back-row hero into the front slot of the same number, swapping.
+- **Drowning Dirge:** all heroes, Faith formula at potency 5. On a land the hero gains +4 battle Corruption.
+- **AI:**
+  - the Drowned swarm the lowest HP%;
+  - the Fisherman hooks back-row heroes and never sings twice in a row.
+
+**World** (`world_scene.gd`, `world2_rules.gd`, `world2.json encounters.water`):
+
+- **Zone:** `near_water.png` (distance in walk cells) and `near_water_kind.png` (lake / river / marsh). The zone
+  is near ≤ 10 cells.
+- **Chance:** in the zone it is × 2.2, and × 1.4 again at night (`time.nightHours`). A danger-0 region counts as
+  danger 1 at night in the zone.
+- **Pools:** a fight in the zone takes the water pools with `drownedShare` (lake .7, river .75, marsh .9), else
+  the region pool.
+- **Bridge ambush:** one roll per crossing, 5% by day and 12% at night. It is always a drowned group, and the
+  splash comes at Aldric's feet.
+- Every old no-encounter rule still holds (locations, grace, busy, encounters off).
+- **Lurk:** at night in the zone, every 4–9 s, ripple rings and sometimes a pale hand within 120 px of Aldric.
+  The hand chance and lifetimes are in JSON.
+- **Ambush beat:** 0.9 s, skippable with confirm. A toast line, then splash, hands and rings at the nearest
+  water.
+- **Debug:** F1 → Water has the zone overlay (red at 50%) and live sliders for the zone size, the multipliers
+  and the shares.
+
+**Battle presentation:**
+
+- the graveyard arena with fog `#4A5A58` (`riverbank_tint`);
+- drips at 2/s per Drowned;
+- 1 px sway on a 1.2 s loop, no float bob;
+- water spray on hits;
+- `collapse_splash` death: an 8 px sink with a dither dissolve over 0.5 s, and a puddle ring;
+- hand / net / curse icons on the hero cards and the turn order (`status_icons.gd`).
+- There is no bestiary in this build, so no bestiary lines.
+
+**Tests:**
+
+- `test_drowned.gd` (15) covers grasp, net, Cut Free, the Gaff, Retch, the Dirge, Absolution and the AI.
+- `test_water_encounters.gd` (9) covers:
+  - the zone at the lake shore, a far meadow, the marsh and Stonebridge;
+  - the multipliers;
+  - 10,000-roll shares within ±2%;
+  - the bridge roll once per crossing, at 5% / 12%;
+  - safe places never firing.
+- **289 / 289** pass; the export check is OK.
+
+**Balance:** `handoff/reports/water/drowned/BALANCE.md`.
+
+- The handoff numbers won every group 100%, so the Drowned were buffed:
+  - Drowned: HP 64 → 282, Attack 20 → 88;
+  - Fisherman: HP 92 → 230, Attack 26 → 65.
+- A level-4 party now wins 90.7% at danger 2 and 69.8% at danger 3 (500 battles per group).
+- Danger 1 (a danger-0 shore at night) stays a 100% win even at level 1.
+- **Captures:** `handoff/reports/water/drowned/`: night lurk at the lake, the bridge ambush beat, three Drowned
+  and a Fisherman with the icons, the death splash, the zone overlay.

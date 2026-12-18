@@ -6,6 +6,9 @@ signal changed
 const PATH_DEFAULT: String = "user://settings.cfg"
 const SCALES: Array[String] = ["auto", "2", "3", "4", "5", "6"]
 const TEXT_SPEEDS: Array[String] = ["normal", "fast"]
+## "Ambient motion" (for players sensitive to motion): full, reduced (half amplitude, no
+## particles) or off (the static art).
+const MOTIONS: Array[String] = ["full", "reduced", "off"]
 
 var path: String = PATH_DEFAULT
 var music: int = 7
@@ -13,11 +16,18 @@ var sfx: int = 7
 var fullscreen: bool = false
 var pixel_scale: String = "auto"
 var text_speed: String = "normal"
+var ambient_motion: String = "full"
 
 
 func _ready() -> void:
 	load_settings()
 	apply()
+
+
+## The shader's motion_level: 1 full, 0.5 reduced, 0 off.
+var motion_level: float:
+	get:
+		return {"full": 1.0, "reduced": 0.5, "off": 0.0}.get(ambient_motion, 1.0)
 
 
 ## The largest integer scale a pixel stage may use (auto = unlimited).
@@ -37,6 +47,8 @@ func load_settings() -> void:
 	pixel_scale = s if s in SCALES else "auto"
 	var t: String = str(cfg.get_value("game", "text_speed", text_speed))
 	text_speed = t if t in TEXT_SPEEDS else "normal"
+	var m: String = str(cfg.get_value("video", "ambient_motion", ambient_motion))
+	ambient_motion = m if m in MOTIONS else "full"
 
 
 func save_settings() -> Error:
@@ -46,6 +58,7 @@ func save_settings() -> Error:
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "pixel_scale", pixel_scale)
 	cfg.set_value("game", "text_speed", text_speed)
+	cfg.set_value("video", "ambient_motion", ambient_motion)
 	return cfg.save(path)
 
 
@@ -62,6 +75,8 @@ func set_value(field: String, value: Variant) -> void:
 			pixel_scale = str(value) if str(value) in SCALES else "auto"
 		"text_speed":
 			text_speed = str(value) if str(value) in TEXT_SPEEDS else "normal"
+		"ambient_motion":
+			ambient_motion = str(value) if str(value) in MOTIONS else "full"
 	save_settings()
 	apply()
 	changed.emit()

@@ -1,0 +1,51 @@
+{
+ "note": "Merge into res://data/battle/sprites.json -> sprites. Same canvas (128x128) and anchor [64,124] as every battle sprite.",
+ "sprites": {
+  "drowned": {
+   "file": "res://assets/battle/sprites/drowned.png",
+   "faces": "right",
+   "bounds": [
+    37,
+    19,
+    114,
+    125
+   ],
+   "lights": [],
+   "portrait": {
+    "file": "res://assets/battle/portraits/drowned.png",
+    "crop": [
+     73,
+     17,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 46,
+   "floats": false,
+   "drips": true
+  },
+  "drowned_fisherman": {
+   "file": "res://assets/battle/sprites/drowned_fisherman.png",
+   "faces": "right",
+   "bounds": [
+    19,
+    4,
+    118,
+    125
+   ],
+   "lights": [],
+   "portrait": {
+    "file": "res://assets/battle/portraits/drowned_fisherman.png",
+    "crop": [
+     70,
+     11,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 52,
+   "floats": false,
+   "drips": true
+  }
+ }
+}

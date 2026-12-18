@@ -46,6 +46,9 @@ var kinship_cap: int = 0
 var relic_faith: int = 0
 var immune: Array = []
 var used_once: Dictionary = {}
+## Enemies: AI hints from enemies.json ("ai"), and the last action used (noRepeat).
+var ai: Dictionary = {}
+var last_action: String = ""
 
 
 func is_hero() -> bool:

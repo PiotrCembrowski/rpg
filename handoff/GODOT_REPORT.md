@@ -454,6 +454,22 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
   - the UI symbols the two fonts lack come from a pixel symbol font built in code;
   - ligatures are off.
 
+### The Drowned (water handoff)
+
+- **Delays:** grasped and ensnared delay by `delayPct` of the hero's own turn delay, not in ticks. This is the
+  `delayTarget` convention; the time comes back when the hold ends early.
+- **Re-grasping** a held hero renews the hold with no more delay (`TODO(design)`).
+- **Night:** it is `time.nightHours`; the handoff's own `nightHours` was dropped.
+- **Status numbers** live in `balance.json statuses`, so the data check can test them.
+- **Sprites:** `sprites.json` needed a `targetBox` for both enemies (the data check asks for one).
+- **Water battles** reuse the graveyard arena with a fog tint (`riverbank_tint`).
+- The lurk signs and the ambush beat show at every ambient motion setting: they are gameplay warnings.
+- **Balance:**
+  - the Drowned are ×4.4 and the Fisherman ×2.5 (HP and Attack) to meet the win-rate targets at level 4;
+  - they are now far stronger than the land enemies of the same danger;
+  - XP stays at 14 / 24 (decided: the buff does not change levelling pace);
+  - see `handoff/reports/water/drowned/BALANCE.md`.
+
 ---
 
 ## 5. Legacy assets and rules not used

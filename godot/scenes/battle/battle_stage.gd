@@ -43,10 +43,16 @@ func layer(n: String) -> Node2D:
 	return _layers[n]
 
 
-func setup(arena: String) -> void:
+## `variant` (optional) reuses an arena with another fog: {id, fogColor}. The fog keeps its
+## shape and alpha; its colour is scaled so that its mean becomes fogColor (riverbank_tint:
+## the graveyard with green-grey water fog until a riverbank arena exists).
+func setup(arena: String, variant: Dictionary = {}) -> void:
 	var dir: String = "res://assets/battle/arena/"
 	_sprite(layer("bg"), load(BattleData.ARENAS.get(arena, dir + "graveyard_bg.png")) as Texture2D)
-	_sprite(layer("fog"), load(dir + "%s_fog.png" % arena) as Texture2D)
+	var fog_tex: Texture2D = load(dir + "%s_fog.png" % arena) as Texture2D
+	var fog: Sprite2D = _sprite(layer("fog"), fog_tex)
+	if variant.has("fogColor"):
+		fog.modulate = fog_tint(fog_tex.get_image(), Color(str(variant["fogColor"])))
 	_sprite(layer("vignette"), load(dir + "vignette.png") as Texture2D)
 	ring = ActiveRing.new()
 	ring.stage = self
@@ -59,6 +65,21 @@ func setup(arena: String) -> void:
 	flash_rect.material = m
 	flash_rect.visible = false
 	layer("flash").add_child(flash_rect)
+
+
+## The modulate that moves the fog's alpha-weighted mean colour to `target` (may exceed 1).
+static func fog_tint(img: Image, target: Color) -> Color:
+	var sum := Vector3.ZERO
+	var w: float = 0.0
+	for y: int in range(0, img.get_height(), 2):
+		for x: int in range(0, img.get_width(), 2):
+			var c: Color = img.get_pixel(x, y)
+			sum += Vector3(c.r, c.g, c.b) * c.a
+			w += c.a
+	if w <= 0.0:
+		return Color.WHITE
+	var m: Vector3 = sum / w
+	return Color(target.r / maxf(m.x, 0.01), target.g / maxf(m.y, 0.01), target.b / maxf(m.z, 0.01))
 
 
 func _sprite(parent: Node2D, tex: Texture2D) -> Sprite2D:
@@ -103,6 +124,8 @@ func _process(delta: float) -> void:
 	for a: BattleActor in actors.values():
 		a.update(real_t)
 	_sort_actors()
+	if not frozen:
+		_drip(sd)
 	var keep: Array = []
 	for p: Variant in _particles:
 		if is_instance_valid(p):
@@ -274,3 +297,29 @@ class ActiveRing:
 			var x: int = feet.x + int(26.0 * cos(a))
 			var y: int = feet.y + int(7.0 * sin(a))
 			draw_rect(Rect2(x, y, 2, 1), BattleStage.RING_COLOR)
+
+
+## Drowned bodies drip: 1 px #6A8A88 drops from the lower half of the body (2 per second per
+## dripping actor, sprites.json "drips"), falling to the feet.
+var _drip_acc: Dictionary = {}
+var _drip_rng := RandomNumberGenerator.new()
+var _drips: BattleVfx.Particles = null
+
+
+func _drip(dt: float) -> void:
+	for a: BattleActor in actors.values():
+		if a.dead or not bool(a.def.get("drips", false)):
+			continue
+		var acc: float = float(_drip_acc.get(a.id, _drip_rng.randf())) + 2.0 * dt
+		while acc >= 1.0:
+			acc -= 1.0
+			if _drips == null or not is_instance_valid(_drips) or _drips.is_queued_for_deletion():
+				_drips = BattleVfx.Particles.new()
+				_drips.gravity = 90.0
+				add_particles(_drips)
+			var box: Rect2 = a.target_box()
+			var p := Vector2(roundf(_drip_rng.randf_range(box.position.x + 4, box.end.x - 4)),
+					roundf(_drip_rng.randf_range(box.get_center().y, box.end.y - 14)))
+			var fall: float = maxf(4.0, float(a.draw_feet().y) - p.y)
+			_drips.add(p, Vector2.ZERO, BattleVfx.WATER_DARK, sqrt(2.0 * fall / 90.0))
+		_drip_acc[a.id] = acc

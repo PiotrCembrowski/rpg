@@ -52,6 +52,8 @@ func build(actor_id: String, skill_id: String, target_ids: Array, ev: Array[Dict
 			_guard(tl, a, targets, ev)
 		"lunge_right_30":
 			_lunge(tl, a, targets, ev, 30.0)
+		"lunge_right_24":
+			_lunge(tl, a, targets, ev, 24.0)
 		"glide":
 			_glide(tl, a, targets, ev)
 		_:
@@ -102,6 +104,10 @@ func impact(tl: Timeline, at: float, ev: Array[Dictionary], flash_color: Color =
 				col = GOLD_WHITE
 			_hit_flash(tl, when, str(e["target"]), col)
 			_knock(tl, when, str(e["target"]), nudge)
+			if tc != null and not tc.is_hero() \
+					and str(Data.enemies().get(tc.def_id, {}).get("vfx", {}).get("hit", "")) == "water_spray":
+				var ta: BattleActor = _actor(tc.id)
+				tl.at(when, func() -> void: BattleVfx.water_spray(stage, ta.target_box(), rng))
 		_apply_event(tl, when, e)
 
 
@@ -173,8 +179,33 @@ func _apply_event(tl: Timeline, at: float, e: Dictionary) -> void:
 		"no_effect":
 			tl.at(at + 20.0, func() -> void:
 				ui.number(_actor(str(e["target"])).target_box(), Data.text("battle.no_effect"), "resist"))
-		"status_on", "status_off", "spared", "redirect", "interrupted", "corruption":
-			tl.at(at + 40.0, func() -> void: ui.refresh_cards())
+		"status_on", "status_off", "spared", "redirect", "interrupted", "corruption", "delayed":
+			tl.at(at + 40.0, func() -> void:
+				ui.refresh_cards()
+				ui.show_turns(state.turn_preview(7), false))
+		"swap":
+			# Gaff Hook: the hooked hero is dragged to the front slot over 300 ms; whoever stood
+			# there steps back to the empty one.
+			swap(tl, at + 120.0, e)
+
+
+## Gaff Hook's pull: both heroes slide to their new slots (whole pixels), cards refresh.
+func swap(tl: Timeline, at: float, e: Dictionary) -> void:
+	var slots: Dictionary = {}
+	for sd: Dictionary in Data.formation().get("heroes", []):
+		slots[str(sd["slot"])] = Vector2(float(sd["x"]), float(sd["y"]))
+	var moves: Array[Array] = [[str(e["target"]), str(e["from"]), str(e["to"])]]
+	if not str(e.get("other", "")).is_empty():
+		moves.append([str(e["other"]), str(e["to"]), str(e["from"])])
+	for m: Array in moves:
+		var a: BattleActor = _actor(str(m[0]))
+		if a == null or not slots.has(m[1]) or not slots.has(m[2]):
+			continue
+		var p0: Vector2 = slots[m[1]]
+		var p1: Vector2 = slots[m[2]]
+		tl.add(at, 300.0, func(p: float) -> void:
+			a.feet = p0.lerp(p1, p * p * (3.0 - 2.0 * p)).round())
+	tl.at(at + 300.0, func() -> void: ui.refresh_cards())
 
 
 ## Death: one white flash, then a 600 ms Bayer dissolve (darkest first; the wraith fades up
@@ -200,6 +231,17 @@ func death(tl: Timeline, at: float, id: String) -> void:
 	if c != null and c.is_hero():
 		# A fallen hero stays down (dimmed), it does not dissolve.
 		tl.add(at + 66.0, 300.0, func(p: float) -> void: a.flash(Color("#1A1820"), 0.55 * p))
+		return
+	if mode == "collapse_splash":
+		# The Drowned go back to the water: the body sinks 8 px over 0.5 s with a Bayer fade
+		# while a puddle ring spreads under it.
+		var base_feet: Vector2 = a.feet
+		tl.at(at + 66.0, func() -> void:
+			var f: Vector2i = a.draw_feet()
+			BattleVfx.puddle_ring(stage, Vector2(f.x, f.y), 500.0))
+		tl.add(at + 66.0, 500.0, func(p: float) -> void:
+			a.feet = base_feet + Vector2(0, roundf(8.0 * p))
+			a.set_dissolve(p, 0))
 		return
 	tl.add(at + 66.0, 600.0, func(p: float) -> void: a.set_dissolve(p, 1 if mode == "fade_up" else 0))
 
@@ -235,6 +277,13 @@ func _say_use(a: Combatant, skill_name: String, ev: Array[Dictionary]) -> void:
 			"status_on":
 				if str(e.get("status", "")) == "dominated":
 					line += " " + Data.text("battle.log.dominated") % c.name
+				elif str(e.get("status", "")) in ["grasped", "ensnared", "dirge"] and not e.get("renewed", false):
+					line += " " + Data.text("battle.log." + str(e["status"])) % c.name
+			"status_off":
+				if str(e.get("status", "")) == "ensnared" and ev.any(func(u: Dictionary) -> bool: return u.get("skill") == BattleState.CUT_FREE):
+					line += " " + Data.text("battle.log.cut_free") % c.name
+			"swap":
+				line += " " + Data.text("battle.log.pulled") % c.name
 	ui.say(line)
 
 

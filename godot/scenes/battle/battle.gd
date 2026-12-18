@@ -37,7 +37,7 @@ func enter(t: Dictionary) -> void:
 		# A world-map formation: {"enemies": [ids], "arena": id}.
 		var f: Dictionary = t["battle"]
 		encounter = {"name": enemy_names(f.get("enemies", [])), "arena": str(f.get("arena", "graveyard")),
-			"slots": World2Rules.formation_slots(f.get("enemies", []))}
+			"variant": f.get("variant", {}), "slots": World2Rules.formation_slots(f.get("enemies", []))}
 	elif enc_id == "demo":
 		encounter = {"name": "Demo", "arena": "graveyard", "slots": Data.formation().get("demo_encounter", {})}
 	else:
@@ -51,7 +51,7 @@ func enter(t: Dictionary) -> void:
 	make_stage(Vector2i(640, 360))
 	stage_node = BattleStage.new()
 	stage.add_to_stage(stage_node)
-	stage_node.setup(str(encounter.get("arena", "graveyard")))
+	stage_node.setup(str(encounter.get("arena", "graveyard")), encounter.get("variant", {}))
 	if Fx.capture_mode:
 		stage_node.frozen = true
 	var slots: Dictionary = {}
@@ -164,23 +164,30 @@ func _run() -> void:
 			await play(tl0)
 		if turn.get("skip", false):
 			continue
-		var cmd: Dictionary
-		if state.is_auto(a):
-			bui.say(Data.text("battle.log.enemy_turn") % a.name)
-			await get_tree().create_timer(AUTO_PAUSE_S, false).timeout
-			cmd = state.decide(a)
-		else:
-			bui.say(Data.text("battle.log.your_turn") % a.name)
-			bui.open_menu(a)
-			cmd = await bui.command_chosen
-		var ev: Array[Dictionary] = state.perform(a, str(cmd["skill"]), cmd.get("targets", []))
-		# A command the rules reject (an item with no valid target) costs nothing: ask again.
-		while ev.is_empty() and not state.is_auto(a) and a.alive() and state.outcome.is_empty():
-			bui.open_menu(a)
-			cmd = await bui.command_chosen
-			ev = state.perform(a, str(cmd["skill"]), cmd.get("targets", []))
-		stage_node.ring.visible = false
-		await play(timelines.build(a.id, str(cmd["skill"]), cmd.get("targets", []), ev))
+		# A free action (Cut Free by Elira or Garron, once per battle) leaves the turn open.
+		var again: bool = true
+		while again:
+			again = false
+			var cmd: Dictionary
+			if state.is_auto(a):
+				bui.say(Data.text("battle.log.enemy_turn") % a.name)
+				await get_tree().create_timer(AUTO_PAUSE_S, false).timeout
+				cmd = state.decide(a)
+			else:
+				bui.say(Data.text("battle.log.your_turn") % a.name)
+				bui.open_menu(a)
+				cmd = await bui.command_chosen
+			var ev: Array[Dictionary] = state.perform(a, str(cmd["skill"]), cmd.get("targets", []))
+			# A command the rules reject (an item with no valid target) costs nothing: ask again.
+			while ev.is_empty() and not state.is_auto(a) and a.alive() and state.outcome.is_empty():
+				bui.open_menu(a)
+				cmd = await bui.command_chosen
+				ev = state.perform(a, str(cmd["skill"]), cmd.get("targets", []))
+			stage_node.ring.visible = false
+			await play(timelines.build(a.id, str(cmd["skill"]), cmd.get("targets", []), ev))
+			again = a.alive() and state.outcome.is_empty() and ev.any(func(e: Dictionary) -> bool: return e.get("t") == "free_action")
+			if again:
+				_show_turn(a, false)
 		bui.set_active(null)
 	_running = false
 	if is_inside_tree():

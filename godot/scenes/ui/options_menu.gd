@@ -1,15 +1,16 @@
 class_name OptionsMenu
 extends Modal
-## Music, SFX (0–10), Fullscreen, Pixel scale (Auto / 2×–6×), Text speed, Back.
+## Music, SFX (0–10), Fullscreen, Pixel scale (Auto / 2×–6×), Text speed, Ambient motion
+## (Full / Reduced / Off), Back.
 ## Changes are saved at once. Esc or Backspace goes back.
 
-const ROWS: Array[String] = ["music", "sfx", "fullscreen", "pixel_scale", "text_speed", "back"]
+const ROWS: Array[String] = ["music", "sfx", "fullscreen", "pixel_scale", "text_speed", "ambient_motion", "back"]
 
 var list: ChoiceList
 
 
 func _init() -> void:
-	super._init(Rect2(510, 230, 900, 620), 0.6, Data.text("options.title"))
+	super._init(Rect2(510, 200, 900, 686), 0.6, Data.text("options.title"))
 	list = ChoiceList.new()
 	list.font_size = 36
 	list.spacing = 66.0
@@ -31,7 +32,7 @@ func _refresh() -> void:
 		_bar(Settings.music), _bar(Settings.sfx),
 		Data.text("options.on") if Settings.fullscreen else Data.text("options.off"),
 		Data.text("options.auto") if Settings.pixel_scale == "auto" else Settings.pixel_scale + "×",
-		Data.text("options." + Settings.text_speed), "",
+		Data.text("options." + Settings.text_speed), Data.text("options.motion." + Settings.ambient_motion), "",
 	]
 	list.set_values(v)
 
@@ -63,6 +64,9 @@ func _change(row: String, dir: int, wrap: bool) -> void:
 		"text_speed":
 			var i: int = Settings.TEXT_SPEEDS.find(Settings.text_speed)
 			Settings.set_value(row, Settings.TEXT_SPEEDS[posmod(i + dir, Settings.TEXT_SPEEDS.size())])
+		"ambient_motion":
+			var i: int = Settings.MOTIONS.find(Settings.ambient_motion)
+			Settings.set_value(row, Settings.MOTIONS[posmod(i + dir, Settings.MOTIONS.size())])
 	_refresh()
 
 

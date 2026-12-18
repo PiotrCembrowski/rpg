@@ -1770,6 +1770,51 @@
    "count": 10
   }
  },
+ "fx": {
+  "note": "Living water, grass and trees (living-water prompt). chunks: fx maps aligned 1:1 with bg_chunks (R class, G flow, B distance), shaded by shaders/world_fx.gdshader. points: particle sources made by handoff/tools/water/export_fx_points.py. Time is stepped stepsPerSecond. moonPath [x, halfWidth]: the lake strip that sparkles; TODO(design): the moon (x~1650) is not above the lake (x 2000-2760), so the strip sits at the lake's west end, nearest the moon.",
+  "chunks": {
+   "dir": "res://assets/world2/fx_chunks",
+   "pattern": "fx_{row}_{col}.png"
+  },
+  "points": "res://assets/world2/fx_points.json",
+  "stepsPerSecond": 12,
+  "moonPath": [
+   2080,
+   110
+  ],
+  "wind": {
+   "driftDeg": 25,
+   "driftPeriodS": 240,
+   "strength": [
+    0.3,
+    1.0
+   ],
+   "gustEveryS": [
+    8,
+    20
+   ],
+   "gustLengthS": [
+    2,
+    4
+   ]
+  },
+  "particles": {
+   "note": "spray and mist are per second per 16 px of waterfall foot; bubbles per second in view; debrisEveryS per river in view; leafEveryS in view; fireflies per second at night up to firefliesMax; mothsPerLight at most per warm light in view.",
+   "cap": 400,
+   "margin": 32,
+   "rates": {
+    "spray": 20,
+    "mist": 2,
+    "bubbles": 2.5,
+    "debrisEveryS": 3,
+    "debrisSpeed": 6,
+    "leafEveryS": 2,
+    "fireflies": 3,
+    "firefliesMax": 20,
+    "mothsPerLight": 3
+   }
+  }
+ },
  "locations": [
   {
    "id": "ashford",
@@ -2584,11 +2629,132 @@
     ]
    ]
   },
-  "note": "chance per roll = base x region danger x terrain encounter; no rolls in danger 0 regions, on bridges, or during the grace period"
+  "note": "chance per roll = base x region danger x terrain encounter; no rolls in danger 0 regions, on bridges, or during the grace period",
+  "water": {
+   "note": "Fights near water (drowned prompt). near = near_water.png at the walk cell under Aldric (cells to the nearest water; kind 1 lake, 2 river, 3 marsh). In the zone (near <= nearWaterCells) the region's chance is x chanceMult, and x nightMult at night (time.nightHours); danger 0 counts as minDangerNearWaterAtNight there at night. A fight in the zone uses pools[danger] with probability drownedShare[kind], else the region pool. Every no-encounter rule still holds. bridgeAmbush: one roll per crossing on bridge cells. beat: the ambush beat before a drowned fight; lurk: night warnings.",
+   "nearWater": "res://assets/world2/near_water.png",
+   "nearWaterKind": "res://assets/world2/near_water_kind.png",
+   "kinds": [
+    "",
+    "lake",
+    "river",
+    "marsh"
+   ],
+   "nearWaterCells": 10,
+   "chanceMult": 2.2,
+   "nightMult": 1.4,
+   "minDangerNearWaterAtNight": 1,
+   "drownedShare": {
+    "lake": 0.7,
+    "river": 0.75,
+    "marsh": 0.9
+   },
+   "bridgeAmbush": {
+    "perCrossing": {
+     "day": 0.05,
+     "night": 0.12
+    },
+    "desc": "They climb up from under the bridge."
+   },
+   "pools": {
+    "1": [
+     [
+      "drowned",
+      "drowned"
+     ],
+     [
+      "drowned"
+     ],
+     [
+      "drowned",
+      "skeleton"
+     ]
+    ],
+    "2": [
+     [
+      "drowned",
+      "drowned",
+      "ghoul"
+     ],
+     [
+      "drowned_fisherman",
+      "drowned"
+     ],
+     [
+      "drowned",
+      "drowned",
+      "drowned"
+     ]
+    ],
+    "3": [
+     [
+      "drowned_fisherman",
+      "drowned",
+      "drowned"
+     ],
+     [
+      "drowned_fisherman",
+      "drowned_fisherman"
+     ],
+     [
+      "drowned",
+      "drowned",
+      "wraith"
+     ],
+     [
+      "drowned_fisherman",
+      "drowned",
+      "ghoul",
+      "drowned"
+     ]
+    ]
+   },
+   "intro": {
+    "lines": [
+     "Something rises from the water.",
+     "Pale hands break the surface.",
+     "The water gives up its dead."
+    ]
+   },
+   "lurk": {
+    "rippleEverySeconds": [
+     4,
+     9
+    ],
+    "onlyAtNight": true,
+    "radius": 120,
+     "handChance": 0.45,
+     "rippleLifeS": 1.4,
+     "handLifeS": 1.2,
+    "desc": "Ambient warning: ripple rings and a pale hand that sinks again, in water near Aldric."
+   },
+   "arena": {
+    "use": "graveyard",
+    "variant": "riverbank_tint",
+    "fogColor": "#4A5A58",
+    "note": "No riverbank arena art yet: tint the graveyard fog green-grey and add drip particles."
+   },
+   "beat": {
+    "seconds": 0.9,
+    "searchCells": 6,
+    "hands": [
+     2,
+     3
+    ],
+    "splash": [
+     10,
+     16
+    ]
+   }
+  }
  },
  "time": {
   "hoursPerUnit": 0.0015625,
-  "note": "walking advances the clock: about one hour per 640 world units"
+  "note": "walking advances the clock: about one hour per 640 world units; nightHours [from, to): the hours counted as night (fireflies, the Drowned)",
+  "nightHours": [
+   20,
+   6
+  ]
  },
  "overview": {
   "image": "res://assets/world2/overview_1920x1080.png",

@@ -5,6 +5,8 @@ extends RefCounted
 
 const DAMAGE_TYPES: Array[String] = ["slash", "pierce", "blunt", "holy", "magic"]
 const TARGETS: Array[String] = ["self", "enemy", "all_enemies", "all_unholy", "ally", "all_allies", "fallen_ally"]
+## Targets of enemy actions (none = one hero chosen by the AI).
+const ENEMY_TARGETS: Array[String] = ["", "front_row", "row", "all_heroes"]
 ## The arenas that exist (only the graveyard so far).
 const ARENAS: Dictionary[String, String] = {
 	"graveyard": "res://assets/battle/arena/graveyard_bg.png",
@@ -18,6 +20,17 @@ static func validate_docs(data: Node) -> PackedStringArray:
 	out.append_array(validate_formation(data.doc("formation"), data.path_of("formation"), data.doc("enemies"), data.hero_ids()))
 	out.append_array(validate_sprites(data.doc("battle_sprites"), data.path_of("battle_sprites")))
 	out.append_array(validate_formulas(data.doc("balance"), data.path_of("balance"), data.doc("faith"), data.path_of("faith"), data.hero_ids()))
+	# A status from a physical action (no "magic") needs its chance and delay in balance.json.
+	var ec := DataCheck.new(data.path_of("enemies"))
+	var sts: Dictionary = data.doc("balance").get("statuses", {})
+	for eid: String in data.doc("enemies"):
+		if not (data.doc("enemies")[eid] is Dictionary):
+			continue
+		for a: Variant in data.doc("enemies")[eid].get("actions", []):
+			if a is Dictionary and a.has("status") and not bool(a.get("magic", false)) \
+					and str(sts.get(str(a["status"]), {}).get("kind", "")) != "physical":
+				ec.fail("%s.%s.status" % [eid, a.get("id", "")], "no physical status '%s' in balance.json statuses" % a["status"])
+	out.append_array(ec.errors)
 	var c := DataCheck.new(data.path_of("encounters"))
 	var encs: Dictionary = data.doc("encounters").get("encounters", {})
 	for id: String in encs:
@@ -34,6 +47,8 @@ static func validate_enemies(d: Dictionary, path: String) -> PackedStringArray:
 			continue
 		var f: String = id
 		var e: Dictionary = c.dict(d[id], f)
+		if e.has("ai"):
+			c.dict(e["ai"], f + ".ai")
 		c.str_of(e, "name", f)
 		for k: String in ["hp", "attack", "defense", "speed", "xp"]:
 			c.num(e, k, f)
@@ -49,8 +64,12 @@ static func validate_enemies(d: Dictionary, path: String) -> PackedStringArray:
 			var a: Dictionary = c.dict(acts[i], af)
 			c.str_of(a, "id", af)
 			c.num(a, "weight", af, true, 1.0)
+			if not ENEMY_TARGETS.has(str(a.get("target", ""))):
+				c.fail(af + ".target", "unknown enemy target " + str(a.get("target", "")))
 			if bool(a.get("magic", false)):
-				c.num(a, "base", af)
+				# A spell deals damage (base), or lands a status or Corruption against Faith.
+				if not (a.has("status") or a.has("corruption")):
+					c.num(a, "base", af)
 				c.num(a, "potency", af)
 			elif not a.has("status"):
 				c.num(a, "power", af)
@@ -163,6 +182,22 @@ static func validate_formulas(balance: Dictionary, bpath: String, faith: Diction
 		b.str_of(r, "id", "resources." + h)
 		b.num(r, "max", "resources." + h)
 		b.num(r, "start", "resources." + h)
+	var sts: Dictionary = b.dict(balance.get("statuses", {}), "statuses")
+	for sid: String in sts:
+		if sid == "note":
+			continue
+		var sd: Dictionary = b.dict(sts[sid], "statuses." + sid)
+		if str(sd.get("kind", "")) == "physical":
+			var ch: float = b.num(sd, "chance", "statuses." + sid)
+			if ch < 0.0 or ch > 1.0:
+				b.fail("statuses.%s.chance" % sid, "must be 0..1")
+			b.num(sd, "delayPct", "statuses." + sid)
+		elif str(sd.get("kind", "")) != "magic":
+			b.fail("statuses.%s.kind" % sid, "physical or magic")
+	if sts.has("ensnared"):
+		for h: Variant in sts["ensnared"].get("cutFree", {}).get("freeFor", []):
+			if not heroes.has(str(h)):
+				b.fail("statuses.ensnared.cutFree.freeFor", "unknown hero " + str(h))
 	var f := DataCheck.new(fpath)
 	f.num(faith, "FAITH_K", "")
 	if faith.has("RESIST_CAP"):

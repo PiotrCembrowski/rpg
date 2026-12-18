@@ -126,7 +126,8 @@
     "possession",
     "poison",
     "burning",
-    "battle_corruption"
+    "battle_corruption",
+    "dirge"
    ],
    "target": "ally",
    "vfx": "absolution"

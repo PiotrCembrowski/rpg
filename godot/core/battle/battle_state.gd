@@ -6,12 +6,17 @@ extends RefCounted
 ##
 ## Events: use, damage, heal, miss, no_effect, res, status_on, status_off, redirect,
 ## spared, faith_lost, faith_return, interrupted, windup, death, revive, flee_fail,
-## fled, outcome, corruption.
+## fled, outcome, corruption, delayed, swap, free_action.
 
 const IMPLEMENTED_STATUSES: Array[String] = [
 	"guard", "braced", "bracing", "sacrament", "burning", "winding", "dominated", "divine_protection",
-	"poison", "holy_water",
+	"poison", "holy_water", "grasped", "ensnared", "dirge",
 ]
+## Physical statuses with a fixed chance and a turn delay (balance.json statuses); they come
+## off at the end of the victim's next turn.
+const DELAY_STATUSES: Array[String] = ["grasped", "ensnared"]
+## The hero command that removes ensnared from an ally.
+const CUT_FREE: String = "cut_free"
 ## Statuses in faith_system.md §5 that have data hooks but no rules yet.
 ## TODO(design): curse_of_decay (−30% Defense, 3 turns), nightmare (random targets, 2 turns),
 ## blood_ritual (3-turn channel), corruption gain from enemy spells, possession.
@@ -161,6 +166,7 @@ func add_enemy(slot: String, enemy_id: String, def: Dictionary = {}) -> Combatan
 	c.resist = d.get("resist", [])
 	c.xp = int(d.get("xp", 0))
 	c.actions = d.get("actions", [])
+	c.ai = d.get("ai", {})
 	c.order = 100 + combatants.size()
 	combatants.append(c)
 	return c
@@ -386,8 +392,32 @@ func pass_turn(a: Combatant, mult: float = 1.0, ev: Array[Dictionary] = []) -> v
 			st["turns"] = int(st.get("turns", 1)) - 1
 			if int(st["turns"]) <= 0:
 				_status_off(a, s, ev)
+	# Grasped and ensnared last until the end of the victim's next turn (the delayed one).
+	for s: String in DELAY_STATUSES:
+		_status_off(a, s, ev)
 	if active == a:
 		active = null
+
+
+## The Cut Free command for hero `c` while an ally is ensnared, else {}: {id, name, target,
+## free}. free: the hero carries a blade (ensnared.cutFree.freeFor) and has a free use left.
+func cut_free_skill(c: Combatant) -> Dictionary:
+	var any: bool = false
+	for h: Combatant in heroes(true):
+		if h != c and h.has_status("ensnared"):
+			any = true
+	if not any or not c.is_hero() or not c.alive():
+		return {}
+	var cf: Dictionary = status_def("ensnared").get("cutFree", {})
+	var free: bool = cf.get("freeFor", []).has(c.def_id) \
+			and int(c.used_once.get("cut_free_free", 0)) < int(cf.get("freePerBattle", 1))
+	var name: String = Data.text("battle.cut_free", "Cut Free") if Engine.get_main_loop() != null else "Cut Free"
+	return {"id": CUT_FREE, "name": name, "target": "ensnared_ally", "free": free}
+
+
+## A status's numbers from balance.json "statuses" ({} when it has none).
+func status_def(s: String) -> Dictionary:
+	return rules.balance.get("statuses", {}).get(s, {})
 
 
 ## True when the actor's turn is played by the AI (enemies, dominated heroes).
@@ -422,6 +452,9 @@ func can_use(c: Combatant, sk: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": "cost"}
 	if bool(sk.get("oncePerBattle", false)) and c.used_once.has(sk["id"]):
 		return {"ok": false, "reason": "once"}
+	if bool(sk.get("protectAlly", false)) and c.has_status("ensnared") \
+			and bool(status_def("ensnared").get("blocksProtectAlly", false)):
+		return {"ok": false, "reason": "ensnared"}
 	if valid_targets(c, sk).is_empty():
 		return {"ok": false, "reason": "no_target"}
 	return {"ok": true, "reason": ""}
@@ -466,6 +499,10 @@ func valid_targets(c: Combatant, sk: Dictionary) -> Array[Combatant]:
 		"fallen_ally":
 			for h: Combatant in heroes():
 				if not h.alive():
+					out.append(h)
+		"ensnared_ally":
+			for h: Combatant in heroes(true):
+				if h != c and h.has_status("ensnared"):
 					out.append(h)
 	return out
 
@@ -610,6 +647,17 @@ func perform(a: Combatant, skill_id: String, target_ids: Array = []) -> Array[Di
 	var mult: float = 1.0
 	if not a.is_hero():
 		_enemy_action(a, skill_id, targets, ev)
+		a.last_action = skill_id
+	elif skill_id == CUT_FREE and not a.has_status("dominated"):
+		var cf: Dictionary = cut_free_skill(a)
+		if cf.is_empty() or targets.size() != 1 or not valid_targets(a, cf).has(targets[0]):
+			return ev
+		ev.append({"t": "use", "actor": a.id, "skill": CUT_FREE, "name": str(cf["name"]), "vfx": "cut_free"})
+		_release(targets[0], "ensnared", ev)
+		if bool(cf["free"]):
+			a.used_once["cut_free_free"] = int(a.used_once.get("cut_free_free", 0)) + 1
+			ev.append({"t": "free_action", "actor": a.id})
+			return ev  # the turn goes on: no pass_turn
 	elif a.has_status("dominated"):
 		ev.append({"t": "use", "actor": a.id, "skill": "attack", "name": str(hero_skill(a, "attack").get("name", "Attack")), "dominated": true})
 		for t: Combatant in targets:
@@ -756,9 +804,10 @@ func _enemy_action(a: Combatant, action_id: String, targets: Array[Combatant], e
 	for x: Dictionary in a.actions:
 		if x.get("id", "") == action_id:
 			act = x
-	ev.append({"t": "use", "actor": a.id, "skill": action_id, "name": action_id.replace("_", " ").capitalize()})
+	ev.append({"t": "use", "actor": a.id, "skill": action_id, "name": str(act.get("name", action_id.replace("_", " ").capitalize()))})
 	if act.is_empty():
 		return
+	targets = action_targets(act, targets)
 	var windup: int = int(act.get("windup", 0))
 	if windup > 0 and not a.has_status("winding"):
 		var tid: String = targets[0].id if not targets.is_empty() else ""
@@ -773,12 +822,75 @@ func _enemy_action(a: Combatant, action_id: String, targets: Array[Combatant], e
 		for i: int in int(act.get("hits", 1)):
 			if not t.alive():
 				break
-			if bool(act.get("magic", false)):
+			if bool(act.get("magic", false)) and act.has("base"):
 				_enemy_magic(a, t, act, ev)
 			elif act.has("power"):
 				_physical(a, t, act, ev)
 		if t.alive() and act.has("status"):
 			_try_status(a, t, act, ev)
+		if t.alive() and act.has("corruption"):
+			_try_corruption(a, t, act, ev)
+		if t.alive() and bool(act.get("pullToFront", false)):
+			pull_to_front(t, ev)
+
+
+## The heroes an enemy action hits. target (enemies.json): "front_row" (the front row; the
+## back row once the front has fallen), "row" (the row of the chosen hero, or the fuller row),
+## "all_heroes", or one chosen hero (default).
+func action_targets(act: Dictionary, chosen: Array[Combatant]) -> Array[Combatant]:
+	var alive: Array[Combatant] = heroes(true)
+	match str(act.get("target", "")):
+		"all_heroes":
+			return alive
+		"front_row":
+			var front: Array[Combatant] = row_of(true)
+			return front if not front.is_empty() else alive
+		"row":
+			if not chosen.is_empty() and chosen[0].is_hero():
+				return row_of(is_front(chosen[0]))
+			var f: Array[Combatant] = row_of(true)
+			var b: Array[Combatant] = row_of(false)
+			return f if f.size() >= b.size() else b
+	return chosen
+
+
+## The living heroes in the front (or back) row.
+func row_of(front: bool) -> Array[Combatant]:
+	var out: Array[Combatant] = []
+	for h: Combatant in heroes(true):
+		if is_front(h) == front:
+			out.append(h)
+	return out
+
+
+## Gaff Hook: a back-row hero swaps places with whoever stands in the front slot of the same
+## number (H_back_1 ↔ H_front_1); an empty front slot is simply taken. No damage.
+func pull_to_front(t: Combatant, ev: Array[Dictionary]) -> void:
+	if not t.is_hero() or is_front(t):
+		return
+	var to: String = t.slot.replace("back", "front")
+	var other: Combatant = null
+	for c: Combatant in heroes():
+		if c.slot == to:
+			other = c
+	var from: String = t.slot
+	t.slot = to
+	if other != null:
+		other.slot = from
+	ev.append({"t": "swap", "target": t.id, "from": from, "to": to, "other": other.id if other != null else ""})
+
+
+## Drowning Dirge: the faith.json status formula with the action's potency (Faith resists it);
+## on a failed resist the hero gains the action's Corruption for this battle.
+func _try_corruption(a: Combatant, t: Combatant, act: Dictionary, ev: Array[Dictionary]) -> void:
+	var chance: float = rules.status_land_chance(current_faith(t), float(act.get("potency", 0)))
+	if _roll() < chance:
+		var n: int = int(act["corruption"])
+		t.battle_corruption += n
+		_status_on(t, "dirge", {"by": a.id, "amount": n}, ev)
+		ev.append({"t": "corruption", "target": t.id, "value": t.corruption + t.battle_corruption, "amount": -n})
+	else:
+		ev.append({"t": "miss", "target": t.id, "status": "dirge"})
 
 
 func _try_status(a: Combatant, t: Combatant, act: Dictionary, ev: Array[Dictionary]) -> void:
@@ -786,6 +898,10 @@ func _try_status(a: Combatant, t: Combatant, act: Dictionary, ev: Array[Dictiona
 	var status_key: String = "dominated" if s == "domination" else s
 	if immune_to(t, s):
 		ev.append({"t": "miss", "target": t.id, "status": status_key, "immune": true})
+		return
+	var sd: Dictionary = status_def(status_key)
+	if str(sd.get("kind", "")) == "physical":
+		_try_physical_status(a, t, status_key, sd, ev)
 		return
 	# faith.json gives the chance to RESIST; the curse lands with 1 − resist.
 	var chance: float = rules.status_land_chance(current_faith(t), float(act.get("potency", 0)))
@@ -796,6 +912,34 @@ func _try_status(a: Combatant, t: Combatant, act: Dictionary, ev: Array[Dictiona
 		_status_on(t, status_key, data, ev)
 	else:
 		ev.append({"t": "miss", "target": t.id, "status": status_key})
+
+
+## Grasped, ensnared: a fixed chance (Faith does not resist a hand or a net); the victim's next
+## turn comes delayPct of its turn later. A second hold while one is on adds no delay.
+func _try_physical_status(a: Combatant, t: Combatant, s: String, sd: Dictionary, ev: Array[Dictionary]) -> void:
+	if _roll() >= float(sd.get("chance", 0.0)):
+		ev.append({"t": "miss", "target": t.id, "status": s})
+		return
+	if t.has_status(s):
+		# TODO(design): a second grasp or net on a held hero only renews the hold (no more delay).
+		t.statuses[s]["by"] = a.id
+		ev.append({"t": "status_on", "target": t.id, "status": s, "renewed": true})
+		return
+	var delay: float = rules.delay(t.speed) * float(sd.get("delayPct", 0)) / 100.0
+	t.timer += delay
+	_status_on(t, s, {"by": a.id, "delay": delay}, ev)
+	ev.append({"t": "delayed", "target": t.id, "amount": delay})
+
+
+## Ends a delay status early (its source died, or the hero was cut free): the delay comes back.
+func _release(t: Combatant, s: String, ev: Array[Dictionary]) -> void:
+	if not t.has_status(s):
+		return
+	var delay: float = float(t.statuses[s].get("delay", 0.0))
+	_status_off(t, s, ev)
+	if t.alive():
+		t.timer = maxf(0.0, t.timer - delay)
+		ev.append({"t": "delayed", "target": t.id, "amount": -delay})
 
 
 # --- hits --------------------------------------------------------------------------------------
@@ -920,6 +1064,10 @@ func _die(t: Combatant, ev: Array[Dictionary]) -> void:
 	for c: Combatant in combatants:
 		if c.has_status("braced") and str(c.statuses["braced"].get("by", "")) == t.id:
 			_status_off(c, "braced", ev)
+		# The hands let go when the Drowned that grasped dies.
+		if c.has_status("grasped") and str(c.statuses["grasped"].get("by", "")) == t.id \
+				and status_def("grasped").get("endsWhen", []).has("source_dies"):
+			_release(c, "grasped", ev)
 
 
 func _heal(a: Combatant, t: Combatant, amount: int, holy: bool, ev: Array[Dictionary]) -> void:

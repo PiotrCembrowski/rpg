@@ -1,0 +1,98 @@
+{
+ "note": "Merge into res://data/world2.json -> encounters.water. Uses res://assets/world2/near_water.png (cells to the nearest water, 4 world units per cell) and near_water_kind.png (1 lake, 2 river, 3 marsh).",
+ "nearWaterCells": 10,
+ "chanceMult": 2.2,
+ "nightMult": 1.4,
+ "nightHours": [
+  20,
+  6
+ ],
+ "minDangerNearWaterAtNight": 1,
+ "drownedShare": {
+  "lake": 0.7,
+  "river": 0.75,
+  "marsh": 0.9
+ },
+ "bridgeAmbush": {
+  "perCrossing": {
+   "day": 0.05,
+   "night": 0.12
+  },
+  "desc": "They climb up from under the bridge."
+ },
+ "pools": {
+  "1": [
+   [
+    "drowned",
+    "drowned"
+   ],
+   [
+    "drowned"
+   ],
+   [
+    "drowned",
+    "skeleton"
+   ]
+  ],
+  "2": [
+   [
+    "drowned",
+    "drowned",
+    "ghoul"
+   ],
+   [
+    "drowned_fisherman",
+    "drowned"
+   ],
+   [
+    "drowned",
+    "drowned",
+    "drowned"
+   ]
+  ],
+  "3": [
+   [
+    "drowned_fisherman",
+    "drowned",
+    "drowned"
+   ],
+   [
+    "drowned_fisherman",
+    "drowned_fisherman"
+   ],
+   [
+    "drowned",
+    "drowned",
+    "wraith"
+   ],
+   [
+    "drowned_fisherman",
+    "drowned",
+    "ghoul",
+    "drowned"
+   ]
+  ]
+ },
+ "intro": {
+  "lines": [
+   "Something rises from the water.",
+   "Pale hands break the surface.",
+   "The water gives up its dead."
+  ]
+ },
+ "lurk": {
+  "rippleEverySeconds": [
+   4,
+   9
+  ],
+  "onlyAtNight": true,
+  "radius": 120,
+  "desc": "Ambient warning: ripple rings and a pale hand that sinks again, in water near Aldric."
+ },
+ "arena": {
+  "use": "graveyard",
+  "variant": "riverbank_tint",
+  "fogColor": "#4A5A58",
+  "note": "No riverbank arena art yet: tint the graveyard fog green-grey and add drip particles."
+ }
+}

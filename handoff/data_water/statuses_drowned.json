@@ -1,0 +1,45 @@
+{
+ "note": "Merge into the status definitions. Physical statuses: Faith does not resist them (Faith only resists magic, as in faith.json).",
+ "grasped": {
+  "kind": "physical",
+  "chance": 0.6,
+  "effect": {
+   "delayNextTurn": 25
+  },
+  "endsWhen": [
+   "source_dies",
+   "after_next_turn"
+  ],
+  "icon": "hand",
+  "desc": "Held by cold hands: next turn comes later."
+ },
+ "ensnared": {
+  "kind": "physical",
+  "chance": 0.45,
+  "effect": {
+   "delayNextTurn": 40,
+   "cannotGuardAlly": true
+  },
+  "endsWhen": [
+   "after_next_turn",
+   "ally_cuts_free"
+  ],
+  "cutFree": "Any ally may spend their action to cut a netted hero free (Elira and Garron do it as a free action once per battle).",
+  "icon": "net",
+  "desc": "Tangled in a rotten net."
+ },
+ "dirge": {
+  "kind": "magic",
+  "resist": "faith.json status formula (resist chance), potency from the action",
+  "effect": {
+   "corruption": 4
+  },
+  "clearedBy": [
+   "holy_absolution"
+  ],
+  "desc": "Corruption from the drowned song."
+ },
+ "pull_to_front": {
+  "effect": "move the target hero from a back slot to the matching front slot, swapping with whoever stands there; no damage from the swap"
+ }
+}
