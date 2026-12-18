@@ -47,8 +47,7 @@ func _init() -> void:
 
 
 func cps() -> float:
-	var base: float = CPS * (2.0 if Settings.text_speed == "fast" else 1.0)
-	return base * speed_mult
+	return CPS * Settings.text_speed_mult() * speed_mult
 
 
 ## Shows a line and waits until the player advances past it.

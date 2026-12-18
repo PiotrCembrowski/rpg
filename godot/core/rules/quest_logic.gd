@@ -68,6 +68,25 @@ static func current_step(gs: Node, id: String) -> Dictionary:
 	return {}
 
 
+## "quest:step" of the active main quest's current step ("" when none): the sidebar's Map
+## badge shows while this differs from the step last seen on the Map panel.
+static func objective_key(gs: Node) -> String:
+	for q: Dictionary in Data.quests():
+		if q.get("kind", "") == "main":
+			var s: Dictionary = current_step(gs, q["id"])
+			if not s.is_empty():
+				return "%s:%s" % [q["id"], s["id"]]
+	return ""
+
+
+## The active main quest (the quest dictionary), or {} when none is active.
+static func main_quest(gs: Node) -> Dictionary:
+	for q: Dictionary in Data.quests():
+		if q.get("kind", "") == "main" and not current_step(gs, q["id"]).is_empty():
+			return q
+	return {}
+
+
 ## The active main quest's current step (for the objective panel and the route).
 static func objective(gs: Node) -> Dictionary:
 	for q: Dictionary in Data.quests():

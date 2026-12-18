@@ -161,6 +161,9 @@ func _build_world() -> void:
 	marker_node.name = "Marker"
 	marker_node.z_index = 4000
 	world_root.add_child(marker_node)
+	var map_id: String = MapMarkerFloat.map_for(self)  # the sidebar Map's saved marker
+	if not map_id.is_empty():
+		world_root.add_child(MapMarkerFloat.new(map_id))
 	camera = Camera2D.new()
 	camera.name = "Camera"
 	camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT

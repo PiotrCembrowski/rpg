@@ -161,7 +161,7 @@ func in_hitstop() -> bool:
 
 ## Shake by px in a random direction, steps times over dur_ms (whole pixels).
 func shake(px: int, steps: int, dur_ms: float) -> void:
-	if frozen or Fx.capture_mode:
+	if frozen or Fx.capture_mode or not Settings.screen_shake:
 		return
 	_shake = {"px": px, "steps": steps, "dur": dur_ms / 1000.0, "t": 0.0, "step": -1}
 

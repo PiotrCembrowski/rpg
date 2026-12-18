@@ -1,16 +1,18 @@
 class_name OptionsMenu
 extends Modal
-## Music, SFX (0–10), Fullscreen, Pixel scale (Auto / 2×–6×), Text speed, Ambient motion
-## (Full / Reduced / Off), Back.
-## Changes are saved at once. Esc or Backspace goes back.
+## The title screen's options (in exploration the sidebar's Settings panel has them all): the
+## four volumes (0–100 in steps of 10), Window mode, Pixel scale (Auto / 1×–N×), Text speed,
+## Ambient motion (Full / Reduced / Off), Back. Same store (Settings); saved at once.
+## Esc or Backspace goes back.
 
-const ROWS: Array[String] = ["music", "sfx", "fullscreen", "pixel_scale", "text_speed", "ambient_motion", "back"]
+const ROWS: Array[String] = ["master", "music", "sfx", "ambience", "window_mode", "pixel_scale", "text_speed", "ambient_motion", "back"]
+const VOLUMES: Array[String] = ["master", "music", "sfx", "ambience"]
 
 var list: ChoiceList
 
 
 func _init() -> void:
-	super._init(Rect2(510, 200, 900, 686), 0.6, Data.text("options.title"))
+	super._init(Rect2(510, 136, 900, 818), 0.6, Data.text("options.title"))
 	list = ChoiceList.new()
 	list.font_size = 36
 	list.spacing = 66.0
@@ -29,8 +31,8 @@ func _init() -> void:
 
 func _refresh() -> void:
 	var v: Array[String] = [
-		_bar(Settings.music), _bar(Settings.sfx),
-		Data.text("options.on") if Settings.fullscreen else Data.text("options.off"),
+		_bar(Settings.master), _bar(Settings.music), _bar(Settings.sfx), _bar(Settings.ambience),
+		Data.text("options.window." + Settings.window_mode),
 		Data.text("options.auto") if Settings.pixel_scale == "auto" else Settings.pixel_scale + "×",
 		Data.text("options." + Settings.text_speed), Data.text("options.motion." + Settings.ambient_motion), "",
 	]
@@ -38,7 +40,16 @@ func _refresh() -> void:
 
 
 static func _bar(level: int) -> String:
-	return "%s %d" % ["■".repeat(level) + "□".repeat(10 - level), level]
+	var n: int = level / 10
+	return "%s %d" % ["■".repeat(n) + "□".repeat(10 - n), level]
+
+
+## Auto, then 1× up to the largest scale that fits the window.
+static func scale_options() -> Array[String]:
+	var out: Array[String] = ["auto"]
+	for i: int in range(1, Settings.largest_fit() + 1):
+		out.append(str(i))
+	return out
 
 
 func _on_chosen(i: int) -> void:
@@ -50,17 +61,18 @@ func _on_chosen(i: int) -> void:
 
 func _change(row: String, dir: int, wrap: bool) -> void:
 	match row:
-		"music", "sfx":
-			var cur: int = Settings.music if row == "music" else Settings.sfx
-			var nxt: int = cur + dir
-			if wrap and nxt > 10:
+		"master", "music", "sfx", "ambience":
+			var nxt: int = int(Settings.get(row)) + 10 * dir
+			if wrap and nxt > 100:
 				nxt = 0
-			Settings.set_value(row, clampi(nxt, 0, 10))
-		"fullscreen":
-			Settings.set_value(row, not Settings.fullscreen)
+			Settings.set_value(row, clampi(nxt, 0, 100))
+		"window_mode":
+			var i: int = Settings.WINDOW_MODES.find(Settings.window_mode)
+			Settings.set_value(row, Settings.WINDOW_MODES[posmod(i + dir, Settings.WINDOW_MODES.size())])
 		"pixel_scale":
-			var i: int = Settings.SCALES.find(Settings.pixel_scale)
-			Settings.set_value(row, Settings.SCALES[posmod(i + dir, Settings.SCALES.size())])
+			var opts: Array[String] = scale_options()
+			var i: int = maxi(0, opts.find(Settings.pixel_scale))
+			Settings.set_value(row, opts[posmod(i + dir, opts.size())])
 		"text_speed":
 			var i: int = Settings.TEXT_SPEEDS.find(Settings.text_speed)
 			Settings.set_value(row, Settings.TEXT_SPEEDS[posmod(i + dir, Settings.TEXT_SPEEDS.size())])

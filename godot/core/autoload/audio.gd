@@ -11,12 +11,7 @@ var _current_music: String = ""
 
 
 func _ready() -> void:
-	for bus: String in ["Music", "SFX"]:
-		if AudioServer.get_bus_index(bus) < 0:
-			AudioServer.add_bus()
-			var idx: int = AudioServer.bus_count - 1
-			AudioServer.set_bus_name(idx, bus)
-			AudioServer.set_bus_send(idx, "Master")
+	Settings.ensure_buses()  # Music / SFX / Ambience (volumes set by Settings.apply)
 	_music_a = AudioStreamPlayer.new()
 	_music_b = AudioStreamPlayer.new()
 	for p: AudioStreamPlayer in [_music_a, _music_b]:
@@ -63,3 +58,23 @@ func music(id: String, fade_s: float = 1.0) -> void:
 		nxt.volume_db = -60.0
 		nxt.play()
 		create_tween().tween_property(nxt, "volume_db", 0.0, fade_s)
+
+
+## Ambient loops (wind, water, crowd) go to the Ambience bus. Hook only: no ambience ships yet.
+var _ambience: AudioStreamPlayer
+var _current_ambience: String = ""
+
+
+func ambience(id: String) -> void:
+	if id == _current_ambience:
+		return
+	_current_ambience = id
+	if _ambience == null:
+		_ambience = AudioStreamPlayer.new()
+		_ambience.bus = "Ambience"
+		add_child(_ambience)
+	_ambience.stop()
+	var s: AudioStream = null if id.is_empty() else _find("res://assets/audio/ambience/", id)
+	if s != null:
+		_ambience.stream = s
+		_ambience.play()

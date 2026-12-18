@@ -599,7 +599,9 @@ func ambush(bt: Dictionary = {}) -> void:
 	if bt.is_empty():
 		bt = encounter_target()
 	if bool(bt.get("battle", {}).get("drowned", false)):
-		await _ambush_beat(bool(bt["battle"].get("bridge", false)))
+		# TODO(design): Danger warnings Off skips the lurk signs and the ambush beat, not the fight.
+		if Settings.danger_warnings:
+			await _ambush_beat(bool(bt["battle"].get("bridge", false)))
 		if not is_inside_tree():
 			return
 	_flash_rect.visible = true
@@ -694,6 +696,8 @@ func _splash(at: Vector2, beat: Dictionary) -> void:
 ## At night in the zone, every 4–9 s: ripples and sometimes a pale hand in water within
 ## `radius` px of Aldric.
 func _lurk(delta: float) -> void:
+	if not Settings.danger_warnings:
+		return
 	var lurk: Dictionary = data["encounters"]["water"]["lurk"]
 	if bool(lurk.get("onlyAtNight", true)) and not is_night():
 		return

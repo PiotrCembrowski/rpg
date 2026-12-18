@@ -19,6 +19,11 @@ var party: Dictionary[String, Dictionary] = {}
 ## quest id -> {state: "inactive"|"active"|"done", steps: {step id: "todo"|"done"}}
 var quests: Dictionary[String, Dictionary] = {}
 var aldric_resolve: String = ""
+## The sidebar's remembered state (saved; older saves get defaults on load):
+## seen_levels {hero: level last shown on the Profile page}, notified_levels {hero: level last
+## announced by a rail notice}, seen_quest_step ("quest:step" when Map was last opened),
+## map_markers {map id: [x, y] map-image px}, sidebar_last_panel, map_tab.
+var ui: Dictionary = {}
 ## Set while a cutscene or battle runs; it blocks manual saves.
 var busy_reason: String = ""
 
@@ -40,6 +45,7 @@ func reset() -> void:
 	location = {}
 	quests = {}
 	aldric_resolve = ""
+	ui = {}
 	party = {}
 	var lv: Dictionary = Data.balance().get("leveling", {})
 	for id: String in Data.hero_ids():
@@ -63,7 +69,33 @@ func reset() -> void:
 		for s: Dictionary in q.get("steps", []):
 			steps[s["id"]] = "todo"
 		quests[q["id"]] = {"state": "inactive", "steps": steps}
+	ui = ui_defaults()
 	changed.emit()
+
+
+## The sidebar's state for the party and quests as they stand now: nothing unseen.
+func ui_defaults() -> Dictionary:
+	var levels: Dictionary = {}
+	for id: String in party:
+		levels[id] = int(party[id].get("level", 1))
+	return {"seen_levels": levels, "notified_levels": levels.duplicate(), "seen_quest_step": QuestLogic.objective_key(self),
+		"map_markers": {}, "sidebar_last_panel": "profile", "map_tab": "local"}
+
+
+## Fills missing keys of the ui section (an older save, a new hero) without touching the rest.
+func _normalise_ui(raw: Variant) -> void:
+	var d: Dictionary = ui_defaults()
+	if raw is Dictionary:
+		for k: String in raw:
+			d[k] = raw[k]
+	for k: String in ["seen_levels", "notified_levels"]:
+		var m: Dictionary = d[k] if d[k] is Dictionary else {}
+		for id: String in party:
+			m[id] = int(m.get(id, party[id].get("level", 1)))
+		d[k] = m
+	if not (d["map_markers"] is Dictionary):
+		d["map_markers"] = {}
+	ui = d
 
 
 # --- flags, items, time ----------------------------------------------------
@@ -184,6 +216,7 @@ func to_dict() -> Dictionary:
 		"party": party.duplicate(true),
 		"quests": quests.duplicate(true),
 		"aldric_resolve": aldric_resolve,
+		"ui": ui.duplicate(true),
 	}
 
 
@@ -218,6 +251,7 @@ func from_dict(d: Dictionary) -> bool:
 		if quests.has(id):
 			quests[id] = q[id]
 	aldric_resolve = str(d.get("aldric_resolve", ""))
+	_normalise_ui(d.get("ui"))
 	changed.emit()
 	return true
 

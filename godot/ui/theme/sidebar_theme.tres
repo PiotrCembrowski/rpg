@@ -1,0 +1,347 @@
+[gd_resource type="Theme" load_steps=33 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/panel_gold.png" id="t_panel_gold"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/rail_gold.png" id="t_rail_gold"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/card.png" id="t_card"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/tooltip.png" id="t_tooltip"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/row_focus.png" id="t_row_focus"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/keycap.png" id="t_keycap"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/button_selected.png" id="t_button_selected"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/button_idle.png" id="t_button_idle"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/button_hover.png" id="t_button_hover"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/button_rail_idle.png" id="t_button_rail_idle"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/button_danger.png" id="t_button_danger"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/sidebar/frames/button_primary.png" id="t_button_primary"]
+
+[ext_resource type="FontVariation" path="res://ui/theme/pixelify_regular.tres" id="f_reg"]
+
+[ext_resource type="FontVariation" path="res://ui/theme/jacquard.tres" id="f_title"]
+
+
+[sub_resource type="StyleBoxFlat" id="sb_empty"]
+bg_color = Color(0.0000, 0.0000, 0.0000, 0.0000)
+draw_center = false
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="sb_glow"]
+bg_color = Color(0.7882, 0.6627, 0.3804, 0.0000)
+shadow_color = Color(0.7882, 0.6627, 0.3804, 0.45)
+shadow_size = 10
+anti_aliasing = false
+
+[sub_resource type="StyleBoxTexture" id="sb_panel_gold_32_28"]
+content_margin_left = 32.0
+content_margin_top = 28.0
+content_margin_right = 32.0
+content_margin_bottom = 28.0
+texture = ExtResource("t_panel_gold")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="sb_rail_gold_10_10"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+texture = ExtResource("t_rail_gold")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="sb_card_18_16"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+texture = ExtResource("t_card")
+texture_margin_left = 2.0
+texture_margin_top = 2.0
+texture_margin_right = 2.0
+texture_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxTexture" id="sb_tooltip_20_14"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 14.0
+texture = ExtResource("t_tooltip")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxTexture" id="sb_row_focus_12_0"]
+content_margin_left = 12.0
+content_margin_top = 0.0
+content_margin_right = 12.0
+content_margin_bottom = 0.0
+texture = ExtResource("t_row_focus")
+texture_margin_left = 2.0
+texture_margin_top = 2.0
+texture_margin_right = 2.0
+texture_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxTexture" id="sb_keycap_6_2"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+texture = ExtResource("t_keycap")
+texture_margin_left = 2.0
+texture_margin_top = 2.0
+texture_margin_right = 2.0
+texture_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxTexture" id="sb_button_selected_12_8"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+texture = ExtResource("t_button_selected")
+texture_margin_left = 7.0
+texture_margin_top = 7.0
+texture_margin_right = 7.0
+texture_margin_bottom = 7.0
+
+[sub_resource type="StyleBoxTexture" id="sb_button_idle_12_8"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+texture = ExtResource("t_button_idle")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="sb_button_hover_12_8"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+texture = ExtResource("t_button_hover")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="sb_button_rail_idle_8_8"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+texture = ExtResource("t_button_rail_idle")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="sb_button_hover_8_8"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+texture = ExtResource("t_button_hover")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="sb_button_idle_16_6"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+texture = ExtResource("t_button_idle")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="sb_button_hover_16_6"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+texture = ExtResource("t_button_hover")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="sb_button_selected_16_6"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+texture = ExtResource("t_button_selected")
+texture_margin_left = 7.0
+texture_margin_top = 7.0
+texture_margin_right = 7.0
+texture_margin_bottom = 7.0
+
+[sub_resource type="StyleBoxTexture" id="sb_button_danger_24_10"]
+content_margin_left = 24.0
+content_margin_top = 10.0
+content_margin_right = 24.0
+content_margin_bottom = 10.0
+texture = ExtResource("t_button_danger")
+texture_margin_left = 3.0
+texture_margin_top = 3.0
+texture_margin_right = 3.0
+texture_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxTexture" id="sb_button_primary_30_10"]
+content_margin_left = 30.0
+content_margin_top = 10.0
+content_margin_right = 30.0
+content_margin_bottom = 10.0
+texture = ExtResource("t_button_primary")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 6.0
+
+[resource]
+default_font = ExtResource("f_reg")
+default_font_size = 20
+SbPanel/base_type = &"PanelContainer"
+SbPanel/styles/panel = SubResource("sb_panel_gold_32_28")
+SbRail/base_type = &"PanelContainer"
+SbRail/styles/panel = SubResource("sb_rail_gold_10_10")
+SbCard/base_type = &"PanelContainer"
+SbCard/styles/panel = SubResource("sb_card_18_16")
+SbTooltip/base_type = &"PanelContainer"
+SbTooltip/styles/panel = SubResource("sb_tooltip_20_14")
+SbRowFocus/base_type = &"PanelContainer"
+SbRowFocus/styles/panel = SubResource("sb_row_focus_12_0")
+SbKeyCap/base_type = &"PanelContainer"
+SbKeyCap/styles/panel = SubResource("sb_keycap_6_2")
+SbSelected/base_type = &"PanelContainer"
+SbSelected/styles/panel = SubResource("sb_button_selected_12_8")
+SbGlow/base_type = &"PanelContainer"
+SbGlow/styles/panel = SubResource("sb_glow")
+SbNavButton/base_type = &"Button"
+SbNavButton/styles/normal = SubResource("sb_button_idle_12_8")
+SbNavButton/styles/hover = SubResource("sb_button_hover_12_8")
+SbNavButton/styles/pressed = SubResource("sb_button_selected_12_8")
+SbNavButton/styles/hover_pressed = SubResource("sb_button_selected_12_8")
+SbNavButton/styles/focus = SubResource("sb_empty")
+SbNavButton/styles/disabled = SubResource("sb_button_idle_12_8")
+SbNavButton/colors/font_color = Color(0.7843, 0.7490, 0.6824, 1.0000)
+SbNavButton/colors/font_hover_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbNavButton/colors/font_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbNavButton/colors/font_focus_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbNavButton/colors/font_hover_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbNavButton/colors/font_disabled_color = Color(0.3686, 0.3451, 0.3059, 1.0000)
+SbRailButton/base_type = &"Button"
+SbRailButton/styles/normal = SubResource("sb_button_rail_idle_8_8")
+SbRailButton/styles/hover = SubResource("sb_button_hover_8_8")
+SbRailButton/styles/pressed = SubResource("sb_button_hover_8_8")
+SbRailButton/styles/hover_pressed = SubResource("sb_button_hover_8_8")
+SbRailButton/styles/focus = SubResource("sb_empty")
+SbRailButton/styles/disabled = SubResource("sb_button_rail_idle_8_8")
+SbRailButton/colors/font_color = Color(0.7843, 0.7490, 0.6824, 1.0000)
+SbRailButton/colors/font_hover_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbRailButton/colors/font_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbRailButton/colors/font_focus_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbRailButton/colors/font_hover_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbRailButton/colors/font_disabled_color = Color(0.3686, 0.3451, 0.3059, 1.0000)
+SbButton/base_type = &"Button"
+SbButton/styles/normal = SubResource("sb_button_idle_16_6")
+SbButton/styles/hover = SubResource("sb_button_hover_16_6")
+SbButton/styles/pressed = SubResource("sb_button_selected_16_6")
+SbButton/styles/hover_pressed = SubResource("sb_button_selected_16_6")
+SbButton/styles/focus = SubResource("sb_empty")
+SbButton/styles/disabled = SubResource("sb_button_idle_16_6")
+SbButton/colors/font_color = Color(0.7843, 0.7490, 0.6824, 1.0000)
+SbButton/colors/font_hover_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbButton/colors/font_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbButton/colors/font_focus_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbButton/colors/font_hover_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbButton/colors/font_disabled_color = Color(0.3686, 0.3451, 0.3059, 1.0000)
+SbSelectedButton/base_type = &"Button"
+SbSelectedButton/styles/normal = SubResource("sb_button_selected_16_6")
+SbSelectedButton/styles/hover = SubResource("sb_button_selected_16_6")
+SbSelectedButton/styles/pressed = SubResource("sb_button_selected_16_6")
+SbSelectedButton/styles/hover_pressed = SubResource("sb_button_selected_16_6")
+SbSelectedButton/styles/focus = SubResource("sb_empty")
+SbSelectedButton/styles/disabled = SubResource("sb_button_selected_16_6")
+SbSelectedButton/colors/font_color = Color(0.7843, 0.7490, 0.6824, 1.0000)
+SbSelectedButton/colors/font_hover_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbSelectedButton/colors/font_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbSelectedButton/colors/font_focus_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbSelectedButton/colors/font_hover_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbSelectedButton/colors/font_disabled_color = Color(0.3686, 0.3451, 0.3059, 1.0000)
+SbDangerButton/base_type = &"Button"
+SbDangerButton/styles/normal = SubResource("sb_button_danger_24_10")
+SbDangerButton/styles/hover = SubResource("sb_button_danger_24_10")
+SbDangerButton/styles/pressed = SubResource("sb_button_danger_24_10")
+SbDangerButton/styles/hover_pressed = SubResource("sb_button_danger_24_10")
+SbDangerButton/styles/focus = SubResource("sb_empty")
+SbDangerButton/styles/disabled = SubResource("sb_button_danger_24_10")
+SbDangerButton/colors/font_color = Color(0.7843, 0.7490, 0.6824, 1.0000)
+SbDangerButton/colors/font_hover_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbDangerButton/colors/font_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbDangerButton/colors/font_focus_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbDangerButton/colors/font_hover_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbDangerButton/colors/font_disabled_color = Color(0.3686, 0.3451, 0.3059, 1.0000)
+SbPrimaryButton/base_type = &"Button"
+SbPrimaryButton/styles/normal = SubResource("sb_button_primary_30_10")
+SbPrimaryButton/styles/hover = SubResource("sb_button_primary_30_10")
+SbPrimaryButton/styles/pressed = SubResource("sb_button_primary_30_10")
+SbPrimaryButton/styles/hover_pressed = SubResource("sb_button_primary_30_10")
+SbPrimaryButton/styles/focus = SubResource("sb_empty")
+SbPrimaryButton/styles/disabled = SubResource("sb_button_primary_30_10")
+SbPrimaryButton/colors/font_color = Color(0.7843, 0.7490, 0.6824, 1.0000)
+SbPrimaryButton/colors/font_hover_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbPrimaryButton/colors/font_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbPrimaryButton/colors/font_focus_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbPrimaryButton/colors/font_hover_pressed_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+SbPrimaryButton/colors/font_disabled_color = Color(0.3686, 0.3451, 0.3059, 1.0000)
+SbPrimaryButton/colors/font_color = Color(0.0824, 0.0667, 0.0392, 1.0000)
+SbPrimaryButton/colors/font_hover_color = Color(0.0824, 0.0667, 0.0392, 1.0000)
+SbPrimaryButton/colors/font_focus_color = Color(0.0824, 0.0667, 0.0392, 1.0000)
+SbPrimaryButton/colors/font_pressed_color = Color(0.0824, 0.0667, 0.0392, 1.0000)
+SbDangerButton/colors/font_color = Color(0.9098, 0.7059, 0.6588, 1.0000)
+SbTitle/base_type = &"Label"
+SbTitle/fonts/font = ExtResource("f_title")
+SbTitle/font_sizes/font_size = 64
+SbTitle/colors/font_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+Label/colors/font_color = Color(0.9255, 0.8941, 0.8275, 1.0000)
+Sidebar/colors/ink = Color(0.9255, 0.8941, 0.8275, 1.0000)
+Sidebar/colors/secondary = Color(0.7843, 0.7490, 0.6824, 1.0000)
+Sidebar/colors/muted = Color(0.6588, 0.6235, 0.5569, 1.0000)
+Sidebar/colors/label = Color(0.5412, 0.5098, 0.4471, 1.0000)
+Sidebar/colors/gold = Color(0.7882, 0.6627, 0.3804, 1.0000)
+Sidebar/colors/gold_light = Color(0.9098, 0.8314, 0.6039, 1.0000)
+Sidebar/colors/gold_dark = Color(0.5569, 0.4353, 0.2039, 1.0000)
+Sidebar/colors/outline = Color(0.0549, 0.0471, 0.0431, 1.0000)
+Sidebar/colors/panel = Color(0.0510, 0.0471, 0.0667, 1.0000)
+Sidebar/colors/card = Color(0.0824, 0.0745, 0.1020, 1.0000)
+Sidebar/colors/divider = Color(0.1804, 0.1647, 0.2118, 1.0000)
+Sidebar/colors/hp = Color(0.7843, 0.2745, 0.2275, 1.0000)
+Sidebar/colors/faith = Color(0.9098, 0.8510, 0.6824, 1.0000)
+Sidebar/colors/corruption = Color(0.4784, 0.3059, 0.5569, 1.0000)
+Sidebar/colors/quest = Color(0.7098, 0.2784, 0.2275, 1.0000)
+Sidebar/colors/bar_bg = Color(0.1020, 0.0941, 0.1255, 1.0000)
+Sidebar/colors/row_line = Color(0.1333, 0.1216, 0.1569, 1.0000)
+Sidebar/colors/map_frame = Color(0.2275, 0.2078, 0.1882, 1.0000)
+Sidebar/colors/dim = Color(0.0275, 0.0235, 0.0353, 1.0000)
+Sidebar/colors/glow = Color(0.7882, 0.6627, 0.3804, 0.45)
+Sidebar/colors/dim = Color(0.0275, 0.0235, 0.0353, 0.74)
+Sidebar/constants/glow_size = 10

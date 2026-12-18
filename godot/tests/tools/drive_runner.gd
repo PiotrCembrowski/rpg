@@ -154,7 +154,9 @@ func _key(k: String) -> int:
 	var table: Dictionary = {"KEY_ESCAPE": KEY_ESCAPE, "KEY_ENTER": KEY_ENTER, "KEY_TAB": KEY_TAB, "KEY_M": KEY_M,
 		"KEY_Q": KEY_Q, "KEY_E": KEY_E, "KEY_F1": KEY_F1, "KEY_UP": KEY_UP, "KEY_DOWN": KEY_DOWN,
 		"KEY_LEFT": KEY_LEFT, "KEY_RIGHT": KEY_RIGHT, "KEY_SPACE": KEY_SPACE, "KEY_BACKSPACE": KEY_BACKSPACE}
-	return table.get(k, KEY_NONE)
+	if table.has(k):
+		return table[k]
+	return OS.find_keycode_from_string(k.trim_prefix("KEY_"))  # KEY_1, KEY_X, KEY_PAGEDOWN ...
 
 
 func _action(a: String, down: bool) -> void:
