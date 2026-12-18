@@ -438,4 +438,34 @@ the handoff's docs, references and tools stay in `handoff/`.
     - the Party screen for all four heroes, with tabs, ← → and Esc back to the pause menu;
     - a real won battle → victory → level-up panel (Aldric 1 → 2, Elira 2 → 3 with her milestone) → Ashford;
     - the Party screen afterwards showing the new EXP.
-
+- **Consumables** (after levelling): Health Potion, Greater Health Potion, Holy Water, Greater Holy Water,
+  Antidote and Purification Elixir, added to the existing item system. Smelling Salts and Ashes stay; Healing
+  Draught and the Vial of Holy Water are retired, and old saves map them to the new items.
+  - **Data:**
+    - identity in `items.json`, numbers in `balance.json` → `consumables`;
+    - `core/items/item_book.gd` merges and validates them.
+  - **Rules (`BattleState`):**
+    - `can_use_item`, `item_targets` and `_item_effect`;
+    - the `holy_water` status: a temporary Faith term plus a resistance bonus after the Faith formula, capped at
+      80%, ticking on the holder's own turns;
+    - `BattleRules.magic_resist(f, bonus)`;
+    - a working Poison;
+    - `use_outside`, for items used outside battle.
+  - **UI:**
+    - battle Items rows with icons and effect text;
+    - effect chips over the party cards;
+    - `scenes/ui/items_screen.gd`, opened by Pause → Items;
+    - `core/items/items_model.gd`.
+  - **Pack:**
+    - stacks stop at 20;
+    - loading replaces the starting pack;
+    - retired ids are mapped on load.
+  - **Fix:** single-ally battle targets were treated as "all".
+  - **Icons:** 8 icons from `handoff/tools/item_icons/make_item_icons.py`.
+  - **Tests:** `tests/test_consumables.gd` (34 tests). Two existing tests changed: the pause rows and the item test
+    in `test_m7_battle.gd`. 222/222 pass.
+  - **Checked with the driver:**
+    - battle Items menu;
+    - Health Potion on Garron (40 → 90);
+    - Holy Water on Aldric (Faith 7 → 10, chip with 3 turns);
+    - Items screen: potion and elixir used outside battle; Holy Water and Smelling Salts refused as battle-only.

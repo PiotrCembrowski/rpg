@@ -97,12 +97,31 @@ func has_item(id: String) -> bool:
 	return inventory.get(id, 0) > 0
 
 
-func give_item(id: String, n: int = 1) -> void:
-	inventory[id] = inventory.get(id, 0) + n
-	if inventory[id] <= 0:
+## Adds (or, with n < 0, removes) items. A consumable stack stops at its maxStack
+## (balance.json consumables); an empty stack is removed. Returns how many were added.
+func give_item(id: String, n: int = 1) -> int:
+	var have: int = inventory.get(id, 0)
+	var want: int = maxi(0, have + n)
+	var cap: int = ItemBook.from_data().max_stack(id)
+	if cap >= 0 and n > 0:
+		want = mini(want, maxi(cap, have))
+	if want <= 0:
 		inventory.erase(id)
+	else:
+		inventory[id] = want
 	QuestLogic.refresh(self)
 	changed.emit()
+	return want - have
+
+
+## Uses a consumable outside battle on a party hero, with the battle rules' own effects
+## (BattleState.use_outside). Returns {ok, reason, events}; nothing is used unless ok.
+func use_item(id: String, hero_id: String) -> Dictionary:
+	var s := BattleState.for_party(party, inventory)
+	var r: Dictionary = s.use_outside(id, hero_id, party, inventory)
+	if r["ok"]:
+		changed.emit()
+	return r
 
 
 func mark_visited(id: String) -> void:
@@ -159,8 +178,12 @@ func from_dict(d: Dictionary) -> bool:
 	reset()
 	for k: String in d.get("flags", {}):
 		flags[k] = d["flags"][k]
-	for k: String in d.get("inventory", {}):
-		inventory[k] = int(d["inventory"][k])
+	if d.has("inventory"):
+		# The save's pack replaces the starting one: a stack used up stays gone.
+		inventory.clear()
+		for k: String in d.get("inventory", {}):
+			inventory[k] = int(d["inventory"][k])
+		_normalise_inventory()
 	for k: String in d.get("visited", {}):
 		visited[k] = bool(d["visited"][k])
 	time_hours = float(d.get("time_hours", 22.0))
@@ -180,6 +203,24 @@ func from_dict(d: Dictionary) -> bool:
 	aldric_resolve = str(d.get("aldric_resolve", ""))
 	changed.emit()
 	return true
+
+
+## After a load: retired item ids (items.json formerIds) become their replacements, stacks
+## are clamped to maxStack and empty ones dropped. Key items are left as they are.
+func _normalise_inventory() -> void:
+	var book: ItemBook = ItemBook.from_data()
+	var former: Dictionary = book.former_ids()
+	for old: String in inventory.keys():
+		if former.has(old) and not book.has(old):
+			var n: int = inventory[old]
+			inventory.erase(old)
+			inventory[former[old]] = inventory.get(former[old], 0) + n
+	for k: String in inventory.keys():
+		var cap: int = book.max_stack(k)
+		if cap >= 0:
+			inventory[k] = mini(inventory[k], cap)
+		if inventory[k] <= 0:
+			inventory.erase(k)
 
 
 ## After a load: JSON numbers back to ints, and version 1 entries migrated. A v1 save kept

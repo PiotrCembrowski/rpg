@@ -1,6 +1,6 @@
 class_name PauseMenu
 extends Modal
-## Esc / Start: Resume / Party / Save / Load / Options / Quests / Quit to title.
+## Esc / Start: Resume / Party / Items / Save / Load / Options / Quests / Quit to title.
 ## TODO(design): the spec lists Resume / Save / Load / Options / Quit. "Quests" is added because Tab
 ## cycles hotspots in flat scenes, and "Rest until dawn" appears only at rest points (Morlaine G16,
 ## G18 once reconsecrated; world-map rest nodes).
@@ -8,7 +8,7 @@ extends Modal
 ## Save is disabled during cutscenes and battles. The tree is paused while it is open;
 ## the Router keeps it on its own layer, which always processes.
 
-const ROWS: Array[String] = ["resume", "party", "save", "load", "rest", "options", "quests", "quit"]
+const ROWS: Array[String] = ["resume", "party", "items", "save", "load", "rest", "options", "quests", "quit"]
 
 var rows: Array[String] = []
 var list: ChoiceList
@@ -111,6 +111,8 @@ func _on_chosen(i: int) -> void:
 			_open_sub(p)
 		"party":
 			_open_sub(PartyScreen.new())
+		"items":
+			_open_sub(ItemsScreen.new())
 		"options":
 			_open_sub(OptionsMenu.new())
 		"quests":

@@ -115,7 +115,7 @@ func test_symbol_font_glyphs_have_ink() -> void:
 
 func test_rest_row_only_at_rest_points() -> void:
 	assert_false(PauseMenu.rows_for(false).has("rest"))
-	assert_eq(PauseMenu.rows_for(true), ["resume", "party", "save", "load", "rest", "options", "quests", "quit"] as Array[String])
+	assert_eq(PauseMenu.rows_for(true), ["resume", "party", "items", "save", "load", "rest", "options", "quests", "quit"] as Array[String])
 
 
 func test_rest_until_morning() -> void:

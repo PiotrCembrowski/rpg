@@ -166,8 +166,13 @@ func _run() -> void:
 			bui.say(Data.text("battle.log.your_turn") % a.name)
 			bui.open_menu(a)
 			cmd = await bui.command_chosen
-		stage_node.ring.visible = false
 		var ev: Array[Dictionary] = state.perform(a, str(cmd["skill"]), cmd.get("targets", []))
+		# A command the rules reject (an item with no valid target) costs nothing: ask again.
+		while ev.is_empty() and not state.is_auto(a) and a.alive() and state.outcome.is_empty():
+			bui.open_menu(a)
+			cmd = await bui.command_chosen
+			ev = state.perform(a, str(cmd["skill"]), cmd.get("targets", []))
+		stage_node.ring.visible = false
 		await play(timelines.build(a.id, str(cmd["skill"]), cmd.get("targets", []), ev))
 		bui.set_active(null)
 	_running = false

@@ -33,6 +33,7 @@ notes for each milestone; this report sums them up under the five headings the p
 | `baked/` | Projection, depth rule, light tint, walk grid, depth.bin reader. |
 | `rules/` | Lock rules, quest logic, the Morlaine graph, the world graph (Dijkstra, travel time, encounter roll), place targets. |
 | `battle/` | `BattleRules` (every formula), `BattleState` (CTB, skills, items, statuses, outcomes, events), `Combatant`, `EnemyAI`, `Progression` (EXP, levels, class growth, milestones). |
+| `items/` | `ItemBook` (consumables: `items.json` identity merged with `balance.json` numbers, validation, effect text, icons), `ItemsModel` (what the Items screen shows). |
 | `util/`, `ui/`, `heroes/` | JSON I/O, time of day, pixel scale, `ExportCheck`, menu navigation, `SymbolFont`, hero definitions, animation sets, `PartyModel` (what the Party screen shows). |
 
 ### Places (`scenes/`)
@@ -305,6 +306,100 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
   - the climb to 15 takes about 40 fights;
   - growth is linear.
 
+### Consumables (asked for after levelling)
+
+- **One item system, extended.** The game already had consumables (`items.json`), a pack in `GameState.inventory`
+  and an Items command in battle. Those were kept and extended; no second system was added.
+  - `items.json` holds each item's identity and look: id, name, description, icon, category, rarity, target and
+    starting count;
+  - `balance.json` → `consumables` holds every number: healing, Faith and resistance bonuses, duration,
+    `removesStatus`, `corruptionReduction`, `revivePct`, `maxStack`, `usableInCombat`, `usableOutsideCombat`;
+  - `ItemBook` merges the two and validates both at boot. The data check fails loudly on a missing or extra
+    entry, an unknown key, rarity or status, a missing icon, `magicResistanceBonus` written as 15 instead of 0.15,
+    or a timed item marked usable outside battle;
+  - effect text ("Restores 50 HP.") is built from the numbers, so no number is written twice.
+- **Items:**
+
+  | Item | Effect | Battle / outside | Rarity | Start |
+  |---|---|---|---|---|
+  | Health Potion | +50 HP | ✓ / ✓ | Common | 3 |
+  | Greater Health Potion | +100 HP | ✓ / ✓ | Uncommon | 0 |
+  | Holy Water | +3 Faith, +15 points magic resistance, 3 turns | ✓ / — | Uncommon | 2 |
+  | Greater Holy Water | +5 Faith, +25 points magic resistance, 4 turns | ✓ / — | Rare | 0 |
+  | Antidote | removes Poison only | ✓ / ✓ | Common | 1 |
+  | Purification Elixir | −15 Corruption, never below 0 | ✓ / ✓ | Rare | 0 |
+  | Smelling Salts (kept) | revives a fallen hero at 25% HP | ✓ / — | Uncommon | 1 |
+  | Ashes of a Holy Martyr (kept, faith_system.md) | −25 Corruption | ✓ / ✓ | Rare | 0 |
+- **Retired items.** `healing_draught` (60 HP) duplicated the Health Potion. `holy_water_vial`, an attack on an
+  unholy foe, clashed with the new protective Holy Water, and Malachai's Holy Water rite already does that job.
+  Both are gone. `formerIds` in `items.json` turns their saved counts into Health Potions and Holy Water on load.
+- **Holy Water, temporary Faith and resistance:**
+  - a dose sets the battle status `holy_water` {turns, faith, magic_resist, item}. `faith_base` and the ratings
+    are never touched;
+  - effective Faith is base + relics + passives + buffs (Divine Protection, then Holy Water) − Corruption −
+    drained, floored at 0. The Party screen's Faith breakdown has a `holy_water` term;
+  - magic resistance is `min(0.80, f/(f+12) + bonus)`. `f` is the effective Faith, which already includes the
+    +3, and the bonus (0.15 = +15 points) is added once, after the Faith formula. The cap is faith.json
+    `RESIST_CAP`;
+  - the bonus applies to enemy magic only (and the holy formula, which is 0 for enemies). Physical hits never
+    use it, and it never grants immunity;
+  - curses still roll `1 − clamp(0.50 + 0.07·(Faith − potency), 0.05, 0.95)`, so Holy Water helps there through
+    its Faith only (+3 Faith = 21 points less chance to land);
+  - a second dose replaces the first: they never stack, and a Greater over a Holy Water gives +5, not +8.
+    `TODO(design)`: the newest dose wins even when it is weaker.
+- **Duration** is counted in the holder's own turns. `pass_turn` ticks `holy_water` with Divine Protection and
+  Domination at the end of the holder's turn, never on anyone else's. As with Divine Protection, the turn a hero
+  drinks it on themselves counts as the first. A knocked-out hero loses it, as every status ends on death.
+  Battle-only statuses end with the battle.
+- **Targets:** an item only targets a hero it would help:
+  - a potion: a living hero below max HP (restored = min(healing, max HP − HP), never a revive);
+  - the Antidote: a poisoned hero;
+  - an elixir: a hero with Corruption;
+  - Holy Water: any living hero;
+  - Smelling Salts: a fallen hero.
+- **In battle:**
+  - Items lists each battle-usable item held, with its icon, count and effect. An item that would help no one
+    is greyed out;
+  - Battle Items now go through `BattleState.can_use_item`: the battle not over, the item held, exactly one valid
+    target. A rejected command uses nothing and spends no turn, and the battle loop asks again. Cancelling never
+    reaches the rules;
+  - an accepted item spends the turn like any action;
+  - timed effects show above each party card: the Holy Water vial or the status name, with the turns left.
+- **Poison** is now a working status (it was a stub). It does 6% of max HP at the start of the victim's turn,
+  like Burning. `TODO(design)`: no enemy inflicts it yet and its numbers are ours.
+- **Bug fixed along the way:** the battle menu treated any target starting with `all` as "everyone", and `ally`
+  does. So single-ally skills (Divine Protection, Holy Absolution, Last Sacrament, Brace) and items were cast on
+  the whole party. Only `all_…` targets hit everyone now.
+- **Outside battle:** Pause → Items (after Party) shows the pack grouped into Healing, Protection and
+  Purification, each item with its icon, name, count, rarity, description, effect and where it can be used.
+  Confirm picks a hero (only those it helps) and uses the item through `BattleState.use_outside`, the battle's
+  own effect code, then writes HP, Corruption and the pack back. Battle-only items say so instead.
+- **The pack:**
+  - stacks stop at `maxStack` (20) in `GameState.give_item`, which returns how many fit;
+  - empty stacks are removed;
+  - key items have no limit.
+- **Saves** keep the pack as before. Loading now replaces the starting pack instead of adding to it, which fixes
+  a used-up starting stack coming back on load. Stacks are clamped on load. The save version is unchanged.
+- **Icons:** 16×16 pixel art made by `handoff/tools/item_icons/make_item_icons.py` into `godot/assets/items/`,
+  drawn at 2×, 3× and 6× with nearest filtering:
+  - Health Potion: red glass, glowing;
+  - Greater Health Potion: a gilded flask;
+  - Holy Water: a blue-white vial with a gold cross;
+  - Greater Holy Water: an ornate gold vial with a golden-white glow;
+  - Antidote: a green bottle;
+  - Purification Elixir: a pale violet and silver bottle;
+  - Smelling Salts: an amber jar;
+  - Ashes of a Holy Martyr: a gold reliquary.
+- **Acquisition:** the game has no shop, loot table or battle drop yet. The world map's Trade action still says
+  "nothing to sell". `TODO(design)`: once a shop or loot table exists, it should read `rarity`:
+  - common: Health Potion, Antidote;
+  - uncommon: Holy Water, Greater Health Potion;
+  - rare: Greater Holy Water, Purification Elixir.
+
+  Until then the starting pack and the debug menu are the only sources.
+- **Name clash kept:** Malachai's rite `smite` is also called "Holy Water" (skills.json). It sits under Rites,
+  the item under Items. `TODO(design)`: rename one if it confuses.
+
 ### Pause, quests and fonts (M8)
 
 - The pause menu adds Quests to the spec's five rows, and Rest only at rest points.
@@ -350,7 +445,8 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
   - audio;
   - day and dusk art;
   - other arenas, bosses and the §5 casters;
-  - milestone rewards past level 3, the shop and the Confession shrine;
+  - milestone rewards past level 3, the shop (and any loot table for consumables), enemies that poison, and the
+    Confession shrine;
   - side-quest content;
   - re-staging the prologue;
   - real art for the 53 placeholder Morlaine rooms.

@@ -66,7 +66,7 @@ func _vfx_of(a: Combatant, skill_id: String) -> String:
 		return "flee"
 	if skill_id.begins_with("item:"):
 		var it: Dictionary = state.item_def(skill_id.substr(5))
-		return "holy_column" if it.has("holyBase") else "item"
+		return str(it.get("vfx", "item"))
 	if a.is_hero():
 		return str(state.hero_skill(a, skill_id).get("vfx", ""))
 	var v: Dictionary = Data.enemies().get(a.def_id, {}).get("vfx", {})

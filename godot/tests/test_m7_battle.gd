@@ -377,10 +377,10 @@ func test_items() -> void:
 	var s := _demo()
 	var g: Combatant = s.get_c("garron")
 	g.hp = 10
-	assert_eq(int(s.inventory.get("healing_draught", 0)), 3)
-	s.perform(s.get_c("elira"), "item:healing_draught", ["garron"])
-	assert_eq(g.hp, 70)
-	assert_eq(int(s.inventory["healing_draught"]), 2)
+	assert_eq(int(s.inventory.get("health_potion", 0)), 3)
+	s.perform(s.get_c("elira"), "item:health_potion", ["garron"])
+	assert_eq(g.hp, 60)
+	assert_eq(int(s.inventory["health_potion"]), 2)
 	g.hp = 0
 	s.perform(s.get_c("elira"), "item:smelling_salts", ["garron"])
 	assert_eq(g.hp, int(g.max_hp * 0.25))
