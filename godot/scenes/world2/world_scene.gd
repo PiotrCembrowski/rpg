@@ -687,8 +687,8 @@ func _splash(at: Vector2, beat: Dictionary) -> void:
 			{"v": Vector2(rng.randf_range(-24, 24), -rng.randf_range(30, 60)), "life": 0.6})
 	for i: int in rng.randi_range(int(beat["hands"][0]), int(beat["hands"][1])):
 		var hp: Vector2 = at + Vector2(rng.randi_range(-10, 10), rng.randi_range(-4, 4))
-		signs.spawn("hand", hp.round(), {"life": 0.9})
-		signs.spawn("ripple", hp.round() + Vector2(0, 1), {"life": 0.9, "c": PixelParticles.RING, "grow": 4})
+		signs.spawn("hand", hp.round(), {"life": float(beat["seconds"])})
+		signs.spawn("ripple", hp.round() + Vector2(0, 1), {"life": float(beat["seconds"]), "c": PixelParticles.RING, "grow": 4})
 
 
 ## At night in the zone, every 4–9 s: ripples and sometimes a pale hand in water within
@@ -716,9 +716,9 @@ func _lurk(delta: float) -> void:
 		if p.distance_to(me) > radius:
 			continue
 		for k: int in rng.randi_range(1, 2):
-			signs.spawn("ripple", p + Vector2(k * 3, k), {"life": 1.4, "c": PixelParticles.RING, "grow": 3 + k})
-		if rng.randf() < 0.45:
-			signs.spawn("hand", p, {"life": 1.2})
+			signs.spawn("ripple", p + Vector2(k * 3, k), {"life": float(lurk["rippleLifeS"]), "c": PixelParticles.RING, "grow": 3 + k})
+		if rng.randf() < float(lurk["handChance"]):
+			signs.spawn("hand", p, {"life": float(lurk["handLifeS"])})
 		return
 
 

@@ -2723,6 +2723,9 @@
     ],
     "onlyAtNight": true,
     "radius": 120,
+     "handChance": 0.45,
+     "rippleLifeS": 1.4,
+     "handLifeS": 1.2,
     "desc": "Ambient warning: ripple rings and a pale hand that sinks again, in water near Aldric."
    },
    "arena": {

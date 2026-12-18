@@ -239,6 +239,11 @@ static func _check_water(c: DataCheck, w: Dictionary, enemies: Dictionary) -> vo
 	var lurk: Dictionary = c.dict(w.get("lurk"), f + ".lurk")
 	c.vec(lurk.get("rippleEverySeconds"), 2, f + ".lurk.rippleEverySeconds")
 	c.num(lurk, "radius", f + ".lurk")
+	c.num(lurk, "rippleLifeS", f + ".lurk")
+	c.num(lurk, "handLifeS", f + ".lurk")
+	var hand: float = c.num(lurk, "handChance", f + ".lurk")
+	if hand < 0.0 or hand > 1.0:
+		c.fail(f + ".lurk.handChance", "a chance, 0..1")
 	var beat: Dictionary = c.dict(w.get("beat"), f + ".beat")
 	c.num(beat, "seconds", f + ".beat")
 	c.num(beat, "searchCells", f + ".beat")
