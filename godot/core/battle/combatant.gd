@@ -15,7 +15,7 @@ var defense: int = 0
 var speed: float = 1.0
 var faith_base: int = 0
 var unholy: bool = false
-var tags: Array = []         # "demon", "possessed", "human" … (none in the current data)
+var tags: Array = []         # "demon", "possessed", "human" (the Thief)
 var weak: Array = []
 var resist: Array = []
 var xp: int = 0
@@ -49,6 +49,18 @@ var used_once: Dictionary = {}
 ## Enemies: AI hints from enemies.json ("ai"), and the last action used (noRepeat).
 var ai: Dictionary = {}
 var last_action: String = ""
+## Enemies: turns left before an action with cooldownTurns may be chosen again (action id -> n).
+var cooldowns: Dictionary = {}
+## The Thief (enemies.json "flee" and "mercy" blocks; {} for every other enemy).
+var flee: Dictionary = {}
+var mercy: Dictionary = {}
+## Consumables a Pilfer took from the bag, in order (returned on death or mercy, lost on escape).
+var loot: Array[String] = []
+## True once this enemy has begged for mercy (it does so once).
+var begged: bool = false
+## Out of the battle without dying: "" | "escaped" | "spared". Such a combatant is not alive()
+## and gives no EXP.
+var left: String = ""
 
 
 func is_hero() -> bool:
@@ -56,7 +68,7 @@ func is_hero() -> bool:
 
 
 func alive() -> bool:
-	return hp > 0
+	return hp > 0 and left.is_empty()
 
 
 func has_status(s: String) -> bool:

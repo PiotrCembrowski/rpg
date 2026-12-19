@@ -140,6 +140,14 @@ func flash(color: Color, amount: float = 1.0) -> void:
 
 func unflash() -> void:
 	mat.set_shader_parameter("flash", 0.0)
+	mat.set_shader_parameter("flash_dither", false)
+
+
+## A dithered flash: `share` of the pixels (Bayer order) in `color`, the rest untouched.
+func flash_dithered(color: Color, share: float) -> void:
+	mat.set_shader_parameter("flash_color", color)
+	mat.set_shader_parameter("flash_dither", true)
+	mat.set_shader_parameter("flash", share)
 
 
 func set_dissolve(p: float, mode: int) -> void:

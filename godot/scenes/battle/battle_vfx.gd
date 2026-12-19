@@ -164,6 +164,24 @@ static func motes(stage: BattleStage, around: Rect2, n: int, rng: RandomNumberGe
 	return ps
 
 
+const SMOKE := Color("#8A8890")
+const SMOKE_DARK := Color("#5A5860")
+
+
+## Smoke and Run: a puff of 1 px smoke over the body, drifting up and out as he vanishes.
+static func smoke_puff(stage: BattleStage, box: Rect2, rng: RandomNumberGenerator) -> Particles:
+	var ps := Particles.new()
+	ps.gravity = -30.0
+	var c: Vector2 = box.get_center()
+	for i: int in 40:
+		var a: float = rng.randf() * TAU
+		var r: float = rng.randf_range(2.0, box.size.x * 0.45)
+		var p := Vector2(c.x + r * cos(a), c.y + r * sin(a) * 1.4)
+		ps.add(p.round(), Vector2(cos(a), sin(a) - 0.6) * rng.randf_range(10.0, 34.0), SMOKE if i % 3 else SMOKE_DARK, rng.randf_range(0.5, 0.9))
+	stage.add_particles(ps)
+	return ps
+
+
 const WATER := Color("#9AB0C4")
 const WATER_DARK := Color("#6A8A88")
 

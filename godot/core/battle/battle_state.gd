@@ -6,17 +6,25 @@ extends RefCounted
 ##
 ## Events: use, damage, heal, miss, no_effect, res, status_on, status_off, redirect,
 ## spared, faith_lost, faith_return, interrupted, windup, death, revive, flee_fail,
-## fled, outcome, corruption, delayed, swap, free_action.
+## fled, outcome, corruption, delayed, swap, free_action; the Thief's steal, recovered,
+## flee_windup, escaped, beg, mercy_spared.
 
 const IMPLEMENTED_STATUSES: Array[String] = [
 	"guard", "braced", "bracing", "sacrament", "burning", "winding", "dominated", "divine_protection",
-	"poison", "holy_water", "grasped", "ensnared", "dirge",
+	"poison", "holy_water", "grasped", "ensnared", "dirge", "dazzled", "fleeing",
 ]
 ## Physical statuses with a fixed chance and a turn delay (balance.json statuses); they come
 ## off at the end of the victim's next turn.
-const DELAY_STATUSES: Array[String] = ["grasped", "ensnared"]
+const DELAY_STATUSES: Array[String] = ["grasped", "ensnared", "dazzled"]
 ## The hero command that removes ensnared from an ally.
 const CUT_FREE: String = "cut_free"
+## The Thief's own commands, chosen by the AI before any enemies.json action (enemies.json
+## "flee" and "mercy" blocks): Smoke and Run (the wind-up, then the escape) and begging.
+const SMOKE_AND_RUN: String = "smoke_and_run"
+const BEG: String = "beg"
+## Reasons a hero skill does nothing to an enemy (can_use, the command menu, no_effect).
+const REASON_LIVING: String = "living"
+const REASON_NOT_POSSESSED: String = "not_possessed"
 ## Statuses in faith_system.md §5 that have data hooks but no rules yet.
 ## TODO(design): curse_of_decay (−30% Defense, 3 turns), nightmare (random targets, 2 turns),
 ## blood_ritual (3-turn channel), corruption gain from enemy spells, possession.
@@ -45,11 +53,17 @@ var combatants: Array[Combatant] = []
 var rng := RandomNumberGenerator.new()
 var active: Combatant = null
 var turn_count: int = 0
-var outcome: String = ""          # "" | "win" | "lose" | "fled"
+var outcome: String = ""          # "" | "win" | "lose" | "fled" | "escaped" (the last enemy ran)
 var xp_total: int = 0
 var no_flee: bool = false
 var inventory: Dictionary = {}
 var unlocked: Array = []
+## The enemy (id) waiting for the hero's mercy choice after it begged, or "". The battle
+## scene asks the player and calls resolve_mercy(); nothing else acts until it does.
+var pending_mercy: String = ""
+## How the last enemy left the field ("died", "escaped", "spared"): an escape that empties
+## the field ends the battle as "escaped".
+var _last_gone: String = ""
 
 ## Test hooks: a fixed variance (−1 = roll), crits on or off, a fixed 0..1 roll for
 ## chances (−1 = roll).
@@ -69,7 +83,7 @@ func _init(r: BattleRules = null, skills: Dictionary = {}, enemies: Dictionary =
 
 
 ## A battle against encounters.json slots (slot -> enemy id) with the party in GameState.
-static func from_game(enemy_slots: Dictionary, seed_value: int = -1) -> BattleState:
+static func from_game(enemy_slots: Dictionary, seed_value: int = -1, ambush: bool = false) -> BattleState:
 	var s := BattleState.new(BattleRules.from_data(), Data.skills(), Data.enemies(), Data.items())
 	if seed_value >= 0:
 		s.rng.seed = seed_value
@@ -86,7 +100,7 @@ static func from_game(enemy_slots: Dictionary, seed_value: int = -1) -> BattleSt
 		if enemy_slots.has(slot):
 			s.add_enemy(slot, str(enemy_slots[slot]))
 	s.inventory = GameState.inventory.duplicate()
-	s.start()
+	s.start(ambush)
 	return s
 
 
@@ -162,6 +176,8 @@ func add_enemy(slot: String, enemy_id: String, def: Dictionary = {}) -> Combatan
 	c.faith_base = int(d.get("faith", 0))
 	c.unholy = bool(d.get("unholy", false))
 	c.tags = d.get("tags", [])
+	c.flee = d.get("flee", {})
+	c.mercy = d.get("mercy", {})
 	c.weak = d.get("weak", [])
 	c.resist = d.get("resist", [])
 	c.xp = int(d.get("xp", 0))
@@ -185,10 +201,26 @@ func _apply_equipment(c: Combatant, equipment: Array) -> void:
 			c.res_start_bonus += int(it.get("startDevotion", 0))
 
 
-## Sets every timer to one full delay. Call once all combatants are in.
-func start() -> void:
+## Sets every timer to one full delay. Call once all combatants are in. An ambush (the party
+## caught the Thief unseen) brings every hero's first turn ahead of every enemy's: the hero
+## timers are scaled down, in their own order, below the soonest enemy timer.
+func start(ambush: bool = false) -> void:
 	for c: Combatant in combatants:
 		c.timer = rules.delay(c.speed)
+	if not ambush:
+		return
+	var soonest: float = INF
+	var latest: float = 0.0
+	for c: Combatant in living():
+		if c.is_hero():
+			latest = maxf(latest, c.timer)
+		else:
+			soonest = minf(soonest, c.timer)
+	if latest <= 0.0 or soonest == INF:
+		return
+	var k: float = minf(1.0, 0.5 * soonest / latest)
+	for c: Combatant in heroes(true):
+		c.timer *= k
 
 
 # --- queries ---------------------------------------------------------------------------
@@ -386,6 +418,8 @@ func _turn_start(a: Combatant, ev: Array[Dictionary]) -> void:
 func pass_turn(a: Combatant, mult: float = 1.0, ev: Array[Dictionary] = []) -> void:
 	if a.alive():
 		a.timer = rules.delay(a.speed, mult)
+	for k: String in a.cooldowns.keys():
+		a.cooldowns[k] = maxi(0, int(a.cooldowns[k]) - 1)
 	for s: String in END_OF_TURN_STATUSES:
 		if a.has_status(s):
 			var st: Dictionary = a.statuses[s]
@@ -456,8 +490,39 @@ func can_use(c: Combatant, sk: Dictionary) -> Dictionary:
 			and bool(status_def("ensnared").get("blocksProtectAlly", false)):
 		return {"ok": false, "reason": "ensnared"}
 	if valid_targets(c, sk).is_empty():
-		return {"ok": false, "reason": "no_target"}
+		var why: String = holy_block(sk)
+		return {"ok": false, "reason": why if not why.is_empty() else "no_target"}
 	return {"ok": true, "reason": ""}
+
+
+## Why a hero skill does nothing to enemy `e` ("" when it may): holy-only skills (Holy Water,
+## Wrath of Heaven) on the living ("living"); the Rite of Exorcism on a living man who is not
+## possessed ("not_possessed"). The undead are not exorcism targets at all (no reason).
+static func holy_reason(sk: Dictionary, e: Combatant) -> String:
+	if e.is_hero():
+		return ""
+	var holy_only: bool = bool(sk.get("onlyUnholy", false)) or str(sk.get("target", "")) == "all_unholy"
+	if holy_only and not e.unholy:
+		return REASON_LIVING
+	if str(sk.get("id", "")) == "exorcism" and not (e.tags.has("demon") or e.tags.has("possessed")) \
+			and e.tags.has("human"):
+		return REASON_NOT_POSSESSED
+	return ""
+
+
+## The reason shown when a holy-only skill or the Rite has nothing to act on while living
+## enemies stand (every one of them out of its reach): "living", "not_possessed" or "".
+func holy_block(sk: Dictionary) -> String:
+	var foes: Array[Combatant] = enemies(true)
+	if foes.is_empty():
+		return ""
+	var why: String = ""
+	for e: Combatant in foes:
+		var r: String = holy_reason(sk, e)
+		if r.is_empty():
+			return ""
+		why = r
+	return why
 
 
 ## Who a skill (or item) may target. Melee skills reach the back row only once the
@@ -478,7 +543,10 @@ func valid_targets(c: Combatant, sk: Dictionary) -> Array[Combatant]:
 			for e: Combatant in foes:
 				if bool(sk.get("onlyUnholy", false)) and not e.unholy:
 					continue
-				if str(sk.get("id", "")) == "exorcism" and not (e.tags.has("demon") or e.tags.has("possessed")):
+				# The Rite may be tried on a living man (it finds nothing to cast out and the
+				# Devotion comes back), never on the undead.
+				if str(sk.get("id", "")) == "exorcism" and not (e.tags.has("demon") or e.tags.has("possessed")) \
+						and holy_reason(sk, e) != REASON_NOT_POSSESSED:
 					continue
 				if _is_melee(sk) and front_alive and not is_front(e):
 					continue
@@ -646,7 +714,12 @@ func perform(a: Combatant, skill_id: String, target_ids: Array = []) -> Array[Di
 			targets.append(c)
 	var mult: float = 1.0
 	if not a.is_hero():
-		_enemy_action(a, skill_id, targets, ev)
+		if skill_id == SMOKE_AND_RUN:
+			_smoke_and_run(a, ev)
+		elif skill_id == BEG:
+			_beg(a, ev)
+		else:
+			_enemy_action(a, skill_id, targets, ev)
 		a.last_action = skill_id
 	elif skill_id == CUT_FREE and not a.has_status("dominated"):
 		var cf: Dictionary = cut_free_skill(a)
@@ -741,9 +814,19 @@ func _hero_skill(a: Combatant, sk: Dictionary, targets: Array[Combatant], ev: Ar
 			# TODO(design): the 3-turn channel (2 Devotion per turn, broken by Domination or
 			# stun) and freeing the possessed. No demon or possessed enemy exists yet, so the
 			# rite resolves at once as holy damage to a demon.
+			var cast_out: bool = false
 			for t: Combatant in targets:
+				if holy_reason(sk, t) == REASON_NOT_POSSESSED:
+					# A living man who is not possessed: nothing to cast out; the cost comes back.
+					ev.append({"t": "no_effect", "target": t.id, "reason": REASON_NOT_POSSESSED})
+					continue
 				_holy(a, t, sk, ev)
-			_earn_devotion(a, "exorcism_complete", ev)
+				cast_out = true
+			if cast_out:
+				_earn_devotion(a, "exorcism_complete", ev)
+			elif cost > 0:
+				_gain_res(a, cost, ev)
+				ev.append({"t": "refund", "who": a.id, "amount": cost})
 			return 1.0
 	for t: Combatant in targets:
 		if not t.alive():
@@ -758,6 +841,8 @@ func _hero_skill(a: Combatant, sk: Dictionary, targets: Array[Combatant], ev: Ar
 		if t.alive() and bool(sk.get("interruptsChannel", false)) and t.has_status("winding"):
 			_status_off(t, "winding", ev)
 			ev.append({"t": "interrupted", "target": t.id})
+		if t.alive() and bool(sk.get("interruptsChannel", false)):
+			_break_flee(t, "interruptsChannel", ev)
 	return 1.0
 
 
@@ -800,13 +885,19 @@ func _item_effect(a: Combatant, it: Dictionary, t: Combatant, ev: Array[Dictiona
 
 
 func _enemy_action(a: Combatant, action_id: String, targets: Array[Combatant], ev: Array[Dictionary]) -> void:
-	var act: Dictionary = {}
-	for x: Dictionary in a.actions:
-		if x.get("id", "") == action_id:
-			act = x
+	var act: Dictionary = enemy_action(a, action_id)
+	if act.has("steal") and not can_steal(a, act):
+		# Pilfer with an empty bag, or with his hands full: a plain cut instead.
+		var fb: Dictionary = enemy_action(a, str(act.get("fallback", "")))
+		if not fb.is_empty():
+			act = fb
+			action_id = str(fb["id"])
 	ev.append({"t": "use", "actor": a.id, "skill": action_id, "name": str(act.get("name", action_id.replace("_", " ").capitalize()))})
 	if act.is_empty():
 		return
+	if int(act.get("cooldownTurns", 0)) > 0:
+		# Counted in the holder's own turns: this one ends (pass_turn), then cooldownTurns more.
+		a.cooldowns[action_id] = int(act["cooldownTurns"]) + 1
 	targets = action_targets(act, targets)
 	var windup: int = int(act.get("windup", 0))
 	if windup > 0 and not a.has_status("winding"):
@@ -832,6 +923,119 @@ func _enemy_action(a: Combatant, action_id: String, targets: Array[Combatant], e
 			_try_corruption(a, t, act, ev)
 		if t.alive() and bool(act.get("pullToFront", false)):
 			pull_to_front(t, ev)
+	if act.has("steal") and a.alive():
+		_steal(a, ev)
+
+
+## An enemies.json action of this enemy by id ({} when it has none).
+func enemy_action(a: Combatant, action_id: String) -> Dictionary:
+	for x: Dictionary in a.actions:
+		if str(x.get("id", "")) == action_id:
+			return x
+	return {}
+
+
+# --- the Thief --------------------------------------------------------------------------------------
+
+## Consumables in the bag a Pilfer could take (items.json order; key items never).
+func stealable() -> Array[String]:
+	var out: Array[String] = []
+	for id: String in item_book.ids():
+		if int(inventory.get(id, 0)) > 0:
+			out.append(id)
+	return out
+
+
+## Pilfer can take something: the bag holds a consumable and he carries fewer than maxCarried.
+func can_steal(a: Combatant, act: Dictionary) -> bool:
+	return a.loot.size() < int(act.get("maxCarried", 1)) and not stealable().is_empty()
+
+
+## One random consumable from the bag (its stack counts down by one) into the Thief's hands.
+func _steal(a: Combatant, ev: Array[Dictionary]) -> void:
+	var pool: Array[String] = stealable()
+	if pool.is_empty():
+		return
+	var id: String = pool[rng.randi_range(0, pool.size() - 1)]
+	inventory[id] = int(inventory[id]) - 1
+	a.loot.append(id)
+	ev.append({"t": "steal", "actor": a.id, "item": id, "name": str(item_def(id).get("name", id))})
+
+
+## Items back into the bag (defeat, mercy). Returns what came back.
+func _return_loot(a: Combatant) -> Array[String]:
+	var back: Array[String] = a.loot.duplicate()
+	for id: String in back:
+		inventory[id] = int(inventory.get(id, 0)) + 1
+	a.loot.clear()
+	return back
+
+
+## Smoke and Run: the first turn is the wind-up (the tell, a "fleeing" mark); if nothing breaks
+## it, his next turn is the escape: he leaves with what he holds, and it is lost.
+func _smoke_and_run(a: Combatant, ev: Array[Dictionary]) -> void:
+	ev.append({"t": "use", "actor": a.id, "skill": SMOKE_AND_RUN, "name": str(a.flee.get("name", "Smoke and Run"))})
+	if not a.has_status("fleeing"):
+		_status_on(a, "fleeing", {}, ev)
+		ev.append({"t": "flee_windup", "actor": a.id, "tell": str(a.flee.get("tell", ""))})
+		return
+	var lost: Array[String] = a.loot.duplicate()
+	a.loot.clear()
+	for st: String in a.statuses.keys():
+		_status_off(a, st, ev)
+	a.left = "escaped"
+	_last_gone = "escaped"
+	ev.append({"t": "escaped", "actor": a.id, "items": lost})
+
+
+## Breaks a Smoke-and-Run wind-up when `how` is in its breakWith list (interruptsChannel,
+## stunned, dominated): he loses that turn and may try again later.
+func _break_flee(t: Combatant, how: String, ev: Array[Dictionary]) -> void:
+	if t.has_status("fleeing") and t.flee.get("breakWith", []).has(how):
+		_status_off(t, "fleeing", ev)
+		ev.append({"t": "interrupted", "target": t.id, "flee": true})
+
+
+## Mercy: he drops the knife and begs, once. The choice falls to Aldric while he stands, else
+## to the first standing hero; the battle waits for resolve_mercy().
+func _beg(a: Combatant, ev: Array[Dictionary]) -> void:
+	a.begged = true
+	ev.append({"t": "use", "actor": a.id, "skill": BEG, "name": Data.text("battle.beg", "Mercy") if Engine.get_main_loop() != null else "Mercy"})
+	var chooser: Combatant = mercy_chooser()
+	pending_mercy = a.id
+	ev.append({"t": "beg", "actor": a.id, "line": str(a.mercy.get("line", "")),
+		"chooser": chooser.id if chooser != null else ""})
+
+
+func mercy_chooser() -> Combatant:
+	var al: Combatant = get_c("aldric")
+	if al != null and al.alive():
+		return al
+	var h: Array[Combatant] = heroes(true)
+	return h[0] if not h.is_empty() else null
+
+
+## The hero's answer to a begging enemy. Spare: he leaves the battle, every item he took goes
+## back to the bag, no EXP. Finish: he dies (death, EXP, his items recovered).
+func resolve_mercy(spare: bool) -> Array[Dictionary]:
+	var ev: Array[Dictionary] = []
+	var a: Combatant = get_c(pending_mercy)
+	pending_mercy = ""
+	if a == null or not a.alive() or not outcome.is_empty():
+		return ev
+	if spare:
+		var back: Array[String] = _return_loot(a)
+		for st: String in a.statuses.keys():
+			_status_off(a, st, ev)
+		a.left = "spared"
+		_last_gone = "spared"
+		ev.append({"t": "mercy_spared", "target": a.id, "items": back})
+	else:
+		var who: Combatant = mercy_chooser()
+		ev.append({"t": "mercy_finish", "target": a.id, "by": who.id if who != null else ""})
+		_apply_damage(a, a.hp, "normal", false, who.id if who != null else "", ev)
+	_check_outcome(ev)
+	return ev
 
 
 ## The heroes an enemy action hits. target (enemies.json): "front_row" (the front row; the
@@ -976,7 +1180,7 @@ func _physical(a: Combatant, t: Combatant, sk: Dictionary, ev: Array[Dictionary]
 
 func _holy(a: Combatant, t: Combatant, sk: Dictionary, ev: Array[Dictionary]) -> void:
 	if bool(sk.get("onlyUnholy", false)) and not t.unholy:
-		ev.append({"t": "no_effect", "target": t.id})
+		ev.append({"t": "no_effect", "target": t.id, "reason": REASON_LIVING})
 		return
 	var aff: String = BattleRules.affinity("holy", t.weak, t.resist)
 	var base: int = rules.magic_damage(float(sk.get("holyBase", 0)), current_faith(t), 0.0, magic_resist_bonus(t))
@@ -1052,6 +1256,10 @@ func _die(t: Combatant, ev: Array[Dictionary]) -> void:
 	for s: String in t.statuses.keys():
 		_status_off(t, s, ev)
 	ev.append({"t": "death", "target": t.id})
+	if not t.is_hero():
+		_last_gone = "died"
+	if not t.loot.is_empty():
+		ev.append({"t": "recovered", "target": t.id, "items": _return_loot(t)})
 	# Soul Drain: kill the drainer and all the stolen Faith returns.
 	for hid: String in t.stolen.keys():
 		var h: Combatant = get_c(hid)
@@ -1104,6 +1312,8 @@ func _earn_devotion(c: Combatant, deed: String, ev: Array[Dictionary]) -> void:
 func _status_on(c: Combatant, s: String, data: Dictionary, ev: Array[Dictionary]) -> void:
 	c.statuses[s] = data.duplicate()
 	ev.append({"t": "status_on", "target": c.id, "status": s})
+	if s == "stunned" or s == "dominated":
+		_break_flee(c, s, ev)
 
 
 func _status_off(c: Combatant, s: String, ev: Array[Dictionary]) -> void:
@@ -1119,12 +1329,15 @@ func _check_outcome(ev: Array[Dictionary]) -> void:
 	if not outcome.is_empty():
 		return
 	if enemies(true).is_empty():
-		outcome = "win"
+		# The field is empty. When the last one ran (Smoke and Run), the battle ends without
+		# a victory: "The Thief escaped". EXP only for the fallen (not the escaped or spared).
+		outcome = "escaped" if _last_gone == "escaped" else "win"
 		end_battle(ev)
 		xp_total = 0
 		for e: Combatant in enemies():
-			xp_total += e.xp
-		ev.append({"t": "outcome", "outcome": "win", "xp": xp_total})
+			if e.left.is_empty():
+				xp_total += e.xp
+		ev.append({"t": "outcome", "outcome": outcome, "xp": xp_total})
 	elif heroes(true).is_empty():
 		outcome = "lose"
 		end_battle(ev)

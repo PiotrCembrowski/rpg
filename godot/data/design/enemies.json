@@ -197,5 +197,81 @@
    "hit": "water_spray",
    "death": "collapse_splash"
   }
+ },
+ "thief": {
+  "name": "Thief",
+  "hp": 384,
+  "attack": 120,
+  "defense": 10,
+  "speed": 8,
+  "faith": 2,
+  "unholy": false,
+  "tags": [
+   "human"
+  ],
+  "weak": [],
+  "resist": [],
+  "xp": 12,
+  "actions": [
+   {
+    "id": "quick_cut",
+    "name": "Quick Cut",
+    "type": "slash",
+    "power": 0.8,
+    "weight": 3,
+    "prefersFrontRow": true
+   },
+   {
+    "id": "pilfer",
+    "name": "Pilfer",
+    "type": "slash",
+    "power": 0.4,
+    "weight": 1,
+    "steal": "consumable",
+    "maxCarried": 2,
+    "fallback": "quick_cut",
+    "desc": "Takes one consumable from the party bag. If the bag is empty, it is a plain Quick Cut."
+   },
+   {
+    "id": "lantern_flash",
+    "name": "Lantern Flash",
+    "weight": 1,
+    "status": "dazzled",
+    "cooldownTurns": 2,
+    "vfx": "lantern_flash",
+    "desc": "Opens the shutter in one hero's face."
+   },
+   {
+    "id": "hidden_blade",
+    "name": "Hidden Blade",
+    "type": "pierce",
+    "power": 1.0,
+    "weight": 1,
+    "prefersBackRow": true,
+    "desc": "Slips past the line to stab a back-row hero. Garron's Brace can take it."
+   }
+  ],
+  "flee": {
+   "name": "Smoke and Run",
+   "whenHoldingLoot": true,
+   "belowHpPct": 0.35,
+   "windupTurns": 1,
+   "breakWith": [
+    "interruptsChannel",
+    "stunned",
+    "dominated"
+   ],
+   "tell": "The Thief edges back toward the dark...",
+   "desc": "Starts a one-turn wind-up; at the end of his next turn he leaves the battle with what he took."
+  },
+  "mercy": {
+   "belowHpPct": 0.2,
+   "line": "Mercy, my lord! For God's sake, mercy!"
+  },
+  "vfx": {
+   "attack": "lunge_right_30",
+   "hit": "blood_small",
+   "death": "collapse"
+  }
  }
 }

@@ -186,6 +186,8 @@ func time_of_day() -> String:
 
 
 func advance_hours(h: float) -> void:
+	# Past 06:00 the Thief's night is over (town_thief.json): he may walk again the next night.
+	ThiefRules.on_time_passed(flags, time_hours, h)
 	time_hours = fposmod(time_hours + h, 24.0)
 	changed.emit()
 

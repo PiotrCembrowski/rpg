@@ -42,6 +42,7 @@ func _ready() -> void:
 	_build_overlays()
 	_build_living()
 	_build_water()
+	_build_thief()
 	_refresh()
 	teleport.grab_focus()
 
@@ -274,6 +275,43 @@ func _build_water() -> void:
 			holder[key] = int(x) if key == "nearWaterCells" else x
 			label.text = fmt.call(x))
 		v.add_child(sl)
+
+
+## The Thief (thief prompt §5): spawn him, start a fight with 1–3, force his plea for mercy,
+## show his vision cone and route, and start a new night.
+func _build_thief() -> void:
+	var v := _page("Thief")
+	_button(v, "Spawn the Thief (Ashford)", func() -> void:
+		var here: Node = Router.current
+		if here is BakedScene and (here as BakedScene).scene_id == "ashford":
+			(here as BakedScene).spawn_thief(true)
+			close()
+		else:
+			_go({"scene": "ashford", "spawn": "chapel_door", "thief": true}))
+	for n: int in [1, 2, 3]:
+		var ids: Array = []
+		for i: int in n:
+			ids.append(ThiefRules.DEF_ID)
+		_button(v, "Thief battle ×%d (ambush)" % n, func() -> void:
+			_go({"battle": {"enemies": ids, "arena": "ashford_street", "ambush": true}, "return": Router.current_target}))
+		_button(v, "Thief battle ×%d" % n, func() -> void:
+			_go({"battle": {"enemies": ids, "arena": "ashford_street"}, "return": Router.current_target}))
+	_button(v, "Force mercy (every Thief to 20% HP)", func() -> void:
+		var here: Node = Router.current
+		if here is BattlePlace:
+			(here as BattlePlace).force_mercy()
+			close()
+		else:
+			_go({"battle": {"enemies": [ThiefRules.DEF_ID], "arena": "ashford_street", "force_mercy": true},
+				"return": Router.current_target}))
+	var view := CheckButton.new()
+	view.text = "Show vision cone and route"
+	view.button_pressed = Debug.show_thief_view
+	view.toggled.connect(func(on: bool) -> void: Debug.show_thief_view = on)
+	v.add_child(view)
+	_button(v, "New night (clear thief_gone_tonight)", func() -> void:
+		GameState.clear_flag(ThiefRules.FLAG_GONE)
+		_refresh())
 
 
 func _go(t: Dictionary) -> void:

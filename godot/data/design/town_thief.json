@@ -1,0 +1,100 @@
+{
+ "note": "The Thief on the Ashford town map. Coordinates are Ashford world units (scene.json spawn space; 32 units = 1 m).",
+ "scene": "ashford",
+ "appears": {
+  "timeOfDay": [
+   "night",
+   "midnight"
+  ],
+  "afterFlag": "prologue_done",
+  "notWhileFlag": "thief_gone_tonight",
+  "note": "timeOfDay: TimeOfDay phases. afterFlag: set by the prologue cutscene when it ends. notWhileFlag: set when a meeting with him ends in any way (a battle, his escape through a gate); cleared at 06:00."
+ },
+ "sprites": {
+  "sneak": "res://assets/sprites/npc/npc_thief.png",
+  "spotted": "res://assets/sprites/npc/npc_thief_lantern.png"
+ },
+ "route": [
+  "storeroom_door",
+  "cottage_door",
+  "library_door",
+  "storeroom_door"
+ ],
+ "waitAtPointSec": [
+  2,
+  4
+ ],
+ "speedMult": {
+  "patrol": 0.55,
+  "flee": 1.15
+ },
+ "note_speed": "multipliers of Aldric's walk speed; Aldric's run must stay faster than flee",
+ "vision": {
+  "rangeUnits": 384,
+  "coneDeg": 100,
+  "blockedByWalls": true
+ },
+ "catchRadiusUnits": 40,
+ "escapeGates": [
+  "gate_church",
+  "gate_east",
+  "gate_south"
+ ],
+ "groupByNight": {
+  "1": [
+   1,
+   1
+  ],
+  "2": [
+   1,
+   2
+  ],
+  "3": [
+   2,
+   3
+  ]
+ },
+ "note_group": "night index since the prologue: [min,max] thieves in the battle",
+ "ambushIfUnseen": true,
+ "loot": {
+  "keyItem": {
+   "id": "chapel_silver_candlestick",
+   "name": "Silver Candlestick",
+   "desc": "Taken from the chapel of St. Ashford. It should go back to the altar.",
+   "foundLine": "Found: Silver Candlestick"
+  }
+ },
+ "bobPeriodSec": 0.25,
+ "bobNote": "1 px up every other period while he moves",
+ "glow": {
+  "radiusPx": 10,
+  "alpha": 0.3,
+  "spottedRadiusPx": 14,
+  "spottedAlpha": 0.35,
+  "color": "#F2B65A",
+  "lanternOffsetPx": -11,
+  "note": "lanternOffsetPx: the lantern's column in npc_thief.png from the feet (x 6 of 35), mirrored when he faces left. A warm Bayer-dithered patch on the ground under the shuttered lantern; bigger once he is spotted"
+ },
+ "spottedMarkSec": 0.5,
+ "goneLine": "He's gone into the dark.",
+ "arena": {
+  "id": "ashford_street",
+  "fallback": "graveyard",
+  "note": "TODO(design): a town-street arena; until it exists the battle uses the fallback"
+ },
+ "altar": {
+  "scene": "chapel",
+  "point": [
+   222,
+   52,
+   10
+  ],
+  "radiusUnits": 44,
+  "prompt": "Return the candlestick",
+  "linePriest": "Father Malachai: \"It was never his to sell, nor ours to keep. Thank you, my lord.\"",
+  "lineSacristy": "A voice from the sacristy: \"Father Malachai left word: it was never his to sell, nor ours to keep. Thank you, my lord.\"",
+  "lineReturnedByThief": "Father Malachai: \"Someone returned it in the night. Mercy has strange ways of paying its debts.\"",
+  "lineReturnedByThiefSacristy": "A voice from the sacristy: \"Someone returned it in the night. Father Malachai would say mercy has strange ways of paying its debts.\"",
+  "note": "The altar of the chapel interior (a baked-scene hotspot). The reward is the quest's reward."
+ }
+}

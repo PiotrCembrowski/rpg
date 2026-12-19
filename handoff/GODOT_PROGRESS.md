@@ -933,3 +933,87 @@ Older saves get the defaults, with no badges for levels reached before the updat
 - the Map inside Morlaine House.
 
 They were compared with `handoff/reference/sidebar/`; see the report, §3.
+
+## The Thief (thief handoff)
+
+A human enemy in Ashford at night. Prompt: `CLAUDE_CODE_PROMPT_thief.md`; notes: `README_thief.md`.
+Balance: `reports/thief/BALANCE.md`. Captures: `reports/thief/`.
+
+**Assets:** the battle sprite and portrait, and the two town sprites (sneaking and lantern open).
+- They live in `godot/assets/{battle/sprites,battle/portraits,sprites/npc}`.
+- They are imported Lossless, without mipmaps, and drawn Nearest.
+- The handoff's `reference/` and `tools/` were copied to `handoff/reference/thief/` and `handoff/tools/thief/`.
+
+**Data** was merged into the existing files, with no second schema:
+- `enemies.json` has `thief`:
+  - `unholy: false`, `tags: ["human"]`;
+  - the actions Quick Cut, Pilfer, Lantern Flash and Hidden Blade;
+  - the `flee` block (Smoke and Run) and the `mercy` block.
+- `balance.json` has the `dazzled` status.
+- `sprites.json` has `thief`.
+- `items.json` has `keyItems` with `chapel_silver_candlestick`.
+- `quests.json` has `q_stolen_silver`, with `startWhen` and `reward`.
+- The new `town_thief.json` holds the town rules.
+- `ThiefData` validates all of it.
+
+**Battle** (`BattleState`, `EnemyAI`, `BattleTimelines`, `BattleUI`):
+- **Holy skills on the living:**
+  - Holy Water (the `smite` skill) and Wrath of Heaven have no target among the living. The menu shows
+    "No effect on the living."
+  - The Rite of Exorcism can be used on a human. It finds nothing to cast out ("He is not possessed."), refunds
+    its Devotion, and the turn is still spent.
+- **Pilfer** steals one random consumable, never a key item. At 2 held items or with an empty bag it falls back
+  to Quick Cut. The stolen item's icon floats over him (`LootMarks`).
+- **Lantern Flash** inflicts `dazzled` (physical; Faith does not resist it). It pushes the next turn back by
+  20% of a turn and ends after that turn. It has a 2-turn cooldown. The flash is 2 hard Bayer frames of
+  `#F2B65A` (shader `flash_dither`).
+- **Hidden Blade** strikes the back row; Brace takes it.
+- **Smoke and Run** starts when he holds loot or is at ≤35% HP:
+  - first a wind-up turn: the tell line, plus a fleeing mark over him and on his turn-bar portrait;
+  - Pinning Shot, a stun or domination breaks the wind-up;
+  - otherwise he escapes at his next turn in a puff of 1 px smoke. His items are lost and he gives no EXP;
+  - if the last one escapes, the battle ends "The Thief escaped.", with no victory panel.
+- **Mercy** fires once, at ≤20% HP, ahead of fleeing:
+  - the knife drops (the sprite sinks 2 px) and a dialogue box shows his line;
+  - Aldric chooses if he stands, otherwise the first hero standing: "Spare him" or "Finish it";
+  - Spare: he leaves, his items return, no EXP;
+  - Finish: he dies, with EXP and his items recovered.
+- **Defeat:** "Recovered: …".
+- **Ambush:** every hero acts before any enemy, under an "Ambush!" banner.
+- The arena `ashford_street` falls back to the graveyard.
+
+**Town** (`TownThief`, `scenes/explore_baked/town_thief.{gd,tscn}`; `ThiefRules`):
+- **When he appears:** in Ashford at night or midnight, after `prologue_done`, while `thief_gone_tonight` is
+  unset. He starts at the route point farthest from the player.
+- **Patrol:** storeroom, then cottage, then library, using the player's A* on the walk grid.
+  - He waits 2–4 s at each point and walks at 0.55× Aldric's walk.
+  - While moving he bobs 1 px every 0.25 s, and he flips when moving left.
+  - He is depth-tested and sorted with the NPCs.
+- **Vision:** a 100° cone, 384 units long, blocked by wall cells.
+- **Spotted:** he switches to the lantern sprite and a "!" shows for 0.5 s. He then runs to the nearest gate at
+  1.15× walk speed (Aldric runs at 1.8×), where "He's gone into the dark." shows.
+- **Caught** (within 40 units): if he hadn't seen the party, the battle starts as an ambush.
+  - The group size comes from `groupByNight`, by night index.
+- **Glow:** a Bayer-dithered patch under his lantern: 10 px at alpha 0.3, or 14 px at 0.35 once spotted.
+- **Night bookkeeping:** `GameState.advance_hours` clears `thief_gone_tonight` at 06:00 and counts nights since
+  the prologue (`thief_dawns`). Every thief battle sets `thief_gone_tonight`.
+
+**Candlestick and quest:**
+- The first thief dealt with yields the Silver Candlestick, once only (`candlestick_found`).
+  - If he was killed, it is "Found: Silver Candlestick" and goes into the bag; The Stolen Silver starts.
+  - If he was spared, he returns it himself (`candlestick_returned_by_thief`). The altar beat plays the first
+    time the party enters the chapel.
+- **Chapel altar** (`altar` in `town_thief.json`): returning the candlestick plays Malachai's line. If he is not
+  in the party, a voice from the sacristy says it instead.
+  - It completes the quest, and quest rewards now pay out: 2 Holy Water.
+- **Counters:** `thief_spared` and `thief_killed` (the latter for "Finish it" only). These are a hook for
+  Aldric's arc; there is no Faith or Corruption change.
+
+**F1 · Thief:** spawn him; a battle with ×1, ×2 or ×3 (with or without ambush); force mercy; show the vision
+cone and route; start a new night.
+
+**Tests:** `tests/test_thief.gd` (27 tests). The whole suite passes: 335/335.
+- **Balance:** `tests/tools/sim_thief.gd`, not part of the suite. It changed the handoff's numbers:
+  - hp 48 → 384;
+  - attack 18 → 120;
+  - Pilfer weight 2 → 1.

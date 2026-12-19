@@ -317,6 +317,16 @@
   "dirge": {
    "kind": "magic",
    "note": "Drowning Dirge: the action's potency against the faith.json status formula; on a failed resist the action's corruption is added as this battle's Corruption (Holy Absolution lifts it)."
+  },
+  "dazzled": {
+   "kind": "physical",
+   "chance": 1.0,
+   "delayPct": 20,
+   "endsWhen": [
+    "after_next_turn"
+   ],
+   "desc": "Blinded by lantern light: next turn comes later.",
+   "note": "The handoff's delayNextTurn 20 ticks, as delayPct like grasped and ensnared (a share of the hero's own turn delay)."
   }
  }
 }
