@@ -1,7 +1,9 @@
 class_name QuestLogic
 extends RefCounted
 ## Quest steps complete from their `doneWhen` condition: visited:<id>, item:<id>, flag:<id>.
-## Steps complete in order; a quest is done when its last step is.
+## Steps complete in order; a quest is done when its last step is. A side quest with a
+## `startWhen` condition starts by itself once the condition holds (The Stolen Silver: the
+## candlestick in the bag), and never with the main quest.
 
 
 static func refresh(gs: Node) -> Array[String]:
@@ -9,6 +11,9 @@ static func refresh(gs: Node) -> Array[String]:
 	for q: Dictionary in Data.quests():
 		var id: String = q["id"]
 		var st: Dictionary = gs.quests.get(id, {})
+		if st.get("state", "inactive") == "inactive" and q.has("startWhen") and not st.is_empty() \
+				and condition_met(gs, str(q["startWhen"])):
+			st["state"] = "active"
 		if st.get("state", "inactive") != "active":
 			continue
 		for step: Dictionary in q.get("steps", []):
@@ -24,6 +29,9 @@ static func refresh(gs: Node) -> Array[String]:
 		if all_done:
 			st["state"] = "done"
 			finished.append(id)
+			# A quest reward (The Stolen Silver: 2 Holy Water) goes into the bag once, as it ends.
+			for item_id: String in q.get("reward", {}).get("items", {}):
+				gs.give_item(item_id, int(q["reward"]["items"][item_id]))
 	return finished
 
 
@@ -50,7 +58,8 @@ static func activate(gs: Node, id: String) -> bool:
 	var q: Dictionary = Data.quest(id)
 	if q.get("kind", "") == "main":
 		for other: Dictionary in Data.quests():
-			if other.get("kind", "") == "side" and gs.quests[other["id"]]["state"] == "inactive":
+			if other.get("kind", "") == "side" and not other.has("startWhen") \
+					and gs.quests[other["id"]]["state"] == "inactive":
 				gs.quests[other["id"]]["state"] = "active"
 	refresh(gs)
 	gs.changed.emit()

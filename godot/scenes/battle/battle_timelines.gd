@@ -9,6 +9,7 @@ const GOLD_WHITE := Color("#FFF0C8")
 const COLD := Color("#9FD0F4")
 const STEEL := Color("#9AA6B8")
 const HIT_STOP_MS: float = 90.0
+const LANTERN := Color("#F2B65A")
 
 var place: BattlePlace
 var stage: BattleStage
@@ -33,6 +34,11 @@ func build(actor_id: String, skill_id: String, target_ids: Array, ev: Array[Dict
 	var targets: Array[String] = []
 	for t: Variant in target_ids:
 		targets.append(str(t))
+	# A Pilfer's new item shows over him only when the blow lands (the "steal" event).
+	if place.loot_marks != null:
+		for e: Dictionary in ev:
+			if e.get("t") == "steal" and a != null:
+				place.loot_marks.hold[a.id] = a.loot.size() - 1
 	match vfx:
 		"oath_strike":
 			_dash_strike(tl, a, targets, ev, true)
@@ -56,6 +62,12 @@ func build(actor_id: String, skill_id: String, target_ids: Array, ev: Array[Dict
 			_lunge(tl, a, targets, ev, 24.0)
 		"glide":
 			_glide(tl, a, targets, ev)
+		"lantern_flash":
+			_lantern_flash(tl, a, targets, ev)
+		"smoke_and_run":
+			_smoke_and_run(tl, a, ev)
+		"beg":
+			_beg(tl, a, ev)
 		_:
 			_plain(tl, a, targets, ev)
 	return tl
@@ -71,6 +83,13 @@ func _vfx_of(a: Combatant, skill_id: String) -> String:
 		return str(it.get("vfx", "item"))
 	if a.is_hero():
 		return str(state.hero_skill(a, skill_id).get("vfx", ""))
+	if skill_id == BattleState.SMOKE_AND_RUN:
+		return "smoke_and_run"
+	if skill_id == BattleState.BEG:
+		return "beg"
+	var act: Dictionary = state.enemy_action(a, skill_id)
+	if act.has("vfx"):
+		return str(act["vfx"])
 	var v: Dictionary = Data.enemies().get(a.def_id, {}).get("vfx", {})
 	return str(v.get("attack", "lunge_right_30"))
 
@@ -179,6 +198,11 @@ func _apply_event(tl: Timeline, at: float, e: Dictionary) -> void:
 		"no_effect":
 			tl.at(at + 20.0, func() -> void:
 				ui.number(_actor(str(e["target"])).target_box(), Data.text("battle.no_effect"), "resist"))
+		"steal":
+			# The stolen item's icon appears over him with the blow (LootMarks holds it back until now).
+			tl.at(at + 60.0, func() -> void:
+				if place.loot_marks != null:
+					place.loot_marks.hold.erase(str(e["actor"])))
 		"status_on", "status_off", "spared", "redirect", "interrupted", "corruption", "delayed":
 			tl.at(at + 40.0, func() -> void:
 				ui.refresh_cards()
@@ -250,6 +274,21 @@ func _say_use(a: Combatant, skill_name: String, ev: Array[Dictionary]) -> void:
 	var line: String = "%s: %s" % [a.name, BattleUI.gold(skill_name + "!")]
 	for e: Dictionary in ev:
 		var t: String = str(e.get("t", ""))
+		match t:
+			"steal":
+				line += " " + Data.text("battle.log.steal") % [a.name, str(e["name"])]
+				continue
+			"flee_windup":
+				line = "%s: %s" % [a.name, BattleUI.gold(str(e["tell"]))]
+				continue
+			"escaped":
+				var lost: Array = e.get("items", [])
+				line = Data.text("battle.log.escaped") % a.name if lost.is_empty() \
+					else Data.text("battle.log.escaped_lost") % [a.name, _item_names(lost)]
+				continue
+			"beg":
+				line = "%s: %s" % [a.name, BattleUI.gold(str(e["line"]))]
+				continue
 		var c: Combatant = state.get_c(str(e.get("target", "")))
 		if c == null:
 			continue
@@ -262,13 +301,25 @@ func _say_use(a: Combatant, skill_name: String, ev: Array[Dictionary]) -> void:
 			"redirect":
 				line += " " + Data.text("battle.log.redirect") % state.get_c(str(e["to"])).name
 			"interrupted":
-				line += " " + Data.text("battle.log.interrupted") % c.name.to_lower()
+				if bool(e.get("flee", false)):
+					line += " " + Data.text("battle.log.flee_broken") % c.name
+				else:
+					line += " " + Data.text("battle.log.interrupted") % c.name.to_lower()
+			"recovered":
+				if not (e.get("items", []) as Array).is_empty():
+					line += " " + Data.text("battle.log.recovered") % _item_names(e["items"])
 			"faith_lost":
 				line += " " + Data.text("battle.log.faith_lost") % [c.name, int(e["amount"])]
 			"faith_return":
 				line += " " + Data.text("battle.log.faith_return") % c.name
 			"no_effect":
-				line += " " + Data.text("battle.log.no_effect")
+				match str(e.get("reason", "")):
+					BattleState.REASON_LIVING:
+						line += " " + Data.text("battle.log.no_effect_living")
+					BattleState.REASON_NOT_POSSESSED:
+						line += " " + Data.text("battle.log.not_possessed")
+					_:
+						line += " " + Data.text("battle.log.no_effect")
 			"windup":
 				line = Data.text("battle.log.windup") % a.name
 			"miss":
@@ -277,7 +328,7 @@ func _say_use(a: Combatant, skill_name: String, ev: Array[Dictionary]) -> void:
 			"status_on":
 				if str(e.get("status", "")) == "dominated":
 					line += " " + Data.text("battle.log.dominated") % c.name
-				elif str(e.get("status", "")) in ["grasped", "ensnared", "dirge"] and not e.get("renewed", false):
+				elif str(e.get("status", "")) in ["grasped", "ensnared", "dirge", "dazzled"] and not e.get("renewed", false):
 					line += " " + Data.text("battle.log." + str(e["status"])) % c.name
 			"status_off":
 				if str(e.get("status", "")) == "ensnared" and ev.any(func(u: Dictionary) -> bool: return u.get("skill") == BattleState.CUT_FREE):
@@ -285,6 +336,16 @@ func _say_use(a: Combatant, skill_name: String, ev: Array[Dictionary]) -> void:
 			"swap":
 				line += " " + Data.text("battle.log.pulled") % c.name
 	ui.say(line)
+
+
+## "Healing Draught and Holy Water" from item ids.
+func _item_names(ids: Array) -> String:
+	var names: Array[String] = []
+	for id: Variant in ids:
+		names.append(str(state.item_def(str(id)).get("name", str(id))))
+	if names.size() <= 1:
+		return "".join(names)
+	return ", ".join(names.slice(0, names.size() - 1)) + " " + Data.text("battle.log.and", "and") + " " + names[-1]
 
 
 func _use_name(ev: Array[Dictionary]) -> String:
@@ -594,3 +655,122 @@ func _plain(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictio
 		for e: Dictionary in ev:
 			_apply_event(tl, 300.0, e)
 	tl.hold_until(800.0)
+
+
+# --- the Thief -----------------------------------------------------------------------------------
+
+## Lantern Flash: he unshutters the lantern. Two hard frames of warm light (#F2B65A), Bayer-
+## dithered (3/4 of the pixels, then 3/8), on him and on whoever it dazzles; then nothing.
+func _lantern_flash(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictionary]) -> void:
+	var me: BattleActor = _actor(a.id)
+	var name_: String = _use_name(ev)
+	tl.at(0.0, func() -> void: _say_use(a, name_, ev))
+	tl.add(0.0, 200.0, func(p: float) -> void:
+		if me != null:
+			me.offset.x = 6.0 * Timeline.ease_in_quad(p))
+	var lit: Array[BattleActor] = []
+	if me != null:
+		lit.append(me)
+	for tid: String in targets:
+		if _actor(tid) != null:
+			lit.append(_actor(tid))
+	var frame_ms: float = 1000.0 / 30.0
+	tl.at(220.0, func() -> void:
+		Audio.sfx("holy_chime")
+		for x: BattleActor in lit:
+			x.flash_dithered(LANTERN, 0.75))
+	tl.at(220.0 + frame_ms, func() -> void:
+		for x: BattleActor in lit:
+			x.flash_dithered(LANTERN, 0.375))
+	tl.at(220.0 + 2.0 * frame_ms, func() -> void:
+		for x: BattleActor in lit:
+			x.unflash())
+	for e: Dictionary in ev:
+		_apply_event(tl, 220.0, e)
+	tl.add(420.0, 220.0, func(p: float) -> void:
+		if me != null:
+			me.offset.x = 6.0 * (1.0 - Timeline.ease_out_quad(p)))
+	tl.hold_until(800.0)
+
+
+## Smoke and Run. The wind-up: the tell, a step back toward the dark, the fleeing mark. The
+## escape: a puff of 1 px smoke and he is gone (a quick Bayer dissolve inside the smoke).
+func _smoke_and_run(tl: Timeline, a: Combatant, ev: Array[Dictionary]) -> void:
+	var me: BattleActor = _actor(a.id)
+	var name_: String = _use_name(ev)
+	tl.at(0.0, func() -> void: _say_use(a, name_, ev))
+	var gone: bool = ev.any(func(e: Dictionary) -> bool: return e.get("t") == "escaped")
+	if not gone:
+		tl.add(0.0, 300.0, func(p: float) -> void:
+			if me != null:
+				me.offset.x = -6.0 * Timeline.ease_out_quad(p))
+		for e: Dictionary in ev:
+			_apply_event(tl, 200.0, e)
+		tl.hold_until(800.0)
+		return
+	tl.at(150.0, func() -> void:
+		if me != null:
+			BattleVfx.smoke_puff(stage, me.target_box(), rng)
+			me.die())
+	tl.add(200.0, 300.0, func(p: float) -> void:
+		if me != null:
+			me.set_dissolve(p, 0))
+	for e: Dictionary in ev:
+		_apply_event(tl, 200.0, e)
+	tl.hold_until(1000.0)
+
+
+## Mercy: he drops the knife (the sprite sinks 2 px and stays down) and begs.
+func _beg(tl: Timeline, a: Combatant, ev: Array[Dictionary]) -> void:
+	var me: BattleActor = _actor(a.id)
+	var name_: String = _use_name(ev)
+	tl.at(0.0, func() -> void:
+		_say_use(a, name_, ev)
+		if me != null:
+			me.idle_on = false
+			me.offset.y = 2.0)
+	tl.hold_until(700.0)
+
+
+## The hero's answer. Spare: the items go back to the bag and he slips away (a short walk out
+## and a Bayer dissolve). Finish: a blow and the usual death, EXP, recovered items.
+func mercy(ev: Array[Dictionary]) -> Timeline:
+	var tl := Timeline.new()
+	for e: Dictionary in ev:
+		match str(e.get("t", "")):
+			"mercy_spared":
+				var me: BattleActor = _actor(str(e["target"]))
+				var c: Combatant = state.get_c(str(e["target"]))
+				var who: Combatant = state.mercy_chooser()
+				var items: Array = e.get("items", [])
+				tl.at(0.0, func() -> void:
+					var line: String = Data.text("battle.log.spared_foe") % [who.name if who != null else "", c.name]
+					if not items.is_empty():
+						line += " " + Data.text("battle.log.spared_items") % _item_names(items)
+					ui.say(line))
+				tl.add(200.0, 500.0, func(p: float) -> void:
+					if me != null:
+						me.offset.x = -16.0 * p
+						me.set_dissolve(p, 0))
+				tl.at(200.0, func() -> void:
+					if me != null:
+						me.die())
+			"mercy_finish":
+				var by: Combatant = state.get_c(str(e.get("by", "")))
+				tl.at(0.0, func() -> void:
+					ui.say(Data.text("battle.log.finished") % (by.name if by != null else "")))
+	var rest: Array[Dictionary] = []
+	for e: Dictionary in ev:
+		if not (str(e.get("t", "")) in ["mercy_spared", "mercy_finish"]):
+			rest.append(e)
+	if ev.any(func(e: Dictionary) -> bool: return e.get("t") == "mercy_finish"):
+		impact(tl, 250.0, rest)
+		tl.at(600.0, func() -> void:
+			for e: Dictionary in rest:
+				if e.get("t") == "recovered" and not (e.get("items", []) as Array).is_empty():
+					ui.say(Data.text("battle.log.recovered") % _item_names(e["items"])))
+	else:
+		for e: Dictionary in rest:
+			_apply_event(tl, 200.0, e)
+	tl.hold_until(1100.0)
+	return tl

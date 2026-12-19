@@ -62,6 +62,29 @@
      "doneWhen": "visited:undercroft"
     }
    ]
+  },
+  {
+   "id": "q_stolen_silver",
+   "title": "The Stolen Silver",
+   "kind": "side",
+   "startWhen": "item:chapel_silver_candlestick",
+   "steps": [
+    {
+     "id": "return",
+     "objective": "Return the silver candlestick to the chapel altar.",
+     "marker": {
+      "scene": "ashford",
+      "spawn": "chapel_door"
+     },
+     "doneWhen": "flag:candlestick_returned"
+    }
+   ],
+   "reward": {
+    "items": {
+     "holy_water": 2
+    },
+    "line": "Father Malachai: \"It was never his to sell, nor ours to keep. Thank you, my lord.\""
+   }
   }
  ]
 }

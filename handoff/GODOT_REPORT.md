@@ -189,6 +189,7 @@ percentage is the share of pixels that differ by more than the tolerance.
 | Battle, command view | debug battle, no UI, vs `battle_command_1920x1080.png`, tol 8 | **0.45%** | Shadows: the spec's two ellipses vs the reference's single ellipse |
 | Oath Strike at 360 ms | vs `battle_strike_1920x1080.png`, tol 8 | **1.60%** | 1.22% is the back skeleton, which the reference moved from its slot; the rest is shadows, sparks and arc edges |
 | Sidebar: Profile, Map Local, Settings | vs `reference/sidebar/*`, tol 24; nav column and content panel only | nav **10.7–10.9%**, panel **8.9–10.3%** | Layout, boxes and art line up. The differences are text: body text is Pixelify where the reference uses Inter; the party state differs (the reference shows Aldric at level 3, 164 HP); there is no "CHAPTER I" line; and the world shows through the 0.74 dim |
+| Thief: town, battle, mercy, altar | vs `reference/thief/*` (art previews, not game captures); see `reports/thief/` | Composition checked by eye; no pixel compare | The references are the artist's previews. The battle preview has 4 thieves on the graveyard without UI, and the town preview has no player. In the game, the town sprite, its lantern glow, the "!" and the battle sprite match the previews' art |
 
 ---
 
@@ -504,6 +505,44 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 - **Parts:** the parts are scripts with `class_name`, not `.tscn` files; the four top-level scenes are `.tscn`.
 - **Morlaine House** has no local map. Its Map opens on World with Local greyed, and a House plan button opens
   the old manor map.
+
+### The Thief (thief handoff)
+
+- **Schema:**
+  - `human: true` became `tags: ["human"]`.
+  - The action targets `front_row_hero` and `back_row_hero` became `prefersFrontRow` and `prefersBackRow`. The
+    target `hero` became the default, a single hero.
+  - The handoff's "20 ticks" for `dazzled` became `delayPct: 20`, as with the Drowned's holds.
+- **`unholy`:**
+  - *Before:* it was already per enemy. Holy Water (`smite`, `onlyUnholy`) and Wrath of Heaven (`all_unholy`)
+    only ever targeted unholy foes, and Oath Strike's `vsUndead` only applied to `unholy` targets. The game's
+    Holy Water *items* are hero buffs and are not affected.
+  - *After:* the same rules, plus three additions:
+    - the menu says why ("No effect on the living.");
+    - a `human` tag lets the Rite of Exorcism be tried on a living man. It finds nothing ("He is not
+      possessed."), and the Devotion comes back but the turn is spent;
+    - the undead are still never Exorcism targets.
+- **Pilfer** never takes key items. The stolen-item icon is the item's own 16 px icon; no sack was needed.
+- **Mercy:**
+  - The choice is a two-row command menu, plus a dialogue box with his line.
+  - Aldric's text is generic ("%s decides.").
+  - Spared, he takes the candlestick back to the altar himself; the party never holds it.
+- **Escape:** when the last thief escapes, the outcome is `escaped`. There is no victory panel and no fanfare.
+  Heroes still level up from EXP for any thieves killed before he went.
+- **Win rate in the simulation:** a win means the party is not defeated (see BALANCE.md).
+- **Night index:**
+  - It is 1 + the dawns passed since `prologue_done`. Time only passes on the world map and when resting, so
+    `GameState.advance_hours` is where the 06:00 hook lives.
+  - `groupByNight`'s last row holds for every later night.
+- **Starting point:** he starts at the route point farthest from the player, so he is never on top of a door
+  the party leaves by.
+- **Altar:** the altar is a radius around a point in `town_thief.json`, because baked scenes have no hotspots.
+  Its prompt takes priority over talking to the priest.
+- **Quest rewards** (`reward.items`) now pay out when a quest completes, for every quest.
+- **Key items:** they are not shown in the Items screen, as the manor's are not.
+- `TODO(design)`:
+  - the `ashford_street` arena (the graveyard stands in);
+  - Aldric's arc reading `thief_spared` / `thief_killed`.
 
 ---
 

@@ -45,6 +45,8 @@ var _leaving: bool = false
 var _pending_exit: Dictionary = {}
 var _pending_talk: BakedActor = null
 var _cam_fixed: bool = false
+## The Thief, on the Ashford map at night (null elsewhere or when he is gone for the night).
+var thief: TownThief = null
 ## The stage, camera lift and camera lag; the world map (WorldScene) sets its own.
 var stage_size: Vector2i = STAGE
 var camera_lift: float = CAMERA_LIFT
@@ -91,6 +93,9 @@ func _entered(t: Dictionary) -> void:
 		_cam_fixed = true
 	else:
 		cam_pos = clamp_camera(_camera_target())
+	spawn_thief(bool(t.get("thief", false)))
+	if _altar_beat_due():
+		_altar_beat.call_deferred()
 	_apply_camera()
 	_update_actors(0.0)
 	_update_location()
@@ -225,6 +230,8 @@ func _process(delta: float) -> void:
 		_clock += delta
 	if not frozen and not Router.busy and control_enabled and not _modal_open():
 		_move_player(delta)
+		if thief != null and is_instance_valid(thief):
+			thief.tick(delta, Vector2(hero.sim.x, hero.sim.y))
 	_update_actors(delta)
 	if not _cam_fixed:
 		var k: float = 1.0 - pow(1.0 - camera_lerp, delta * 60.0)
@@ -297,6 +304,8 @@ func _update_actors(_delta: float) -> void:
 		hero.anim_t = 0.0
 	var all: Array[BakedActor] = npcs.duplicate()
 	all.append(hero)
+	if thief != null and is_instance_valid(thief) and thief.visible:
+		all.append(thief)
 	all.sort_custom(func(a: BakedActor, b: BakedActor) -> bool: return a.sim.x + a.sim.y < b.sim.x + b.sim.y)
 	for i: int in all.size():
 		var a: BakedActor = all[i]
@@ -462,6 +471,9 @@ func _face(who: BakedActor) -> void:
 
 
 func _interact() -> void:
+	if altar_in_reach():
+		use_altar()
+		return
 	var who: BakedActor = npc_in_reach()
 	if who != null:
 		_face(who)
@@ -496,7 +508,9 @@ func _exit_here() -> Dictionary:
 func _update_prompt() -> void:
 	var text: String = ""
 	var who: BakedActor = npc_in_reach()
-	if who != null:
+	if altar_in_reach():
+		text = str(ThiefRules.cfg().get("altar", {}).get("prompt", ""))
+	elif who != null:
 		text = str(Data.doc("npc_lines").get("lines", {}).get(who.preset, {}).get("name", who.preset))
 	else:
 		var e: Dictionary = _exit_here()
@@ -507,6 +521,101 @@ func _update_prompt() -> void:
 		return
 	var head: Vector2 = bg_to_stage(BakedRules.project(proj, hero.sim)) + Vector2(0, -float(hero.size().y) + 2.0)
 	prompt.show_prompt(text, stage.stage_to_ui(head))
+
+
+# --- the Thief -------------------------------------------------------------------
+
+## Puts the Thief on the map when town_thief.json allows it (Ashford, night or midnight, after
+## the prologue, not on a night that already ended with him). `force`: debug.
+func spawn_thief(force: bool = false) -> TownThief:
+	if thief != null and is_instance_valid(thief):
+		return thief
+	if not force and not ThiefRules.can_appear(scene_id, GameState.time_hours, GameState.flags):
+		return null
+	if scene_id != str(ThiefRules.cfg().get("scene", "ashford")):
+		return null
+	thief = preload("res://scenes/explore_baked/town_thief.tscn").instantiate() as TownThief
+	actors_root.add_child(thief)
+	thief.setup(self)
+	thief.caught.connect(_on_thief_caught)
+	thief.escaped.connect(_on_thief_escaped)
+	return thief
+
+
+## Caught: a battle on the street. Unseen gives an ambush; a group of 1–3 by the night.
+func _on_thief_caught(unseen: bool) -> void:
+	var c: Dictionary = ThiefRules.cfg()
+	var n: int = ThiefRules.group_size(ThiefRules.night_index(GameState.flags), thief.rng)
+	var ids: Array = []
+	for i: int in n:
+		ids.append(ThiefRules.DEF_ID)
+	_cancel_order()
+	prompt.hide_prompt()
+	Router.go({"battle": {"enemies": ids, "arena": str(c.get("arena", {}).get("id", "graveyard")),
+			"ambush": unseen and bool(c.get("ambushIfUnseen", true))},
+		"return": {"scene": scene_id, "position": [hero.sim.x, hero.sim.y, hero.sim.z]}})
+
+
+## Through a gate: gone into the dark for the night.
+func _on_thief_escaped() -> void:
+	GameState.set_flag(ThiefRules.FLAG_GONE)
+	Toast.show_on(ui, str(ThiefRules.cfg().get("goneLine", Data.text("town.thief.gone"))))
+	thief.queue_free()
+	thief = null
+
+
+# --- the chapel altar (the stolen candlestick) ---------------------------------------
+
+func _altar() -> Dictionary:
+	var a: Dictionary = ThiefRules.cfg().get("altar", {})
+	return a if str(a.get("scene", "")) == scene_id else {}
+
+
+## The player stands at the altar with the candlestick in the bag.
+func altar_in_reach() -> bool:
+	var a: Dictionary = _altar()
+	if a.is_empty() or not GameState.has_item(ThiefRules.key_item()):
+		return false
+	var p: Array = a["point"]
+	return Vector2(hero.sim.x, hero.sim.y).distance_to(Vector2(float(p[0]), float(p[1]))) <= float(a.get("radiusUnits", 44))
+
+
+## The candlestick goes back: Malachai's line (a voice from the sacristy when he is not in the
+## party), the quest ends and its reward (2 Holy Water) goes into the bag.
+func use_altar() -> void:
+	var line: String = ThiefRules.return_candlestick(GameState, GameState.party.has("malachai"))
+	if not line.is_empty():
+		await _say_line(line)
+
+
+## A spared Thief brought it back himself: the beat plays the first time the party comes in.
+func _altar_beat_due() -> bool:
+	return not _altar().is_empty() and GameState.flag(ThiefRules.FLAG_RETURNED_BY_THIEF) \
+		and not GameState.flag(ThiefRules.FLAG_RETURNED) and not GameState.has_item(ThiefRules.key_item())
+
+
+func _altar_beat() -> void:
+	if not _altar_beat_due():
+		return
+	await use_altar()
+
+
+## One line in the dialogue box ("Name: \"text\"" splits into speaker and words).
+func _say_line(line: String) -> void:
+	_cancel_order()
+	prompt.hide_prompt()
+	var who: String = ""
+	var text: String = line
+	var k: int = line.find(": ")
+	if k > 0 and k < 40:
+		who = line.substr(0, k)
+		text = line.substr(k + 2)
+	var dv := DialogueView.new()
+	dv.standalone = true
+	ui.add_child(dv)
+	await get_tree().process_frame
+	await dv.say(who, text)
+	dv.queue_free()
 
 
 # --- talking -------------------------------------------------------------------

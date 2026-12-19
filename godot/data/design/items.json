@@ -152,5 +152,12 @@
    "corruptionPerUse": 20
   }
  ],
- "keyItems": "see manor.json keyItems"
+ "keyItems": [
+  {
+   "id": "chapel_silver_candlestick",
+   "name": "Silver Candlestick",
+   "desc": "Taken from the chapel of St. Ashford. It should go back to the altar."
+  }
+ ],
+ "note_keyItems": "Key items outside Morlaine House. The manor's own key items are in manor.json keyItems."
 }

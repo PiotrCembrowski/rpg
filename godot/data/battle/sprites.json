@@ -338,6 +338,42 @@
    ],
    "idle": "sway",
    "idlePeriodS": 1.2
+  },
+  "thief": {
+   "file": "res://assets/battle/sprites/thief.png",
+   "faces": "right",
+   "bounds": [
+    25,
+    18,
+    122,
+    125
+   ],
+   "lights": [
+    {
+     "x": 49,
+     "y": 88,
+     "r": 9,
+     "color": "#E8A050",
+     "k": 0.55
+    }
+   ],
+   "portrait": {
+    "file": "res://assets/battle/portraits/thief.png",
+    "crop": [
+     69,
+     21,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 46,
+   "floats": false,
+   "targetBox": [
+    25,
+    18,
+    122,
+    125
+   ]
   }
  },
  "note_targetBox": "targetBox = body area for brackets and hit sparks (weapons excluded where they stick out). Sprite-local pixels, x0,y0,x1,y1.",

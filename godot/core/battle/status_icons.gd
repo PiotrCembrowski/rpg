@@ -1,7 +1,7 @@
 class_name StatusIcons
 extends RefCounted
 ## Pixel icons for the Drowned's statuses (drowned prompt §5): a pale hand (grasped), a net
-## (ensnared) and a curse mark (dirge). 9×9 patterns, one colour each plus a dark outline,
+## (ensnared) and a curse mark (dirge); the Thief's: an arrow out (fleeing), a lantern burst (dazzled). 9×9 patterns, one colour each plus a dark outline,
 ## built once into textures; the UI draws them at whole-number scales.
 
 const PATTERNS: Dictionary[String, Array] = {
@@ -38,9 +38,33 @@ const PATTERNS: Dictionary[String, Array] = {
 		"...#.#...",
 		"..#...#..",
 	],
+	# The Thief: a running figure's arrow out (fleeing), a burst of lantern light (dazzled).
+	"fleeing": [
+		"....#....",
+		".....#...",
+		"......#..",
+		"#########",
+		"......#..",
+		".....#...",
+		"....#....",
+		".........",
+		"#.#.#.#.#",
+	],
+	"dazzled": [
+		"....#....",
+		".#..#..#.",
+		"..#.#.#..",
+		"...###...",
+		"#########",
+		"...###...",
+		"..#.#.#..",
+		".#..#..#.",
+		"....#....",
+	],
 }
 const COLORS: Dictionary[String, Color] = {
 	"grasped": Color("#B8BCAE"), "ensnared": Color("#B09A6A"), "dirge": Color("#A88AC0"),
+	"fleeing": Color("#C8C0B0"), "dazzled": Color("#F2B65A"),
 }
 const OUTLINE := Color("#0E0C10")
 

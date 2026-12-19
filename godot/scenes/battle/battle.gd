@@ -4,7 +4,8 @@ extends Place
 ## PixelStage (presentation) and the BattleUI. Targets:
 ##   {"battle": encounter id | "demo", "return": target}
 ##   {"battle": {"enemies": [enemy ids], "arena": arena id}, "return": target} (world-map encounters;
-##   the ids are placed by World2Rules.formation_slots)
+##   the ids are placed by World2Rules.formation_slots); "ambush": true (the Thief caught
+##   unseen) gives every hero a turn before any enemy
 ## Capture and debug keys: "ui": false (no UI), "active": hero id (that hero's command
 ## phase without advancing the timeline), "strike_ms": n (Oath Strike paused at n ms),
 ## "seed": n.
@@ -15,6 +16,10 @@ var state: BattleState
 var stage_node: BattleStage
 var bui: BattleUI
 var timelines: BattleTimelines
+## Stolen items and the fleeing mark over the enemies (the Thief).
+var loot_marks: LootMarks
+var ambush: bool = false
+var _force_mercy_at_start: bool = false
 var encounter: Dictionary = {}
 var _tl: Timeline = null
 var _tl_done: bool = false
@@ -38,6 +43,9 @@ func enter(t: Dictionary) -> void:
 		var f: Dictionary = t["battle"]
 		encounter = {"name": enemy_names(f.get("enemies", [])), "arena": str(f.get("arena", "graveyard")),
 			"variant": f.get("variant", {}), "slots": World2Rules.formation_slots(f.get("enemies", []))}
+		ambush = bool(f.get("ambush", false))
+		if bool(f.get("force_mercy", false)):
+			_force_mercy_at_start = true
 	elif enc_id == "demo":
 		encounter = {"name": "Demo", "arena": "graveyard", "slots": Data.formation().get("demo_encounter", {})}
 	else:
@@ -46,7 +54,7 @@ func enter(t: Dictionary) -> void:
 			push_error("battle: encounters.json has no '%s'; using the demo encounter" % enc_id)
 			encounter = {"name": "Demo", "arena": "graveyard", "slots": Data.formation().get("demo_encounter", {})}
 	var seed_value: int = int(t.get("seed", 12345 if Fx.capture_mode else -1))
-	state = BattleState.from_game(encounter.get("slots", {}), seed_value)
+	state = BattleState.from_game(encounter.get("slots", {}), seed_value, ambush)
 	state.no_flee = bool(encounter.get("noFlee", false)) or bool(t.get("noFlee", false))
 	make_stage(Vector2i(640, 360))
 	stage_node = BattleStage.new()
@@ -65,11 +73,16 @@ func enter(t: Dictionary) -> void:
 			a.die()
 			a.flash(Color("#1A1820"), 0.55)
 		i += 1
+	loot_marks = LootMarks.new()
+	loot_marks.setup(state, stage_node)
+	stage_node.layer("vfx").add_child(loot_marks)
 	bui = BattleUI.new()
 	ui.add_child(bui)
 	bui.build(self, state, stage)
 	bui.visible = bool(t.get("ui", true))
 	timelines = BattleTimelines.new(self)
+	if _force_mercy_at_start:
+		force_mercy()
 	Audio.music("battle")
 	if t.has("active"):
 		var h: Combatant = state.get_c(str(t["active"]))
@@ -148,6 +161,8 @@ func _run() -> void:
 		return
 	_running = true
 	bui.show_turns(state.turn_preview(7), false)
+	if ambush:
+		await _ambush_banner()
 	while state.outcome.is_empty() and is_inside_tree():
 		var turn: Dictionary = state.next_turn()
 		if turn.is_empty():
@@ -185,6 +200,8 @@ func _run() -> void:
 				ev = state.perform(a, str(cmd["skill"]), cmd.get("targets", []))
 			stage_node.ring.visible = false
 			await play(timelines.build(a.id, str(cmd["skill"]), cmd.get("targets", []), ev))
+			if not state.pending_mercy.is_empty():
+				await _mercy()
 			again = a.alive() and state.outcome.is_empty() and ev.any(func(e: Dictionary) -> bool: return e.get("t") == "free_action")
 			if again:
 				_show_turn(a, false)
@@ -192,6 +209,40 @@ func _run() -> void:
 	_running = false
 	if is_inside_tree():
 		await _finish()
+
+
+## Debug: every enemy that can beg for mercy and has not yet drops to its mercy threshold, so
+## it begs at its next turn.
+func force_mercy() -> void:
+	for c: Combatant in state.enemies(true):
+		if not c.mercy.is_empty() and not c.begged:
+			c.hp = maxi(1, floori(c.max_hp * float(c.mercy.get("belowHpPct", 0.2))))
+			bui.on_hp(c.id, c.hp)
+
+
+## "Ambush!": the party caught the Thief unseen and every hero acts first.
+func _ambush_banner() -> void:
+	bui.say(Data.text("battle.log.ambush"))
+	bui.banner.show_text(Data.text("battle.ambush"))
+	bui.banner.modulate.a = 1.0
+	await get_tree().create_timer(0.9, false).timeout
+	bui.banner.visible = false
+
+
+## The Thief begs (BattleState.pending_mercy): the battle waits for the hero's choice.
+func _mercy() -> void:
+	var foe: Combatant = state.get_c(state.pending_mercy)
+	var who: Combatant = state.mercy_chooser()
+	if foe == null or who == null:
+		state.pending_mercy = ""
+		return
+	_show_turn(who, false)
+	var spare: bool = await bui.choose_mercy(who, foe, str(foe.mercy.get("line", "")))
+	stage_node.ring.visible = false
+	bui.set_active(null)
+	var ev: Array[Dictionary] = state.resolve_mercy(spare)
+	await play(timelines.mercy(ev))
+	bui.show_turns(state.turn_preview(7), false)
 
 
 func _has_visible(ev: Array[Dictionary]) -> bool:
@@ -218,7 +269,8 @@ func _finish() -> void:
 	match state.outcome:
 		"win":
 			level_results = state.finish_victory(GameState.party, GameState.inventory)
-			bui.say(Data.text("battle.log.victory") % state.xp_total)
+			var found: Array[String] = ThiefRules.after_battle(state, GameState)
+			bui.say(" ".join([Data.text("battle.log.victory") % state.xp_total] + found))
 			var v := VictoryPanel.new()
 			v.xp = state.xp_total
 			bui.add_child(v)
@@ -232,8 +284,23 @@ func _finish() -> void:
 			GameState.busy_reason = ""
 			GameState.changed.emit()
 			Router.go(back)
+		"escaped":
+			# The last Thief ran with what he held: no victory, no fanfare. EXP only for any
+			# who fell before he went.
+			level_results = state.finish_victory(GameState.party, GameState.inventory)
+			var found2: Array[String] = ThiefRules.after_battle(state, GameState)
+			bui.say(" ".join([Data.text("battle.log.escaped_end")] + found2))
+			await get_tree().create_timer(1.2, false).timeout
+			if Progression.anyone_levelled(level_results):
+				var lp2 := LevelUpPanel.new(level_results, state.progression)
+				bui.add_child(lp2)
+				await bui.wait_confirm()
+			GameState.busy_reason = ""
+			GameState.changed.emit()
+			Router.go(back)
 		"fled":
 			state.write_back(GameState.party, GameState.inventory)
+			ThiefRules.after_battle(state, GameState)
 			bui.say(Data.text("battle.log.fled"))
 			await get_tree().create_timer(0.6, false).timeout
 			GameState.busy_reason = ""

@@ -28,11 +28,11 @@ const RES_COLORS: Dictionary[String, Color] = {
 }
 
 ## Timed statuses, shown as chips over the party cards (Holy Water: battle-long, no count).
-const TIMED_STATUSES: Array[String] = ["holy_water", "divine_protection", "burning", "poison", "dominated", "grasped", "ensnared", "dirge"]
+const TIMED_STATUSES: Array[String] = ["holy_water", "divine_protection", "burning", "poison", "dominated", "grasped", "ensnared", "dirge", "dazzled"]
 const STATUS_COLORS: Dictionary[String, Color] = {
 	"holy_water": Color("#A8D0FF"), "divine_protection": Color("#E8D9AE"), "burning": Color("#F0A050"),
 	"poison": Color("#7AB06A"), "dominated": Color("#B5473A"),
-	"grasped": Color("#6A8A88"), "ensnared": Color("#8A7A5A"), "dirge": Color("#7A5A8A"),
+	"grasped": Color("#6A8A88"), "ensnared": Color("#8A7A5A"), "dirge": Color("#7A5A8A"), "dazzled": Color("#F2B65A"),
 }
 var battle: Node          # BattlePlace
 var state: BattleState
@@ -44,6 +44,7 @@ var cursor: TargetCursor
 var cards: Array[PartyCard] = []
 var banner: SkillBanner
 var portraits: Dictionary[String, Texture2D] = {}
+var mercy_box: MercyBox = null
 ## The HP each combatant shows (changes at the impact, not when the rules resolve).
 var shown_hp: Dictionary[String, int] = {}
 var shown_res: Dictionary[String, int] = {}
@@ -267,7 +268,18 @@ func _skill_row(h: Combatant, sk: Dictionary) -> Dictionary:
 	if cost > 0:
 		value = "%d %s" % [cost, Data.text("battle.res." + h.res_id)]
 	var desc: String = str(sk.get("desc", Data.text("battle.desc." + id, "")))
-	return {"label": str(sk.get("name", id)), "value": value, "on": state.can_use(h, sk)["ok"], "kind": "skill",
+	var cu: Dictionary = state.can_use(h, sk)
+	# Holy-only skills against the living (the Thief): say why, whether every foe is out of
+	# reach (the row is off) or only some are (they are left out of the targets).
+	var why: String = str(cu["reason"])
+	if why != BattleState.REASON_LIVING and why != BattleState.REASON_NOT_POSSESSED:
+		why = ""
+		for e: Combatant in state.enemies(true):
+			if BattleState.holy_reason(sk, e) == BattleState.REASON_LIVING:
+				why = BattleState.REASON_LIVING
+	if not why.is_empty():
+		desc += " " + Data.text("battle.reason." + why)
+	return {"label": str(sk.get("name", id)), "value": value, "on": cu["ok"], "kind": "skill",
 			"skill": sk, "desc": desc}
 
 
@@ -370,6 +382,8 @@ func _choose_row(i: int) -> void:
 			menu.open(_hero, _item_rows(), 0, true)
 		"flee":
 			_emit({"skill": "flee", "targets": []})
+		"mercy":
+			_emit({"skill": "mercy", "spare": bool(row["spare"]), "targets": []})
 		"skill", "item":
 			var sk: Dictionary = row["skill"]
 			var skill_id: String = str(sk.get("id", ""))
@@ -412,6 +426,32 @@ func _confirm_target() -> void:
 func _emit(cmd: Dictionary) -> void:
 	close_menu()
 	command_chosen.emit(cmd)
+
+
+## Mercy (the Thief begs): his line in a box over the field, and a two-row menu for the hero
+## who decides (Aldric while he stands, else the first standing hero). True for "Spare him".
+func choose_mercy(chooser: Combatant, foe: Combatant, line: String) -> bool:
+	mercy_box = MercyBox.new()
+	mercy_box.speaker = foe.name
+	mercy_box.line = line
+	mercy_box.footer = Data.text("battle.mercy.chooser") % chooser.name
+	add_child(mercy_box)
+	_hero = chooser
+	_rows = [
+		{"label": Data.text("battle.mercy.spare"), "value": "", "on": true, "kind": "mercy", "spare": true,
+			"desc": Data.text("battle.mercy.spare_desc")},
+		{"label": Data.text("battle.mercy.finish"), "value": "", "on": true, "kind": "mercy", "spare": false,
+			"desc": Data.text("battle.mercy.finish_desc")},
+	]
+	_mode = "menu"
+	menu.open(chooser, _rows, 0)
+	_place_menu(chooser)
+	menu.visible = true
+	cursor.visible = false
+	var cmd: Dictionary = await command_chosen
+	mercy_box.queue_free()
+	mercy_box = null
+	return bool(cmd.get("spare", false))
 
 
 ## Waits for confirm or cancel (victory screen).
@@ -486,9 +526,10 @@ class TurnBar:
 		if tex != null:
 			var s: Vector2 = tex.get_size() * scale_i
 			draw_texture_rect(tex, Rect2(r.position + (r.size - s) / 2.0, s), false)
-		# Hold and curse icons (grasped, ensnared, dirge) in the portrait's lower right corner.
+		# Hold and curse icons (grasped, ensnared, dirge; the Thief's fleeing and dazzled) in the
+		# portrait's lower right corner.
 		var k: int = 0
-		for st: String in ["grasped", "ensnared", "dirge"]:
+		for st: String in ["grasped", "ensnared", "dirge", "fleeing", "dazzled"]:
 			if c.has_status(st):
 				var isz: float = 11.0 * scale_i
 				draw_texture_rect(StatusIcons.icon(st), Rect2(r.end.x - isz - 2.0 - k * (isz + 2.0), r.end.y - isz - 2.0, isz, isz), false)
@@ -581,6 +622,30 @@ class CommandMenu:
 			BattleUI.panel(self, dr)
 			for li: int in lines.size():
 				draw_string(fr, Vector2(16, dr.position.y + 30 + li * 24), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, BattleUI.TEXT)
+
+
+## The begging Thief's words: a dialogue box over the field (speaker, line, who decides).
+class MercyBox:
+	extends Control
+	var speaker: String = ""
+	var line: String = ""
+	var footer: String = ""
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Right of the turn bar, above the command menu (which opens at y 250).
+		position = Vector2(660, 36)
+		size = Vector2(1220, 150)
+
+	func _draw() -> void:
+		BattleUI.panel(self, Rect2(Vector2.ZERO, size), BattleUI.GOLD, 3.0)
+		var fb: Font = BattleUI.font_b()
+		var fr: Font = BattleUI.font_r()
+		draw_string(fb, Vector2(28, 40), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, BattleUI.LIGHT_GOLD)
+		var lines: PackedStringArray = DialogueLayout.wrap(line, fr, 24, size.x - 56)
+		for i: int in lines.size():
+			draw_string(fr, Vector2(28, 78 + 30 * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, BattleUI.IVORY)
+		draw_string(fr, Vector2(28, size.y - 18), footer, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 56, 18, BattleUI.DIM)
 
 
 ## Corner brackets (22×22, 5-unit strokes, 4 units of padding) around the target's
