@@ -19,6 +19,7 @@ const FILES: Dictionary[String, String] = {
 	"locks": "res://data/design/locks.json",
 	"sidebar": "res://data/design/sidebar.json",
 	"town_thief": "res://data/design/town_thief.json",
+	"town_hooligans": "res://data/design/town_hooligans.json",
 	"text": "res://data/text.json",
 	"npc_lines": "res://data/npc_lines.json",
 }

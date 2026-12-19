@@ -1,7 +1,10 @@
 class_name StatusIcons
 extends RefCounted
 ## Pixel icons for the Drowned's statuses (drowned prompt §5): a pale hand (grasped), a net
-## (ensnared) and a curse mark (dirge); the Thief's: an arrow out (fleeing), a lantern burst (dazzled). 9×9 patterns, one colour each plus a dark outline,
+## (ensnared) and a curse mark (dirge); the Thief's: an arrow out (fleeing), a lantern burst (dazzled);
+## the bandits' and hooligans': a shout (shaken), a drop (bleeding), a raised blow (winding: a
+## wind-up), a red crosshair (aimed: an Aimed Shot's target) and a tankard (another_round: +30%
+## on the next hit). 9×9 patterns, one colour each plus a dark outline,
 ## built once into textures; the UI draws them at whole-number scales.
 
 const PATTERNS: Dictionary[String, Array] = {
@@ -61,10 +64,68 @@ const PATTERNS: Dictionary[String, Array] = {
 		".#..#..#.",
 		"....#....",
 	],
+	# Bandits and hooligans.
+	"shaken": [
+		"#...#...#",
+		".#..#..#.",
+		".........",
+		"..#####..",
+		".#.....#.",
+		".#.###.#.",
+		".#.....#.",
+		"..#####..",
+		".........",
+	],
+	"bleeding": [
+		"....#....",
+		"....#....",
+		"...###...",
+		"...###...",
+		"..#####..",
+		"..#####..",
+		"..#####..",
+		"...###...",
+		".........",
+	],
+	"winding": [
+		"..####...",
+		".#....#..",
+		"#......#.",
+		"#.....###",
+		"#......#.",
+		".#.......",
+		"..#......",
+		"...##....",
+		".........",
+	],
+	"aimed": [
+		"....#....",
+		"..#####..",
+		".#..#..#.",
+		".#.....#.",
+		"###.#.###",
+		".#.....#.",
+		".#..#..#.",
+		"..#####..",
+		"....#....",
+	],
+	"another_round": [
+		".######..",
+		".#....#..",
+		".#....###",
+		".#....#.#",
+		".#....#.#",
+		".#....###",
+		".#....#..",
+		".######..",
+		".........",
+	],
 }
 const COLORS: Dictionary[String, Color] = {
 	"grasped": Color("#B8BCAE"), "ensnared": Color("#B09A6A"), "dirge": Color("#A88AC0"),
 	"fleeing": Color("#C8C0B0"), "dazzled": Color("#F2B65A"),
+	"shaken": Color("#D8C8A0"), "bleeding": Color("#B5473A"), "winding": Color("#E0A050"),
+	"aimed": Color("#E04A3A"), "another_round": Color("#C8A060"),
 }
 const OUTLINE := Color("#0E0C10")
 

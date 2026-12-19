@@ -28,12 +28,16 @@ const RES_COLORS: Dictionary[String, Color] = {
 }
 
 ## Timed statuses, shown as chips over the party cards (Holy Water: battle-long, no count).
-const TIMED_STATUSES: Array[String] = ["holy_water", "divine_protection", "burning", "poison", "dominated", "grasped", "ensnared", "dirge", "dazzled"]
+const TIMED_STATUSES: Array[String] = ["holy_water", "divine_protection", "burning", "poison", "dominated", "grasped", "ensnared", "dirge", "dazzled", "shaken", "bleeding", "aimed"]
 const STATUS_COLORS: Dictionary[String, Color] = {
 	"holy_water": Color("#A8D0FF"), "divine_protection": Color("#E8D9AE"), "burning": Color("#F0A050"),
 	"poison": Color("#7AB06A"), "dominated": Color("#B5473A"),
 	"grasped": Color("#6A8A88"), "ensnared": Color("#8A7A5A"), "dirge": Color("#7A5A8A"), "dazzled": Color("#F2B65A"),
+	"shaken": Color("#B8A878"), "bleeding": Color("#B5473A"), "aimed": Color("#E04A3A"),
 }
+## Icons in the corner of a turn-bar portrait (holds, curses, wind-ups, marks).
+const PORTRAIT_STATUSES: Array[String] = ["grasped", "ensnared", "dirge", "fleeing", "dazzled", "winding", "aimed",
+	"shaken", "bleeding", "another_round"]
 var battle: Node          # BattlePlace
 var state: BattleState
 var stage: PixelStage
@@ -236,6 +240,8 @@ func _root_rows(h: Combatant) -> Array[Dictionary]:
 		var locked: String = str(sk.get("lockedUntil", ""))
 		if not locked.is_empty() and not state.unlocked.has(locked):
 			continue
+		if not state.skill_shown(sk):
+			continue  # Lord's Command: only against townsfolk
 		extra.append(sk)
 	rows.append(_skill_row(h, state.hero_skill(h, "attack")))
 	var cf: Dictionary = state.cut_free_skill(h)
@@ -292,6 +298,8 @@ func _rite_rows(h: Combatant) -> Array[Dictionary]:
 		var locked: String = str(sk.get("lockedUntil", ""))
 		if not locked.is_empty() and not state.unlocked.has(locked):
 			continue
+		if not state.skill_shown(sk):
+			continue  # Lord's Command: only against townsfolk
 		rows.append(_skill_row(h, sk))
 	return rows
 
@@ -529,7 +537,7 @@ class TurnBar:
 		# Hold and curse icons (grasped, ensnared, dirge; the Thief's fleeing and dazzled) in the
 		# portrait's lower right corner.
 		var k: int = 0
-		for st: String in ["grasped", "ensnared", "dirge", "fleeing", "dazzled"]:
+		for st: String in BattleUI.PORTRAIT_STATUSES:
 			if c.has_status(st):
 				var isz: float = 11.0 * scale_i
 				draw_texture_rect(StatusIcons.icon(st), Rect2(r.end.x - isz - 2.0 - k * (isz + 2.0), r.end.y - isz - 2.0, isz, isz), false)

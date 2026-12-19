@@ -15,7 +15,7 @@ var defense: int = 0
 var speed: float = 1.0
 var faith_base: int = 0
 var unholy: bool = false
-var tags: Array = []         # "demon", "possessed", "human" (the Thief)
+var tags: Array = []         # "demon", "possessed", "human", "townsfolk", "bandit"
 var weak: Array = []
 var resist: Array = []
 var xp: int = 0
@@ -58,9 +58,19 @@ var mercy: Dictionary = {}
 var loot: Array[String] = []
 ## True once this enemy has begged for mercy (it does so once).
 var begged: bool = false
-## Out of the battle without dying: "" | "escaped" | "spared". Such a combatant is not alive()
-## and gives no EXP.
+## Out of the battle without dying: "" | "escaped" | "spared" | "ran" (Lose Heart) |
+## "sent_home" (Lord's Command). Such a combatant is not alive() and gives no EXP.
 var left: String = ""
+## Enemies: passives by id (enemies.json "passives": gang_up, lose_heart, stagger).
+var passives: Dictionary = {}
+## Enemies: "back" when the enemy takes a back slot in a formation (enemies.json prefersRow).
+var prefers_row: String = ""
+## The battle turn number (BattleState.turn_count) of this combatant's current and previous
+## turn; -1 before its first. Gang Up's "this round" is the time since its previous turn.
+var last_turn: int = -1
+var prev_turn: int = -1
+## Enemies: an action its next turn must be (the crossbowman's Reload after an Aimed Shot).
+var next_action: String = ""
 
 
 func is_hero() -> bool:
@@ -69,6 +79,10 @@ func is_hero() -> bool:
 
 func alive() -> bool:
 	return hp > 0 and left.is_empty()
+
+
+func has_tag(t: String) -> bool:
+	return tags.has(t)
 
 
 func has_status(s: String) -> bool:

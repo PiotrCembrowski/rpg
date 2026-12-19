@@ -234,13 +234,19 @@
    "healing": 50,
    "maxStack": 20,
    "usableInCombat": true,
-   "usableOutsideCombat": true
+   "usableOutsideCombat": true,
+   "removesStatus": [
+    "bleeding"
+   ]
   },
   "greater_health_potion": {
    "healing": 100,
    "maxStack": 20,
    "usableInCombat": true,
-   "usableOutsideCombat": true
+   "usableOutsideCombat": true,
+   "removesStatus": [
+    "bleeding"
+   ]
   },
   "holy_water": {
    "faithBonus": 3,
@@ -327,6 +333,28 @@
    ],
    "desc": "Blinded by lantern light: next turn comes later.",
    "note": "The handoff's delayNextTurn 20 ticks, as delayPct like grasped and ensnared (a share of the hero's own turn delay)."
+  },
+  "shaken": {
+   "kind": "physical",
+   "chance": 1.0,
+   "delayPct": 15,
+   "endsWhen": [
+    "after_next_turn"
+   ],
+   "icon": "shout",
+   "desc": "Rattled by a roar: next turn comes later.",
+   "note": "The handoff's delayNextTurn 15 ticks, as delayPct like dazzled."
+  },
+  "bleeding": {
+   "kind": "physical",
+   "chance": 1.0,
+   "dotPctMaxHp": 0.05,
+   "turns": 3,
+   "stacks": false,
+   "refreshOnReapply": true,
+   "icon": "drop",
+   "desc": "Loses 5% of max HP at the end of each own turn for 3 turns.",
+   "note": "Ticks at the end of the victim's own turn. Cleansed by Holy Absolution (skills.json cleanse) and by the Health Potions (removesStatus); the handoff's Healing Draught is the Health Potion here."
   }
  }
 }

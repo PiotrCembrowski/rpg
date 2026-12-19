@@ -1017,3 +1017,100 @@ cone and route; start a new night.
   - hp 48 → 384;
   - attack 18 → 120;
   - Pilfer weight 2 → 1.
+
+## Bandits and hooligans (humans handoff)
+
+Four human enemies. Prompt: `CLAUDE_CODE_PROMPT_bandits_hooligans.md`; notes: `README_humans.md`.
+Balance: `reports/humans/BALANCE.md`. Captures: `reports/humans/`.
+
+**Assets:** four battle sprites (128×128) and portraits (24×24), and the two town sprites
+(`npc_hooligan.png`, `npc_brawler.png`).
+- They live in `godot/assets/{battle/sprites,battle/portraits,sprites/npc}`.
+- They are imported Lossless, without mipmaps, and drawn Nearest.
+- The handoff's `reference/` and `tools/` were copied to `handoff/reference/humans/` and `handoff/tools/humans/`.
+
+**Data** was merged into the existing files, with no second schema:
+- `enemies.json` has `bandit`, `bandit_crossbow`, `hooligan` and `brawler`:
+  - `unholy: false`; `tags`: `["human", "bandit"]` or `["human", "townsfolk"]`;
+  - `prefersRow: "back"` (crossbowman, brawler) places them in the back row (`World2Rules.formation_slots`,
+    which also reads it for the wraith now);
+  - `passives`: `gang_up`, `lose_heart`, `stagger`;
+  - action fields: `windup`, `breakWith`, `tell`, `lockTargetOnWindup`, `thenReload`, `auto` (Reload),
+    `breaksGuard`, `statusChance`, `oncePerBattle`, `onlyBelowHpPct`, `healPctMaxHp`, `nextHitBonusPct`.
+- `balance.json` has the `shaken` and `bleeding` statuses. The Health Potion and Greater Health Potion remove
+  bleeding (`removesStatus`).
+- `skills.json`: Aldric's `lords_command`; Absolution also cleanses `bleeding`.
+- `sprites.json` has the four sprites.
+- `world2.json` has `encounters.bandits`.
+- The new `town_hooligans.json` holds the gang rules.
+- `HumanData` validates all of it.
+
+**Battle** (`BattleState`, `EnemyAI`, `BattleTimelines`, `BattleUI`, `LootMarks`, `StatusIcons`):
+- **Holy-only effects** do nothing to any of them, as with the Thief.
+- **Sundering Chop** (Road Bandit):
+  - a one-turn wind-up with the tell and a wind-up icon (over him and on his turn-bar portrait);
+  - then 1.6×, and it breaks Guard (the blow is not halved);
+  - Pinning Shot (interruptsChannel), a stun or domination breaks it.
+- **Roar:** shaken, which pushes the hero's next turn back by 15% of a turn. Cooldown 3.
+- **Aimed Shot** (Bandit Crossbowman):
+  - it prefers the back row; the wind-up locks the target;
+  - the tell names the hero; a red crosshair hangs over him and on his card;
+  - then 1.7×. Brace takes it. Pinning Shot, a stun or domination breaks it and the crosshair comes off;
+  - the next turn is Reload ("…cranks his crossbow"). Reload is never picked at random.
+- **Gang Up** (Hooligan): +50% on a hero another hooligan hit since this one's previous turn. The AI swarms
+  that hero.
+- **Lose Heart:** once half or more of the townsfolk are down or gone, each one left has a 30% chance to run at
+  the start of his turn. A runner gives no EXP and counts as sent home. A 1 px dust puff, then he runs off left
+  with a Bayer fade.
+- **Broken Bottle** (Tavern Brawler): 30% to cause bleeding: 5% of max HP at the end of the victim's own turn,
+  for 3 turns. A new cut refreshes it; it never stacks.
+- **Another Round:** once, below 70% HP; he heals 20% of max HP and his next hit does +30%.
+- **Stagger:** 15% of his actions fail ("…stumbles and nearly falls over").
+- **Lord's Command** (Aldric, 1 Resolve):
+  - shown only when a townsman is in the battle;
+  - every townsman at or below 50% HP drops his weapon and goes home: no EXP, counted as sent home;
+  - a 2-frame gold flash on Aldric and a gold "!" over each townsman sent home; they walk off together
+    (0.6 s);
+  - when none remain, "The crowd scatters." ends the battle (outcome `scattered`), with no fanfare.
+- **Hit sparks:** `blood_small` and `glass_spark` (`#4A8A5C` / `#9ACAA8`).
+- **Death:** `collapse` (a 6 px drop over 0.4 s, then a Bayer fade).
+- **Counters:** `townsfolk_sent_home` and `townsfolk_killed`. These are a hook for Aldric's arc; there is no
+  Faith or Corruption change.
+
+**Bandits on the roads** (`HumanRules`, `WorldScene.encounter_target`):
+- A fight on a road or paved cell, in a region not in `noRegions` and with danger ≥ 1, is a bandit group from
+  `pools[danger]` with probability `share[time of day]` (45% by day, 40% at dusk, 25% at night, 20% at
+  midnight).
+- **Order with the water rule:** the near-water (and bridge) drowned rule chooses first. The bandit rule
+  applies to the fights it leaves.
+- One of the bandits' lines shows as a toast during the ambush flash and in gold in the battle log.
+- Arena `road`; the graveyard stands in.
+
+**Hooligans in Ashford** (`TownGang`, `scenes/explore_baked/town_gang.gd`; `HumanRules`):
+- **When:** Ashford, at night or midnight, after `prologue_done`, from night 2 (the Thief's night index),
+  once a night. `hooligans_gone_tonight` is set after any meeting and cleared at 06:00.
+- **Who:** `gangByNight` (night 2: two hooligans; night 3: two hooligans and the brawler; night 4 and later:
+  one of two gangs at random).
+- **Where:** `standOffsets` from `tavern_door`, moved along the street until at least 40 units from every exit.
+  Never in interiors; they do not move or act during cutscenes, dialogues or menus.
+- **Idle:** each bobs 1 px on its own 0.6–0.9 s cycle; hooligans raise the club for 0.3 s every 3–6 s; they
+  face Aldric within warnUnits.
+- **Bark** within warnUnits (192), at most once every 4 s, in a speech bubble.
+- **Charge** within chargeUnits (112), or when Aldric runs within 192, at 0.9× walk. Contact starts the battle
+  under a "Brawl!" banner: hooligans in front, the brawler behind while there is room.
+- **Talk** within talkUnits ("E · Talk"):
+  - first the recognise line;
+  - "Go home…": without a brawler they say sorry and walk off to the nearest town gate (all counted as sent
+    home); with a brawler, his refusal and the brawl;
+  - "Have it your way.": the brawl.
+- Arena `ashford_street`; the graveyard stands in.
+
+**F1 · Humans:** a battle with any bandit pool formation or any gang; spawn the gang; force the next stumble;
+show bandit road cells on the world map; start a new night.
+
+**Saves:** `hooligans_gone_tonight`, `townsfolk_sent_home` and `townsfolk_killed` are flags, so saves keep
+them. Gang positions are not saved.
+
+**Tests:** `tests/test_humans.gd` (29 tests). The whole suite passes: 364/364.
+- **Balance:** `tests/tools/sim_humans.gd`, not part of the suite. It changed the handoff's numbers to HP ×4 and
+  attack ×3.5 for all four (bandit 288/91, crossbowman 176/84, hooligan 160/70, brawler 256/77).

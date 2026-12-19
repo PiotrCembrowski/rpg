@@ -25,6 +25,7 @@ static var _extra: Array[Callable] = [
 	ItemBook.validate_doc,
 	SidebarData.validate_doc,
 	ThiefData.validate_doc,
+	HumanData.validate_doc,
 ]
 
 

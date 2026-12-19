@@ -174,18 +174,22 @@ static func encounter_chance(d: Dictionary, danger: int, terrain_code: int, rate
 	return clampf(float(d["encounters"]["base"]) * danger * float(terrain_def(d, terrain_code).get("encounter", 0.0)) * rate, 0.0, 1.0)
 
 
-## Battle slots for a formation of enemy ids: wraiths take the back row, the rest the
-## front first, then whatever slot is left.
+## Battle slots for a formation of enemy ids: an enemy with prefersRow "back" (enemies.json:
+## the wraith, the crossbowman, the brawler) takes a back slot while one is free, the rest the
+## front first; then whatever slot is left. `enemies` defaults to Data.enemies().
 # TODO(design): slot placement of world2 pool formations is not specified; this fills the
-# front first and keeps wraiths behind, like encounters.json.
-static func formation_slots(enemies: Array) -> Dictionary:
+# front first and keeps the back-row enemies behind, like encounters.json.
+static func formation_slots(ids: Array, enemies: Dictionary = {}) -> Dictionary:
+	if enemies.is_empty() and Engine.get_main_loop() != null:
+		enemies = Data.enemies()
 	var front: Array[String] = ["E_front_1", "E_front_2"]
 	var back: Array[String] = ["E_back_1", "E_back_2"]
 	var out: Dictionary = {}
-	for e: Variant in enemies:
+	for e: Variant in ids:
 		var id: String = str(e)
-		var pref: Array[String] = back if id == "wraith" else front
-		var other: Array[String] = front if id == "wraith" else back
+		var behind: bool = str(enemies.get(id, {}).get("prefersRow", "")) == "back"
+		var pref: Array[String] = back if behind else front
+		var other: Array[String] = front if behind else back
 		var slot: String = ""
 		for s: String in pref + other:
 			if not out.has(s):

@@ -190,6 +190,7 @@ percentage is the share of pixels that differ by more than the tolerance.
 | Oath Strike at 360 ms | vs `battle_strike_1920x1080.png`, tol 8 | **1.60%** | 1.22% is the back skeleton, which the reference moved from its slot; the rest is shadows, sparks and arc edges |
 | Sidebar: Profile, Map Local, Settings | vs `reference/sidebar/*`, tol 24; nav column and content panel only | nav **10.7–10.9%**, panel **8.9–10.3%** | Layout, boxes and art line up. The differences are text: body text is Pixelify where the reference uses Inter; the party state differs (the reference shows Aldric at level 3, 164 HP); there is no "CHAPTER I" line; and the world shows through the 0.74 dim |
 | Thief: town, battle, mercy, altar | vs `reference/thief/*` (art previews, not game captures); see `reports/thief/` | Composition checked by eye; no pixel compare | The references are the artist's previews. The battle preview has 4 thieves on the graveyard without UI, and the town preview has no player. In the game, the town sprite, its lantern glow, the "!" and the battle sprite match the previews' art |
+| Bandits and hooligans: road, brawl, Lord's Command, the gang outside the tavern | vs `reference/humans/*` (art previews, not game captures); see `reports/humans/` | Composition checked by eye; no pixel compare | The battle previews are the graveyard without UI (as the game's fallback arena is); the bandit preview has six bandits, more than any pool. The town preview packs the gang right beside the tavern door; in the game they stand at `standOffsets` moved at least 40 units clear of every exit, so they spread a little further down the street. Sprites, portraits and colours match the previews |
 
 ---
 
@@ -543,6 +544,35 @@ Every one of these is also a `TODO(design)` comment or a `note` in the data file
 - `TODO(design)`:
   - the `ashford_street` arena (the graveyard stands in);
   - Aldric's arc reading `thief_spared` / `thief_killed`.
+
+### Bandits and hooligans (humans handoff)
+
+- **Schema:**
+  - `human: true` became `tags: ["human", "bandit"]` or `["human", "townsfolk"]`.
+  - The action targets `front_row_hero` and `back_row_hero` became `prefersFrontRow` and `prefersBackRow`;
+    `hero` became the default. `windupTurns` became `windup` (the game's existing wind-up field); `anyRow`
+    was dropped because enemies already reach any row.
+  - The handoff's "15 ticks" for shaken became `delayPct: 15`, as with dazzled and the Drowned's holds.
+  - Bleeding lives in `balance.json` `statuses`, with `dotPctMaxHp`, `turns` and `refreshOnReapply`.
+- **Healing Draught:** the game has none, so the Health Potion and the Greater Health Potion remove bleeding.
+- **Gang Up's "this round":** the hits since that hooligan's own previous turn.
+  `TODO(design)`: a fixed round length if CTB rounds are ever defined.
+- **Outcome `scattered`:** when the last townsman runs or is sent home: "The crowd scatters.", no victory panel,
+  no fanfare, EXP only for those who fell.
+- **Bandit intro line:** shown as a toast during the world-map ambush flash and as a gold log line when the
+  battle opens; the battle banner is too narrow for a sentence.
+- **Bandits and water:** the near-water drowned rule chooses first; the bandit rule applies to the rest.
+- **Gang members** are not movement blockers (like the Thief); their stand points are shifted at least
+  40 units from every exit so they never block a door.
+- **Club raise:** the town sprite has one frame, so the raise moves the club's pixels up one row.
+- **Hit sparks** follow the existing convention: on the enemy when he is hit.
+- **Counters** (`townsfolk_sent_home`, `townsfolk_killed`) are flags, so saves keep them. There is no Faith or
+  Corruption change.
+- **Win rate in the simulation:** a win means the party is not defeated (see BALANCE.md).
+- `TODO(design)`:
+  - the `road` and `ashford_street` arenas (the graveyard stands in);
+  - Aldric's arc reading `townsfolk_sent_home` / `townsfolk_killed` (and the Thief's `thief_spared` /
+    `thief_killed`).
 
 ---
 

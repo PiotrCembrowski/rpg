@@ -29,6 +29,22 @@
    "target": "self",
    "vfx": "guard",
    "desc": "Halves damage taken until his next turn and gains 1 Resolve."
+  },
+  {
+   "id": "lords_command",
+   "name": "Lord's Command",
+   "cost": {
+    "resolve": 1
+   },
+   "target": "all_enemies",
+   "onlyTags": [
+    "townsfolk"
+   ],
+   "showWhenTagPresent": "townsfolk",
+   "sendHomeAtOrBelowHpPct": 0.5,
+   "line": "Enough! Go home, all of you. That is an order from your lord.",
+   "vfx": "command_banner",
+   "desc": "Orders his own townsmen to stand down. Those already beaten go home."
   }
  ],
  "elira": [
@@ -134,7 +150,8 @@
     "poison",
     "burning",
     "battle_corruption",
-    "dirge"
+    "dirge",
+    "bleeding"
    ],
    "target": "ally",
    "vfx": "absolution",

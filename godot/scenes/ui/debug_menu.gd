@@ -43,6 +43,7 @@ func _ready() -> void:
 	_build_living()
 	_build_water()
 	_build_thief()
+	_build_humans()
 	_refresh()
 	teleport.grab_focus()
 
@@ -311,6 +312,53 @@ func _build_thief() -> void:
 	v.add_child(view)
 	_button(v, "New night (clear thief_gone_tonight)", func() -> void:
 		GameState.clear_flag(ThiefRules.FLAG_GONE)
+		_refresh())
+
+
+## Bandits and hooligans (humans prompt §6).
+func _build_humans() -> void:
+	var v := _page("Humans")
+	var w2: Dictionary = Data.doc("world2")
+	var pools: Dictionary = HumanRules.bandits(w2).get("pools", {})
+	for dg: String in pools:
+		for form: Variant in pools[dg]:
+			var ids: Array = form
+			_button(v, "Bandits d%s: %s" % [dg, ", ".join(PackedStringArray(ids))], func() -> void:
+				_go({"battle": {"enemies": ids, "arena": HumanRules.arena(w2), "bandits": true,
+					"intro": HumanRules.intro(w2, Fx.rng)}, "return": Router.current_target}))
+	var g: Dictionary = HumanRules.town_cfg().get("gangByNight", {})
+	var gangs: Array = []
+	for k: String in g:
+		if k.ends_with("+"):
+			gangs.append_array(g[k])
+		else:
+			gangs.append(g[k])
+	for gang: Variant in gangs:
+		var ids2: Array = gang
+		_button(v, "Brawl: %s" % ", ".join(PackedStringArray(ids2)), func() -> void:
+			_go({"battle": {"enemies": ids2, "arena": "ashford_street", "banner": str(HumanRules.town_cfg().get("banner", ""))},
+				"return": Router.current_target}))
+	for gang2: Variant in gangs:
+		var ids3: Array = gang2
+		_button(v, "Spawn gang (Ashford): %s" % ", ".join(PackedStringArray(ids3)), func() -> void:
+			var here: Node = Router.current
+			if here is BakedScene and (here as BakedScene).scene_id == "ashford":
+				(here as BakedScene).spawn_gang(true, ids3)
+				close()
+			else:
+				_go({"scene": "ashford", "spawn": "storeroom_door", "gang": true}))
+	_button(v, "Force the brawler's stumble (next action)", func() -> void:
+		var here: Node = Router.current
+		if here is BattlePlace:
+			(here as BattlePlace).state.force_stagger = true
+			close())
+	var roads := CheckButton.new()
+	roads.text = "Show bandit roads (world map)"
+	roads.button_pressed = Debug.show_bandit_roads
+	roads.toggled.connect(func(on: bool) -> void: Debug.show_bandit_roads = on)
+	v.add_child(roads)
+	_button(v, "New night (clear hooligans_gone_tonight)", func() -> void:
+		GameState.clear_flag(HumanRules.FLAG_GONE)
 		_refresh())
 
 

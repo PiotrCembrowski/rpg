@@ -2,7 +2,9 @@ class_name LootMarks
 extends Node2D
 ## Over each enemy on the battle stage (the vfx layer): the items he has stolen (their 16×16
 ## icons, side by side, floating with a 1 px bob) and, while he winds up Smoke and Run, the
-## fleeing mark. Whole pixels; redrawn every frame from the battle state.
+## fleeing mark; a wind-up (Sundering Chop, Aimed Shot) and Another Round's +30% the same way.
+## Over a hero an Aimed Shot is locked on: the red crosshair. Whole pixels; redrawn every frame
+## from the battle state.
 
 const BOB_PERIOD_S: float = 0.5
 const GAP: int = 2
@@ -38,18 +40,27 @@ func _draw() -> void:
 			var tex: Texture2D = ItemBook.icon(state.item_def(id))
 			if tex != null:
 				icons.append(tex)
-		if c.has_status("fleeing"):
-			icons.append(StatusIcons.icon("fleeing"))
-		if icons.is_empty():
-			continue
-		var top: Rect2 = a.target_box()
-		var w: int = 0
-		for t: Texture2D in icons:
-			w += int(t.get_width()) + GAP
-		w -= GAP
-		var x: int = roundi(top.get_center().x) - w / 2
-		var y: int = roundi(top.position.y) - 20 + bob
-		for t: Texture2D in icons:
-			var h: int = int(t.get_height())
-			draw_texture(t, Vector2(x, y + (16 - h) / 2))
-			x += int(t.get_width()) + GAP
+		for st: String in ["fleeing", "winding", "another_round"]:
+			if c.has_status(st):
+				icons.append(StatusIcons.icon(st))
+		_row(a, icons, bob)
+	for h: Combatant in state.heroes(true):
+		var ha: BattleActor = stage.actors.get(h.id)
+		if ha != null and h.has_status("aimed"):
+			_row(ha, [StatusIcons.icon("aimed")], 0)
+
+
+func _row(a: BattleActor, icons: Array, bob: int) -> void:
+	if icons.is_empty():
+		return
+	var top: Rect2 = a.target_box()
+	var w: int = 0
+	for t: Texture2D in icons:
+		w += int(t.get_width()) + GAP
+	w -= GAP
+	var x: int = roundi(top.get_center().x) - w / 2
+	var y: int = roundi(top.position.y) - 20 + bob
+	for t: Texture2D in icons:
+		var h: int = int(t.get_height())
+		draw_texture(t, Vector2(x, y + (16 - h) / 2))
+		x += int(t.get_width()) + GAP

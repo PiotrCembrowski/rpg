@@ -48,8 +48,8 @@ func layer(n: String) -> Node2D:
 ## the graveyard with green-grey water fog until a riverbank arena exists).
 func setup(arena: String, variant: Dictionary = {}) -> void:
 	var dir: String = "res://assets/battle/arena/"
-	# An arena with no art yet (ashford_street, the Thief's) falls back to the graveyard.
-	# TODO(design): a town-street arena.
+	# An arena with no art yet (ashford_street: the Thief's and the hooligans'; road: the
+	# bandits') falls back to the graveyard. TODO(design): town-street and road arenas.
 	if not BattleData.ARENAS.has(arena) or not ResourceLoader.exists(dir + "%s_fog.png" % arena):
 		arena = "graveyard"
 	_sprite(layer("bg"), load(BattleData.ARENAS.get(arena, dir + "graveyard_bg.png")) as Texture2D)

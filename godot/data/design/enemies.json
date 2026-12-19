@@ -1,5 +1,5 @@
 {
- "note": "Internal values (not 1-10 ratings). types: slash, pierce, blunt, holy, magic. weak/resist lists are damage types.",
+ "note": "Internal values (not 1-10 ratings). types: slash, pierce, blunt, holy, magic. weak/resist lists are damage types. Humans (thief, bandits, hooligans): tags include \"human\", unholy false; \"townsfolk\" (Lord's Command, Lose Heart) or \"bandit\". prefersRow \"back\": the enemy takes a back slot when a formation is placed. Action windup: a one-turn wind-up (the tell, then the blow next turn), broken by breakWith (interruptsChannel, stunned, dominated). thenReload: the next turn is the auto action \"reload\". passives: gang_up (bonusPct), lose_heart (fleeChancePerTurn), stagger (chance).",
  "skeleton": {
   "name": "Skeleton",
   "hp": 56,
@@ -79,6 +79,7 @@
    "blunt"
   ],
   "xp": 22,
+  "prefersRow": "back",
   "actions": [
    {
     "id": "shadow_bolt",
@@ -271,6 +272,205 @@
   "vfx": {
    "attack": "lunge_right_30",
    "hit": "blood_small",
+   "death": "collapse"
+  }
+ },
+ "bandit": {
+  "name": "Road Bandit",
+  "hp": 288,
+  "attack": 91,
+  "defense": 16,
+  "speed": 4,
+  "faith": 1,
+  "unholy": false,
+  "tags": [
+   "human",
+   "bandit"
+  ],
+  "weak": [],
+  "resist": [],
+  "xp": 18,
+  "actions": [
+   {
+    "id": "cleave",
+    "name": "Cleave",
+    "type": "slash",
+    "power": 1.1,
+    "weight": 3,
+    "prefersFrontRow": true
+   },
+   {
+    "id": "sundering_chop",
+    "name": "Sundering Chop",
+    "type": "slash",
+    "power": 1.6,
+    "weight": 2,
+    "breaksGuard": true,
+    "breakWith": [
+     "interruptsChannel",
+     "stunned",
+     "dominated"
+    ],
+    "tell": "The bandit heaves his axe up high...",
+    "prefersFrontRow": true,
+    "windup": 1
+   },
+   {
+    "id": "roar",
+    "name": "Roar",
+    "weight": 1,
+    "status": "shaken",
+    "cooldownTurns": 3
+   }
+  ],
+  "vfx": {
+   "attack": "lunge_right_30",
+   "hit": "blood_small",
+   "death": "collapse"
+  }
+ },
+ "bandit_crossbow": {
+  "name": "Bandit Crossbowman",
+  "hp": 176,
+  "attack": 84,
+  "defense": 10,
+  "speed": 6,
+  "faith": 1,
+  "unholy": false,
+  "tags": [
+   "human",
+   "bandit"
+  ],
+  "weak": [],
+  "resist": [],
+  "xp": 16,
+  "actions": [
+   {
+    "id": "bolt",
+    "name": "Bolt",
+    "type": "pierce",
+    "power": 1.0,
+    "weight": 3
+   },
+   {
+    "id": "aimed_shot",
+    "name": "Aimed Shot",
+    "type": "pierce",
+    "power": 1.7,
+    "weight": 2,
+    "lockTargetOnWindup": true,
+    "tell": "The crossbowman takes aim at {target}...",
+    "breakWith": [
+     "interruptsChannel",
+     "stunned",
+     "dominated"
+    ],
+    "thenReload": true,
+    "prefersBackRow": true,
+    "windup": 1
+   },
+   {
+    "id": "reload",
+    "name": "Reload",
+    "auto": true,
+    "desc": "Spends the turn after an Aimed Shot cranking the bow."
+   }
+  ],
+  "vfx": {
+   "attack": "shoot_bolt",
+   "hit": "blood_small",
+   "death": "collapse"
+  },
+  "prefersRow": "back"
+ },
+ "hooligan": {
+  "name": "Hooligan",
+  "hp": 160,
+  "attack": 70,
+  "defense": 8,
+  "speed": 6,
+  "faith": 2,
+  "unholy": false,
+  "tags": [
+   "human",
+   "townsfolk"
+  ],
+  "weak": [],
+  "resist": [],
+  "xp": 8,
+  "actions": [
+   {
+    "id": "cudgel",
+    "name": "Cudgel",
+    "type": "blunt",
+    "power": 1.0,
+    "weight": 3,
+    "prefersFrontRow": true
+   }
+  ],
+  "passives": [
+   {
+    "id": "gang_up",
+    "bonusPct": 0.5
+   },
+   {
+    "id": "lose_heart",
+    "fleeChancePerTurn": 0.3
+   }
+  ],
+  "vfx": {
+   "attack": "lunge_right_30",
+   "hit": "blood_small",
+   "death": "collapse"
+  }
+ },
+ "brawler": {
+  "name": "Tavern Brawler",
+  "hp": 256,
+  "attack": 77,
+  "defense": 6,
+  "speed": 3,
+  "faith": 2,
+  "unholy": false,
+  "tags": [
+   "human",
+   "townsfolk"
+  ],
+  "weak": [],
+  "resist": [],
+  "xp": 10,
+  "prefersRow": "back",
+  "actions": [
+   {
+    "id": "broken_bottle",
+    "name": "Broken Bottle",
+    "type": "slash",
+    "power": 1.0,
+    "weight": 3,
+    "status": "bleeding",
+    "statusChance": 0.3,
+    "prefersFrontRow": true
+   },
+   {
+    "id": "another_round",
+    "name": "Another Round",
+    "weight": 2,
+    "oncePerBattle": true,
+    "healPctMaxHp": 0.2,
+    "nextHitBonusPct": 0.3,
+    "onlyBelowHpPct": 0.7
+   }
+  ],
+  "passives": [
+   {
+    "id": "stagger",
+    "chance": 0.15,
+    "desc": "Each action may stumble and do nothing."
+   }
+  ],
+  "vfx": {
+   "attack": "lunge_right_24",
+   "hit": "glass_spark",
    "death": "collapse"
   }
  }
