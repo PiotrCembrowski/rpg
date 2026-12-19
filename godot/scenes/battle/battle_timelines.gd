@@ -26,11 +26,19 @@ func _init(p: BattlePlace) -> void:
 	rng = Fx.rng
 
 
-## The timeline for one action.
-func build(actor_id: String, skill_id: String, target_ids: Array, ev: Array[Dictionary]) -> Timeline:
+## The timeline for one action. Events the rules flagged "eot" (bleeding at the end of the
+## actor's own turn) play after the action.
+func build(actor_id: String, skill_id: String, target_ids: Array, all_ev: Array[Dictionary]) -> Timeline:
 	var tl := Timeline.new()
 	var a: Combatant = state.get_c(actor_id)
-	var vfx: String = _vfx_of(a, skill_id)
+	var ev: Array[Dictionary] = []
+	var eot: Array[Dictionary] = []
+	for e: Dictionary in all_ev:
+		if bool(e.get("eot", false)):
+			eot.append(e)
+		else:
+			ev.append(e)
+	var vfx: String = _vfx_of(a, skill_id, ev)
 	var targets: Array[String] = []
 	for t: Variant in target_ids:
 		targets.append(str(t))
@@ -68,12 +76,33 @@ func build(actor_id: String, skill_id: String, target_ids: Array, ev: Array[Dict
 			_smoke_and_run(tl, a, ev)
 		"beg":
 			_beg(tl, a, ev)
+		"shoot_bolt":
+			_bolt(tl, a, targets, ev)
+		"windup":
+			_windup(tl, a, ev)
+		"reload", "stumble", "drink":
+			_self_beat(tl, a, ev, vfx)
+		"command_banner":
+			_command(tl, a, ev)
 		_:
 			_plain(tl, a, targets, ev)
+	if not eot.is_empty():
+		_end_of_turn(tl, a, eot)
 	return tl
 
 
-func _vfx_of(a: Combatant, skill_id: String) -> String:
+## Bleeding at the end of the actor's turn: the number and the HP after the action.
+func _end_of_turn(tl: Timeline, a: Combatant, eot: Array[Dictionary]) -> void:
+	var end: float = tl.length_ms
+	tl.at(end, func() -> void:
+		if eot.any(func(e: Dictionary) -> bool: return e.get("t") == "damage"):
+			ui.say(Data.text("battle.log.bleed_tick") % a.name))
+	for e: Dictionary in eot:
+		_apply_event(tl, end, e)
+	tl.hold_until(end + 550.0)
+
+
+func _vfx_of(a: Combatant, skill_id: String, ev: Array[Dictionary] = []) -> String:
 	if a.is_hero() and a.has_status("dominated"):
 		return str(state.hero_skill(a, "attack").get("vfx", ""))
 	if skill_id == "flee":
@@ -87,7 +116,17 @@ func _vfx_of(a: Combatant, skill_id: String) -> String:
 		return "smoke_and_run"
 	if skill_id == BattleState.BEG:
 		return "beg"
+	for e: Dictionary in ev:
+		match str(e.get("t", "")):
+			"stumble":
+				return "stumble"
+			"reload":
+				return "reload"
+			"windup":
+				return "windup"
 	var act: Dictionary = state.enemy_action(a, skill_id)
+	if act.has("healPctMaxHp"):
+		return "drink"
 	if act.has("vfx"):
 		return str(act["vfx"])
 	var v: Dictionary = Data.enemies().get(a.def_id, {}).get("vfx", {})
@@ -123,10 +162,15 @@ func impact(tl: Timeline, at: float, ev: Array[Dictionary], flash_color: Color =
 				col = GOLD_WHITE
 			_hit_flash(tl, when, str(e["target"]), col)
 			_knock(tl, when, str(e["target"]), nudge)
-			if tc != null and not tc.is_hero() \
-					and str(Data.enemies().get(tc.def_id, {}).get("vfx", {}).get("hit", "")) == "water_spray":
+			var hit_kind: String = "" if tc == null or tc.is_hero() \
+				else str(Data.enemies().get(tc.def_id, {}).get("vfx", {}).get("hit", ""))
+			if hit_kind == "water_spray":
 				var ta: BattleActor = _actor(tc.id)
 				tl.at(when, func() -> void: BattleVfx.water_spray(stage, ta.target_box(), rng))
+			elif hit_kind == "blood_small" or hit_kind == "glass_spark":
+				# A living man: a few 1 px sparks (blood; the brawler's bottle glints green).
+				var tb: BattleActor = _actor(tc.id)
+				tl.at(when, func() -> void: BattleVfx.hit_spark(stage, tb.target_box(), hit_kind, rng))
 		_apply_event(tl, when, e)
 
 
@@ -267,6 +311,13 @@ func death(tl: Timeline, at: float, id: String) -> void:
 			a.feet = base_feet + Vector2(0, roundf(8.0 * p))
 			a.set_dissolve(p, 0))
 		return
+	if mode == "collapse":
+		# A living man falls: the body drops 6 px over 0.4 s, then a Bayer fade. No ash.
+		var base_feet2: Vector2 = a.feet
+		tl.add(at + 66.0, 400.0, func(p: float) -> void:
+			a.feet = base_feet2 + Vector2(0, roundi(6.0 * Timeline.ease_in_quad(p))))
+		tl.add(at + 466.0, 350.0, func(p: float) -> void: a.set_dissolve(p, 0))
+		return
 	tl.add(at + 66.0, 600.0, func(p: float) -> void: a.set_dissolve(p, 1 if mode == "fade_up" else 0))
 
 
@@ -289,6 +340,21 @@ func _say_use(a: Combatant, skill_name: String, ev: Array[Dictionary]) -> void:
 			"beg":
 				line = "%s: %s" % [a.name, BattleUI.gold(str(e["line"]))]
 				continue
+			"windup":
+				if not str(e.get("tell", "")).is_empty():
+					line = "%s: %s" % [a.name, BattleUI.gold(str(e["tell"]))]
+				else:
+					line = Data.text("battle.log.windup") % a.name
+				continue
+			"reload":
+				line = Data.text("battle.log.reload") % a.name
+				continue
+			"stumble":
+				line = Data.text("battle.log.stumble") % a.name
+				continue
+			"command":
+				line = "%s: %s" % [a.name, BattleUI.gold(str(e["line"]))]
+				continue
 		var c: Combatant = state.get_c(str(e.get("target", "")))
 		if c == null:
 			continue
@@ -303,6 +369,8 @@ func _say_use(a: Combatant, skill_name: String, ev: Array[Dictionary]) -> void:
 			"interrupted":
 				if bool(e.get("flee", false)):
 					line += " " + Data.text("battle.log.flee_broken") % c.name
+				elif bool(e.get("blow", false)):
+					line += " " + Data.text("battle.log.windup_broken") % c.name.to_lower()
 				else:
 					line += " " + Data.text("battle.log.interrupted") % c.name.to_lower()
 			"recovered":
@@ -320,15 +388,19 @@ func _say_use(a: Combatant, skill_name: String, ev: Array[Dictionary]) -> void:
 						line += " " + Data.text("battle.log.not_possessed")
 					_:
 						line += " " + Data.text("battle.log.no_effect")
-			"windup":
-				line = Data.text("battle.log.windup") % a.name
+			"guard_broken":
+				line += " " + Data.text("battle.log.guard_broken") % c.name
+			"gang_up":
+				line += " " + Data.text("battle.log.gang_up") % c.name
+			"stands_firm":
+				line += " " + Data.text("battle.log.stands_firm") % c.name
 			"miss":
 				if str(e.get("status", "")) == "dominated":
 					line += " " + Data.text("battle.log.resists") % c.name
 			"status_on":
 				if str(e.get("status", "")) == "dominated":
 					line += " " + Data.text("battle.log.dominated") % c.name
-				elif str(e.get("status", "")) in ["grasped", "ensnared", "dirge", "dazzled"] and not e.get("renewed", false):
+				elif str(e.get("status", "")) in ["grasped", "ensnared", "dirge", "dazzled", "shaken", "bleeding", "another_round"] and not e.get("renewed", false):
 					line += " " + Data.text("battle.log." + str(e["status"])) % c.name
 			"status_off":
 				if str(e.get("status", "")) == "ensnared" and ev.any(func(u: Dictionary) -> bool: return u.get("skill") == BattleState.CUT_FREE):
@@ -774,3 +846,180 @@ func mercy(ev: Array[Dictionary]) -> Timeline:
 			_apply_event(tl, 200.0, e)
 	tl.hold_until(1100.0)
 	return tl
+
+
+# --- bandits and hooligans ---------------------------------------------------------------------
+
+## The crossbowman: a bolt from the crossbow's tip (sprite-local 110,44) to the target box centre
+## in 150 ms, then the impact.
+func _bolt(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictionary]) -> void:
+	var me: BattleActor = _actor(a.id)
+	var name_: String = _use_name(ev)
+	tl.at(0.0, func() -> void:
+		_say_use(a, name_, ev)
+		Audio.sfx("arrow_release"))
+	var hit_id: String = _first_target(targets)
+	for e: Dictionary in ev:
+		if e.get("t", "") == "redirect":
+			hit_id = str(e["to"])
+	var tgt: BattleActor = _actor(hit_id)
+	if me == null or tgt == null:
+		impact(tl, 200.0, ev)
+		tl.hold_until(800.0)
+		return
+	var bolt := BattleVfx.Arrow.new()
+	tl.at(80.0, func() -> void:
+		var f: Vector2i = me.draw_feet()
+		bolt.a = Vector2(f) - BattleActor.ANCHOR + Vector2(110, 44)
+		bolt.b = tgt.target_box().get_center()
+		stage.layer("vfx").add_child(bolt))
+	tl.add(80.0, 150.0, func(p: float) -> void:
+		bolt.p = p
+		bolt.queue_redraw()
+		if p >= 1.0:
+			bolt.queue_free())
+	impact(tl, 230.0, ev)
+	tl.hold_until(850.0)
+
+
+## A wind-up (Sundering Chop, Aimed Shot): the tell; he draws back 4 px and holds. The wind-up
+## mark (and an Aimed Shot's crosshair on its target) come up with it.
+func _windup(tl: Timeline, a: Combatant, ev: Array[Dictionary]) -> void:
+	var me: BattleActor = _actor(a.id)
+	var name_: String = _use_name(ev)
+	tl.at(0.0, func() -> void: _say_use(a, name_, ev))
+	tl.add(0.0, 250.0, func(p: float) -> void:
+		if me != null:
+			me.offset.x = -4.0 * Timeline.ease_out_quad(p))
+	for e: Dictionary in ev:
+		_apply_event(tl, 250.0, e)
+	tl.add(650.0, 200.0, func(p: float) -> void:
+		if me != null:
+			me.offset.x = -4.0 * (1.0 - p))
+	tl.hold_until(900.0)
+
+
+## Turns that hit no one: Reload (a 1 px crank, twice), a stumble (a lurch forward and down),
+## Another Round (he drinks: a 1 px tilt back, the heal).
+func _self_beat(tl: Timeline, a: Combatant, ev: Array[Dictionary], kind: String) -> void:
+	var me: BattleActor = _actor(a.id)
+	var name_: String = _use_name(ev)
+	tl.at(0.0, func() -> void: _say_use(a, name_, ev))
+	match kind:
+		"reload":
+			for k: int in 2:
+				tl.at(150.0 + 220.0 * k, func() -> void:
+					if me != null:
+						me.offset.y = 1.0)
+				tl.at(260.0 + 220.0 * k, func() -> void:
+					if me != null:
+						me.offset.y = 0.0)
+		"stumble":
+			tl.add(0.0, 300.0, func(p: float) -> void:
+				if me != null:
+					me.offset = Vector2(roundf(5.0 * sin(p * PI)), roundf(2.0 * sin(p * PI))))
+			tl.at(300.0, func() -> void:
+				if me != null:
+					me.offset = Vector2.ZERO)
+		"drink":
+			tl.add(0.0, 300.0, func(p: float) -> void:
+				if me != null:
+					me.offset.x = -roundf(2.0 * sin(p * PI)))
+	for e: Dictionary in ev:
+		_apply_event(tl, 300.0, e)
+	tl.hold_until(800.0)
+
+
+## Lord's Command: Aldric's line; a 2-frame gold flash on him; a gold "!" over every townsman it
+## sends home (those who stand firm get none); they drop their weapons and walk off left
+## together (0.6 s at most).
+func _command(tl: Timeline, a: Combatant, ev: Array[Dictionary]) -> void:
+	var me: BattleActor = _actor(a.id)
+	var name_: String = _use_name(ev)
+	var sent: Array[String] = []
+	for e: Dictionary in ev:
+		if e.get("t", "") == "sent_home":
+			sent.append(str(e["target"]))
+	tl.at(0.0, func() -> void:
+		_say_use(a, name_, ev)
+		ui.banner.show_text(name_)
+		ui.banner.modulate.a = 1.0
+		Audio.sfx("holy_chime"))
+	var frame_ms: float = 1000.0 / 30.0
+	tl.at(60.0, func() -> void:
+		if me != null:
+			me.flash(BattleVfx.HOLY, 1.0))
+	tl.at(60.0 + frame_ms, func() -> void:
+		if me != null:
+			me.flash(BattleVfx.HOLY, 0.5))
+	tl.at(60.0 + 2.0 * frame_ms, func() -> void:
+		if me != null:
+			me.unflash())
+	for e: Dictionary in ev:
+		var tid: String = str(e.get("target", ""))
+		if e.get("t", "") == "sent_home" and _actor(tid) != null:
+			var ta: BattleActor = _actor(tid)
+			tl.at(160.0, func() -> void: ui.number(ta.target_box(), "!", "holy"))
+	if not sent.is_empty():
+		tl.at(450.0, func() -> void:
+			var names: Array[String] = []
+			for id: String in sent:
+				names.append(state.get_c(id).name)
+			var line: String = Data.text("battle.log.sent_home") % names[0] if names.size() == 1 \
+				else Data.text("battle.log.sent_home_many") % _join(names)
+			var firm: Array[String] = []
+			for e: Dictionary in ev:
+				if e.get("t", "") == "stands_firm":
+					firm.append(state.get_c(str(e["target"])).name)
+			if not firm.is_empty():
+				line += " " + Data.text("battle.log.stands_firm") % _join(firm)
+			ui.say(line))
+	for id: String in sent:
+		var ta: BattleActor = _actor(id)
+		if ta == null:
+			continue
+		tl.at(450.0, func() -> void:
+			ta.idle_on = false
+			ta.die())
+		tl.add(450.0, 600.0, func(p: float) -> void:
+			ta.offset.x = -roundf(36.0 * p)
+			ta.set_dissolve(maxf(0.0, (p - 0.4) / 0.6), 0))
+	for e: Dictionary in ev:
+		if not (e.get("t", "") in ["sent_home", "stands_firm", "command"]):
+			_apply_event(tl, 450.0, e)
+	tl.at(1000.0, func() -> void: ui.banner.visible = false)
+	tl.hold_until(1150.0)
+
+
+## Lose Heart, at the start of his turn: the line, a 1 px dust puff, and he runs off left with
+## a Bayer fade (0.5 s).
+func run_off(ev: Array[Dictionary]) -> Timeline:
+	var tl := Timeline.new()
+	for e: Dictionary in ev:
+		if e.get("t", "") != "ran_off":
+			continue
+		var c: Combatant = state.get_c(str(e["actor"]))
+		var me: BattleActor = _actor(c.id)
+		tl.at(0.0, func() -> void:
+			ui.say(Data.text("battle.log.ran_off") % c.name)
+			if me != null:
+				var f: Vector2i = me.draw_feet()
+				BattleVfx.dust_puff(stage, Vector2(f), rng)
+				me.idle_on = false
+				me.die())
+		tl.add(0.0, 500.0, func(p: float) -> void:
+			if me != null:
+				me.offset.x = -roundf(48.0 * Timeline.ease_in_quad(p))
+				me.set_dissolve(maxf(0.0, (p - 0.3) / 0.7), 0))
+	for e: Dictionary in ev:
+		if e.get("t", "") != "ran_off":
+			_apply_event(tl, 100.0, e)
+	tl.hold_until(900.0)
+	return tl
+
+
+## "Aldric and Garron", "A, B and C".
+func _join(names: Array[String]) -> String:
+	if names.size() <= 1:
+		return "".join(names)
+	return ", ".join(names.slice(0, names.size() - 1)) + " " + Data.text("battle.log.and", "and") + " " + names[-1]

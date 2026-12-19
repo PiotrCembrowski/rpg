@@ -1,0 +1,103 @@
+{
+ "note": "Hooligan gangs in Ashford. Coordinates in Ashford world units (32 = 1 m); positions are offsets from the spawn named in 'anchor'.",
+ "scene": "ashford",
+ "anchor": "tavern_door",
+ "appears": {
+  "timeOfDay": [
+   "night",
+   "midnight"
+  ],
+  "fromNight": 2,
+  "onceEachNight": true,
+  "notWhileFlag": "hooligans_gone_tonight",
+  "afterFlag": "prologue_done",
+  "note": "night index: 1 on the prologue night, one more each dawn (ThiefRules.night_index, flag thief_dawns). notWhileFlag: set after any meeting (talked down, a fight); cleared at 06:00."
+ },
+ "sprites": {
+  "hooligan": "res://assets/sprites/npc/npc_hooligan.png",
+  "brawler": "res://assets/sprites/npc/npc_brawler.png"
+ },
+ "standOffsets": [
+  [
+   -60,
+   70
+  ],
+  [
+   0,
+   40
+  ],
+  [
+   60,
+   90
+  ]
+ ],
+ "gangByNight": {
+  "2": [
+   "hooligan",
+   "hooligan"
+  ],
+  "3": [
+   "hooligan",
+   "hooligan",
+   "brawler"
+  ],
+  "4+": [
+   [
+    "hooligan",
+    "hooligan",
+    "hooligan"
+   ],
+   [
+    "hooligan",
+    "hooligan",
+    "brawler"
+   ]
+  ]
+ },
+ "radii": {
+  "warnUnits": 192,
+  "chargeUnits": 112,
+  "talkUnits": 192
+ },
+ "chargeIfRunningWithin": 192,
+ "chargeSpeedMult": 0.9,
+ "barks": [
+  "Oi! Who's there?",
+  "Back off, this is our street tonight.",
+  "Another step and you'll get the club."
+ ],
+ "talk": {
+  "recognise": "Who're you to tell us— oh. My lord.",
+  "choices": [
+   {
+    "text": "Go home, all of you. That is an order.",
+    "result": "sent_home",
+    "unlessMember": "brawler",
+    "refuseLine": "Lord or no lord, I'm not done drinking!"
+   },
+   {
+    "text": "Have it your way.",
+    "result": "fight"
+   }
+  ],
+  "sentHomeLine": "Aye, my lord. Sorry, my lord."
+ },
+ "barkEverySec": 4.0,
+ "idle": {
+  "bobSecRange": [
+   0.6,
+   0.9
+  ],
+  "clubRaiseEverySec": [
+   3.0,
+   6.0
+  ],
+  "clubRaiseSec": 0.3
+ },
+ "banner": "Brawl!",
+ "arena": {
+  "id": "ashford_street",
+  "fallback": "graveyard",
+  "note": "TODO(design): a town-street arena; until it exists the battle uses the fallback"
+ }
+}

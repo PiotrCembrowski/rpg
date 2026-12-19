@@ -374,6 +374,118 @@
     122,
     125
    ]
+  },
+  "bandit": {
+   "file": "res://assets/battle/sprites/bandit.png",
+   "faces": "right",
+   "bounds": [
+    28,
+    10,
+    119,
+    125
+   ],
+   "lights": [],
+   "portrait": {
+    "file": "res://assets/battle/portraits/bandit.png",
+    "crop": [
+     64,
+     16,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 54,
+   "floats": false,
+   "targetBox": [
+    28,
+    10,
+    119,
+    125
+   ]
+  },
+  "bandit_crossbow": {
+   "file": "res://assets/battle/sprites/bandit_crossbow.png",
+   "faces": "right",
+   "bounds": [
+    35,
+    17,
+    111,
+    125
+   ],
+   "lights": [],
+   "portrait": {
+    "file": "res://assets/battle/portraits/bandit_crossbow.png",
+    "crop": [
+     65,
+     22,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 46,
+   "floats": false,
+   "targetBox": [
+    35,
+    17,
+    111,
+    125
+   ]
+  },
+  "hooligan": {
+   "file": "res://assets/battle/sprites/hooligan.png",
+   "faces": "right",
+   "bounds": [
+    27,
+    0,
+    104,
+    125
+   ],
+   "lights": [],
+   "portrait": {
+    "file": "res://assets/battle/portraits/hooligan.png",
+    "crop": [
+     71,
+     17,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 46,
+   "floats": false,
+   "targetBox": [
+    27,
+    0,
+    104,
+    125
+   ]
+  },
+  "brawler": {
+   "file": "res://assets/battle/sprites/brawler.png",
+   "faces": "right",
+   "bounds": [
+    36,
+    18,
+    121,
+    125
+   ],
+   "lights": [],
+   "portrait": {
+    "file": "res://assets/battle/portraits/brawler.png",
+    "crop": [
+     70,
+     22,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 50,
+   "floats": false,
+   "targetBox": [
+    36,
+    18,
+    121,
+    125
+   ]
   }
  },
  "note_targetBox": "targetBox = body area for brackets and hit sparks (weapons excluded where they stick out). Sprite-local pixels, x0,y0,x1,y1.",

@@ -5,7 +5,8 @@ extends Place
 ##   {"battle": encounter id | "demo", "return": target}
 ##   {"battle": {"enemies": [enemy ids], "arena": arena id}, "return": target} (world-map encounters;
 ##   the ids are placed by World2Rules.formation_slots); "ambush": true (the Thief caught
-##   unseen) gives every hero a turn before any enemy
+##   unseen) gives every hero a turn before any enemy; "banner": text (the hooligans' "Brawl!")
+##   and "intro": a log line (a bandit's threat) at the start
 ## Capture and debug keys: "ui": false (no UI), "active": hero id (that hero's command
 ## phase without advancing the timeline), "strike_ms": n (Oath Strike paused at n ms),
 ## "seed": n.
@@ -19,6 +20,9 @@ var timelines: BattleTimelines
 ## Stolen items and the fleeing mark over the enemies (the Thief).
 var loot_marks: LootMarks
 var ambush: bool = false
+## Shown once at the start: a banner ("Brawl!") and a log line (the bandits' intro).
+var start_banner: String = ""
+var start_line: String = ""
 var _force_mercy_at_start: bool = false
 var encounter: Dictionary = {}
 var _tl: Timeline = null
@@ -44,6 +48,8 @@ func enter(t: Dictionary) -> void:
 		encounter = {"name": enemy_names(f.get("enemies", [])), "arena": str(f.get("arena", "graveyard")),
 			"variant": f.get("variant", {}), "slots": World2Rules.formation_slots(f.get("enemies", []))}
 		ambush = bool(f.get("ambush", false))
+		start_banner = str(f.get("banner", ""))
+		start_line = str(f.get("intro", ""))
 		if bool(f.get("force_mercy", false)):
 			_force_mercy_at_start = true
 	elif enc_id == "demo":
@@ -163,6 +169,8 @@ func _run() -> void:
 	bui.show_turns(state.turn_preview(7), false)
 	if ambush:
 		await _ambush_banner()
+	elif not start_banner.is_empty() or not start_line.is_empty():
+		await _start_banner()
 	while state.outcome.is_empty() and is_inside_tree():
 		var turn: Dictionary = state.next_turn()
 		if turn.is_empty():
@@ -171,7 +179,10 @@ func _run() -> void:
 		_show_turn(a, true)
 		var start_ev: Array[Dictionary] = []
 		start_ev.assign(turn["events"])
-		if _has_visible(start_ev):
+		if start_ev.any(func(e: Dictionary) -> bool: return e.get("t") == "ran_off"):
+			# Lose Heart: he runs instead of acting.
+			await play(timelines.run_off(start_ev))
+		elif _has_visible(start_ev):
 			var tl0 := Timeline.new()
 			for e: Dictionary in start_ev:
 				timelines._apply_event(tl0, 100.0, e)
@@ -229,6 +240,17 @@ func _ambush_banner() -> void:
 	bui.banner.visible = false
 
 
+## A fight's opening words: the hooligans' "Brawl!" banner, a bandit's threat in the log.
+func _start_banner() -> void:
+	if not start_line.is_empty():
+		bui.say(BattleUI.gold(start_line))
+	if not start_banner.is_empty():
+		bui.banner.show_text(start_banner)
+		bui.banner.modulate.a = 1.0
+	await get_tree().create_timer(0.9, false).timeout
+	bui.banner.visible = false
+
+
 ## The Thief begs (BattleState.pending_mercy): the battle waits for the hero's choice.
 func _mercy() -> void:
 	var foe: Combatant = state.get_c(state.pending_mercy)
@@ -270,6 +292,7 @@ func _finish() -> void:
 		"win":
 			level_results = state.finish_victory(GameState.party, GameState.inventory)
 			var found: Array[String] = ThiefRules.after_battle(state, GameState)
+			HumanRules.after_battle(state, GameState)
 			bui.say(" ".join([Data.text("battle.log.victory") % state.xp_total] + found))
 			var v := VictoryPanel.new()
 			v.xp = state.xp_total
@@ -284,12 +307,15 @@ func _finish() -> void:
 			GameState.busy_reason = ""
 			GameState.changed.emit()
 			Router.go(back)
-		"escaped":
+		"escaped", BattleState.OUTCOME_SCATTERED:
 			# The last Thief ran with what he held: no victory, no fanfare. EXP only for any
 			# who fell before he went.
 			level_results = state.finish_victory(GameState.party, GameState.inventory)
 			var found2: Array[String] = ThiefRules.after_battle(state, GameState)
-			bui.say(" ".join([Data.text("battle.log.escaped_end")] + found2))
+			HumanRules.after_battle(state, GameState)
+			# The townsfolk all ran or went home: "The crowd scatters." Also no fanfare.
+			var end_key: String = "battle.log.scattered_end" if state.outcome == BattleState.OUTCOME_SCATTERED else "battle.log.escaped_end"
+			bui.say(" ".join([Data.text(end_key)] + found2))
 			await get_tree().create_timer(1.2, false).timeout
 			if Progression.anyone_levelled(level_results):
 				var lp2 := LevelUpPanel.new(level_results, state.progression)
@@ -301,6 +327,7 @@ func _finish() -> void:
 		"fled":
 			state.write_back(GameState.party, GameState.inventory)
 			ThiefRules.after_battle(state, GameState)
+			HumanRules.after_battle(state, GameState)
 			bui.say(Data.text("battle.log.fled"))
 			await get_tree().create_timer(0.6, false).timeout
 			GameState.busy_reason = ""

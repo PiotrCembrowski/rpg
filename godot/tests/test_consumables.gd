@@ -94,8 +94,8 @@ func test_bad_consumable_data_is_reported() -> void:
 
 func test_effect_text_comes_from_the_numbers() -> void:
 	var book := ItemBook.from_data()
-	assert_eq(ItemBook.effect_text(book.def("health_potion")), "Restores 50 HP.")
-	assert_eq(ItemBook.effect_text(book.def("greater_health_potion")), "Restores 100 HP.")
+	assert_eq(ItemBook.effect_text(book.def("health_potion")), "Restores 50 HP. Removes Bleeding.")
+	assert_eq(ItemBook.effect_text(book.def("greater_health_potion")), "Restores 100 HP. Removes Bleeding.")
 	assert_eq(ItemBook.effect_text(book.def("holy_water")),
 			"Increases Faith by 3 and magic resistance by 15% until the battle ends.")
 	assert_eq(ItemBook.effect_text(book.def("greater_holy_water")),

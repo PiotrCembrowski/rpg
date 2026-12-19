@@ -234,3 +234,38 @@ class PuddleRing:
 			if q != last and Fx.bayer(q.x, q.y) < 1.0 - k:
 				draw_rect(Rect2(Vector2(q), Vector2.ONE), WATER)
 			last = q
+
+
+# --- humans (bandits and hooligans prompt §2) -----------------------------------------------
+
+const BLOOD := Color("#8A2A24")
+const BLOOD_DARK := Color("#5A1A18")
+const GLASS := Color("#4A8A5C")
+const GLASS_LIGHT := Color("#9ACAA8")
+const DUST := Color("#8A7A62")
+const DUST_DARK := Color("#5E5444")
+
+
+## A hit on a living man: a few 1 px sparks thrown out of the target box. blood_small in dark
+## reds; glass_spark (the Tavern Brawler's bottle) the same spark in bottle greens.
+static func hit_spark(stage: BattleStage, box: Rect2, kind: String, rng: RandomNumberGenerator) -> Particles:
+	var ps := Particles.new()
+	var c: Vector2 = box.get_center()
+	var cols: Array[Color] = [GLASS_LIGHT, GLASS] if kind == "glass_spark" else [BLOOD, BLOOD_DARK]
+	for i: int in rng.randi_range(5, 8):
+		var a: float = rng.randf_range(PI * 1.1, PI * 1.9)
+		var p := Vector2(c.x + rng.randf_range(-5, 5), c.y + rng.randf_range(-12, 2))
+		ps.add(p.round(), Vector2(cos(a), sin(a)) * rng.randf_range(30.0, 80.0), cols[i % 2], rng.randf_range(0.25, 0.45))
+	stage.add_particles(ps)
+	return ps
+
+
+## A townsman runs off: a low 1 px dust puff at his feet.
+static func dust_puff(stage: BattleStage, feet: Vector2, rng: RandomNumberGenerator) -> Particles:
+	var ps := Particles.new()
+	ps.gravity = -12.0
+	for i: int in 14:
+		var p := Vector2(feet.x + rng.randf_range(-8, 8), feet.y - rng.randf_range(0, 3))
+		ps.add(p.round(), Vector2(rng.randf_range(-30, 6), -rng.randf_range(2, 14)), DUST if i % 3 else DUST_DARK, rng.randf_range(0.3, 0.55))
+	stage.add_particles(ps)
+	return ps

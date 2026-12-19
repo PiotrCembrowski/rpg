@@ -10,6 +10,9 @@ extends RefCounted
 ## (Smoke and Run) while holding loot or at or below flee.belowHpPct, and keeps running once
 ## the wind-up is on; "prefersFrontRow" (Quick Cut) like prefersBackRow; an action with
 ## cooldownTurns waits that many of his turns before it can be chosen again.
+## Bandits and hooligans: a forced next action (Reload after an Aimed Shot) comes first; "auto"
+## actions are never picked at random; oncePerBattle and onlyBelowHpPct (Another Round) gate an
+## action; an enemy with Gang Up goes for a hero another one already hit this round.
 
 const LOWEST_HP_CHANCE: float = 0.3
 
@@ -19,14 +22,17 @@ static func choose(s: BattleState, a: Combatant) -> Dictionary:
 		return {"skill": BattleState.BEG, "targets": []}
 	if wants_to_flee(a):
 		return {"skill": BattleState.SMOKE_AND_RUN, "targets": []}
+	if not a.next_action.is_empty():
+		return {"skill": a.next_action, "targets": []}
 	if a.has_status("winding"):
 		var w: Dictionary = a.statuses["winding"]
 		var wt: Combatant = s.get_c(str(w.get("target", "")))
 		if wt == null or not wt.alive():
-			wt = pick_target(s, {}, s.heroes(true))
+			var wact: Dictionary = s.enemy_action(a, str(w.get("action", "")))
+			wt = pick_target(s, {}, _row_pref(s, wact, s.heroes(true)))
 		return {"skill": str(w.get("action", "")), "targets": [wt.id] if wt != null else []}
 	var choices: Array = a.actions.filter(func(x: Dictionary) -> bool:
-		return int(a.cooldowns.get(str(x.get("id", "")), 0)) <= 0)
+		return usable(a, x))
 	if not a.last_action.is_empty():
 		choices = choices.filter(func(x: Dictionary) -> bool:
 			return not (bool(x.get("noRepeat", false)) and str(x.get("id", "")) == a.last_action))
@@ -39,6 +45,34 @@ static func choose(s: BattleState, a: Combatant) -> Dictionary:
 			var f: Array[Combatant] = s.row_of(true)
 			var b: Array[Combatant] = s.row_of(false)
 			heroes = f if f.size() >= b.size() else b
+	heroes = _row_pref(s, act, heroes)
+	if a.passives.has("gang_up"):
+		# Swarm: the hero a mate already hit this round, if one stands.
+		var hit: Array[Combatant] = []
+		for h: Combatant in s.heroes(true):
+			if s.gang_hit(a, h):
+				hit.append(h)
+		if not hit.is_empty():
+			heroes = hit
+	var t: Combatant = pick_target(s, act, heroes, bool(a.ai.get("focusLowestHpPct", false)))
+	return {"skill": str(act.get("id", "")), "targets": [t.id] if t != null else []}
+
+
+## An action the AI may pick at random now: off cooldown, not an auto action (Reload), not a
+## once-per-battle one already used, and under its onlyBelowHpPct.
+static func usable(a: Combatant, x: Dictionary) -> bool:
+	var id: String = str(x.get("id", ""))
+	if int(a.cooldowns.get(id, 0)) > 0 or bool(x.get("auto", false)):
+		return false
+	if bool(x.get("oncePerBattle", false)) and a.used_once.has(id):
+		return false
+	if x.has("onlyBelowHpPct") and a.hp_ratio() >= float(x["onlyBelowHpPct"]):
+		return false
+	return true
+
+
+## prefersFrontRow / prefersBackRow: that row while anyone stands in it.
+static func _row_pref(s: BattleState, act: Dictionary, heroes: Array[Combatant]) -> Array[Combatant]:
 	for want_front: bool in [true, false]:
 		if not bool(act.get("prefersFrontRow" if want_front else "prefersBackRow", false)):
 			continue
@@ -47,9 +81,8 @@ static func choose(s: BattleState, a: Combatant) -> Dictionary:
 			if s.is_front(h) == want_front:
 				row.append(h)
 		if not row.is_empty():
-			heroes = row
-	var t: Combatant = pick_target(s, act, heroes, bool(a.ai.get("focusLowestHpPct", false)))
-	return {"skill": str(act.get("id", "")), "targets": [t.id] if t != null else []}
+			return row
+	return heroes
 
 
 static func pick_action(actions: Array, rng: RandomNumberGenerator) -> Dictionary:

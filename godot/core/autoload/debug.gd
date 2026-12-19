@@ -19,6 +19,8 @@ var fx_freeze: bool = false
 var show_water_zone: bool = false
 ## The Thief (F1 · Thief): his vision cone and route on the Ashford map.
 var show_thief_view: bool = false
+## Bandits and hooligans (F1 · Humans): the road cells where bandits can appear, on the world map.
+var show_bandit_roads: bool = false
 var _menu: Node = null
 
 signal overlays_changed

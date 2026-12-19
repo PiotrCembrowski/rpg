@@ -2723,9 +2723,9 @@
     ],
     "onlyAtNight": true,
     "radius": 120,
-     "handChance": 0.45,
-     "rippleLifeS": 1.4,
-     "handLifeS": 1.2,
+    "handChance": 0.45,
+    "rippleLifeS": 1.4,
+    "handLifeS": 1.2,
     "desc": "Ambient warning: ripple rings and a pale hand that sinks again, in water near Aldric."
    },
    "arena": {
@@ -2745,6 +2745,76 @@
      10,
      16
     ]
+   }
+  },
+  "bandits": {
+   "note": "Bandit groups on the roads (humans prompt §4). A roll that fires while Aldric stands on a roadTerrains cell, in a region not in noRegions with danger ≥ 1, is a bandit group from pools[danger] with probability share[time of day]; otherwise the usual pool. Near water the drowned rule chooses first; the bandit rule applies to what is left.",
+   "onRoadOnly": true,
+   "roadTerrains": [
+    "road",
+    "paved"
+   ],
+   "share": {
+    "day": 0.45,
+    "dusk": 0.4,
+    "night": 0.25,
+    "midnight": 0.2
+   },
+   "noRegions": [
+    "ashford",
+    "saint_jude",
+    "greenholt",
+    "morlaine",
+    "ruins",
+    "marsh"
+   ],
+   "pools": {
+    "1": [
+     [
+      "bandit",
+      "bandit_crossbow"
+     ],
+     [
+      "bandit",
+      "bandit"
+     ]
+    ],
+    "2": [
+     [
+      "bandit",
+      "bandit",
+      "bandit_crossbow"
+     ],
+     [
+      "bandit",
+      "bandit_crossbow",
+      "bandit_crossbow"
+     ]
+    ],
+    "3": [
+     [
+      "bandit",
+      "bandit",
+      "bandit_crossbow",
+      "bandit_crossbow"
+     ],
+     [
+      "bandit",
+      "bandit",
+      "bandit",
+      "bandit_crossbow"
+     ]
+    ]
+   },
+   "intro": [
+    "Your purse or your throat, sir knight.",
+    "Well, well. A lord on the road, and no one to hear him.",
+    "Drop the sword and keep your fingers."
+   ],
+   "arena": {
+    "id": "road",
+    "fallback": "graveyard",
+    "note": "TODO(design): a road arena; until it exists the battle uses the fallback"
    }
   }
  },

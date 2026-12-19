@@ -71,7 +71,8 @@ static func validate_enemies(d: Dictionary, path: String) -> PackedStringArray:
 				if not (a.has("status") or a.has("corruption")):
 					c.num(a, "base", af)
 				c.num(a, "potency", af)
-			elif not a.has("status"):
+			elif not a.has("status") and not a.has("healPctMaxHp") and not bool(a.get("auto", false)):
+				# A blow needs its power; a drink (Another Round) or an auto action (Reload) does not.
 				c.num(a, "power", af)
 				if not DAMAGE_TYPES.has(str(a.get("type", ""))):
 					c.fail(af + ".type", "unknown damage type " + str(a.get("type", "")))
@@ -191,7 +192,11 @@ static func validate_formulas(balance: Dictionary, bpath: String, faith: Diction
 			var ch: float = b.num(sd, "chance", "statuses." + sid)
 			if ch < 0.0 or ch > 1.0:
 				b.fail("statuses.%s.chance" % sid, "must be 0..1")
-			b.num(sd, "delayPct", "statuses." + sid)
+			# A hold delays the next turn (delayPct); a wound bleeds instead (dotPctMaxHp, turns).
+			if sd.has("dotPctMaxHp"):
+				b.num(sd, "turns", "statuses." + sid)
+			else:
+				b.num(sd, "delayPct", "statuses." + sid)
 		elif str(sd.get("kind", "")) != "magic":
 			b.fail("statuses.%s.kind" % sid, "physical or magic")
 	if sts.has("ensnared"):

@@ -53,6 +53,7 @@ var kind_img: Image
 var bridge_watch := World2Rules.BridgeWatch.new()
 var _lurk_t: float = 4.0
 var _zone_overlay: Sprite2D
+var _roads_overlay: Sprite2D
 var _zone_cells: int = -1
 ## "full" / "reduced" / "off" from the target (captures), or "" to follow Settings.
 var motion_target: String = ""
@@ -319,6 +320,7 @@ func _process(delta: float) -> void:
 	if active:
 		_lurk(delta)
 	_update_zone_overlay()
+	_update_roads_overlay()
 	ripple.advance(delta, walking and hero.wade_rows > 0 and not frozen)
 	ripple.queue_redraw()
 
@@ -604,6 +606,9 @@ func ambush(bt: Dictionary = {}) -> void:
 			await _ambush_beat(bool(bt["battle"].get("bridge", false)))
 		if not is_inside_tree():
 			return
+	elif bool(bt.get("battle", {}).get("bandits", false)):
+		# Bandits step out onto the road: one of their lines, like the drowned's intro.
+		Toast.show_on(ui, str(bt["battle"].get("intro", "")))
 	_flash_rect.visible = true
 	var t: float = 0.0
 	while t < FLASH_S and is_inside_tree():
@@ -623,9 +628,20 @@ func ambush(bt: Dictionary = {}) -> void:
 ## region's pools[danger] in the graveyard arena; in the water zone (or a bridge ambush) a
 ## drowned group from encounters.water.pools with probability drownedShare[kind], in the
 ## graveyard with the riverbank fog. Danger is raised near water at night, clamped to 1–3.
+## Bandits (encounters.bandits): a fight that is not a drowned one, on a road or paved cell in an
+## allowed region, is a bandit group from bandits.pools[danger] with probability
+## bandits.share[time of day] (HumanRules.pool_choice). The near-water rule chooses first; the
+## bandit rule applies to whatever is left.
 func encounter_target(wa: Dictionary = {}, zone: bool = false, night: bool = false, bridge: bool = false) -> Dictionary:
 	var dg: int = World2Rules.water_danger(data, danger(), zone, night)
 	var water: bool = bridge or (zone and World2Rules.water_pool_choice(data, str(wa.get("kind", "")), rng.randf()) == "water")
+	if not water:
+		var region: Dictionary = World2Rules.region_at(regions, hero.sim.x, hero.sim.y)
+		var code: int = grid.terrain_at(hero.sim.x, hero.sim.y)
+		if HumanRules.pool_choice(data, region, code, TimeOfDay.phase(GameState.time_hours), rng.randf()) == "bandits":
+			return {"battle": {"enemies": HumanRules.pick_bandits(data, int(region.get("danger", 1)), rng),
+				"arena": HumanRules.arena(data), "bandits": true, "intro": HumanRules.intro(data, rng)},
+				"return": return_target()}
 	var form: Array = World2Rules.pick_formation(data, water, dg, rng)
 	var b: Dictionary = {"enemies": form, "arena": "graveyard"}
 	if water:
@@ -745,6 +761,41 @@ func _update_zone_overlay() -> void:
 			world_root.move_child(_zone_overlay, 1)
 		_zone_overlay.texture = ImageTexture.create_from_image(zone_image(n))
 	_zone_overlay.visible = true
+
+
+## F1 → Humans: the road and paved cells where a fight may be bandits (allowed regions,
+## danger ≥ 1), tinted amber. Built once.
+func _update_roads_overlay() -> void:
+	var want: bool = Debug.show_bandit_roads and not art_only
+	if not want:
+		if _roads_overlay != null:
+			_roads_overlay.visible = false
+		return
+	if _roads_overlay == null:
+		_roads_overlay = Sprite2D.new()
+		_roads_overlay.centered = false
+		_roads_overlay.name = "BanditRoads"
+		world_root.add_child(_roads_overlay)
+		world_root.move_child(_roads_overlay, 1)
+		_roads_overlay.texture = ImageTexture.create_from_image(roads_image())
+	_roads_overlay.visible = true
+
+
+func roads_image() -> Image:
+	var img := Image.create_empty(image_size.x, image_size.y, false, Image.FORMAT_RGBA8)
+	var col := Color(0.95, 0.66, 0.2, 0.55)
+	for cy: int in grid.rows:
+		for cx: int in grid.cols:
+			var code: int = grid.terrain_cell(cx, cy)
+			if not HumanRules.on_road(data, code):
+				continue
+			var wx: float = (cx + 0.5) * grid.cell
+			var wy: float = (cy + 0.5) * grid.cell
+			if not HumanRules.bandits_allowed(data, World2Rules.region_at(regions, wx, wy), code):
+				continue
+			var p: Vector2 = _cell_px(Vector2i(cx, cy))
+			img.fill_rect(Rect2i(int(p.x) - 4, int(p.y) - 2, 8, 4).intersection(Rect2i(Vector2i.ZERO, image_size)), col)
+	return img
 
 
 func zone_image(n: int) -> Image:

@@ -47,6 +47,8 @@ var _pending_talk: BakedActor = null
 var _cam_fixed: bool = false
 ## The Thief, on the Ashford map at night (null elsewhere or when he is gone for the night).
 var thief: TownThief = null
+## A hooligan gang outside the Ashen Cup at night (null elsewhere, by day, or once dealt with).
+var gang: TownGang = null
 ## The stage, camera lift and camera lag; the world map (WorldScene) sets its own.
 var stage_size: Vector2i = STAGE
 var camera_lift: float = CAMERA_LIFT
@@ -94,6 +96,7 @@ func _entered(t: Dictionary) -> void:
 	else:
 		cam_pos = clamp_camera(_camera_target())
 	spawn_thief(bool(t.get("thief", false)))
+	spawn_gang(bool(t.get("gang", false)))
 	if _altar_beat_due():
 		_altar_beat.call_deferred()
 	_apply_camera()
@@ -232,6 +235,8 @@ func _process(delta: float) -> void:
 		_move_player(delta)
 		if thief != null and is_instance_valid(thief):
 			thief.tick(delta, Vector2(hero.sim.x, hero.sim.y))
+		if gang != null and is_instance_valid(gang) and GameState.busy_reason.is_empty():
+			gang.tick(delta, Vector2(hero.sim.x, hero.sim.y), walking and Input.is_action_pressed("run"))
 	_update_actors(delta)
 	if not _cam_fixed:
 		var k: float = 1.0 - pow(1.0 - camera_lerp, delta * 60.0)
@@ -306,6 +311,10 @@ func _update_actors(_delta: float) -> void:
 	all.append(hero)
 	if thief != null and is_instance_valid(thief) and thief.visible:
 		all.append(thief)
+	if gang != null and is_instance_valid(gang):
+		for m: TownGang.GangMember in gang.members:
+			if m.visible:
+				all.append(m)
 	all.sort_custom(func(a: BakedActor, b: BakedActor) -> bool: return a.sim.x + a.sim.y < b.sim.x + b.sim.y)
 	for i: int in all.size():
 		var a: BakedActor = all[i]
@@ -474,6 +483,9 @@ func _interact() -> void:
 	if altar_in_reach():
 		use_altar()
 		return
+	if gang_in_reach() != null:
+		talk_to_gang()
+		return
 	var who: BakedActor = npc_in_reach()
 	if who != null:
 		_face(who)
@@ -510,6 +522,8 @@ func _update_prompt() -> void:
 	var who: BakedActor = npc_in_reach()
 	if altar_in_reach():
 		text = str(ThiefRules.cfg().get("altar", {}).get("prompt", ""))
+	elif gang_in_reach() != null:
+		text = Data.text("town.hooligans.talk")
 	elif who != null:
 		text = str(Data.doc("npc_lines").get("lines", {}).get(who.preset, {}).get("name", who.preset))
 	else:
@@ -562,6 +576,71 @@ func _on_thief_escaped() -> void:
 	Toast.show_on(ui, str(ThiefRules.cfg().get("goneLine", Data.text("town.thief.gone"))))
 	thief.queue_free()
 	thief = null
+
+
+# --- the hooligans -----------------------------------------------------------------
+
+## Puts the gang outside the tavern when town_hooligans.json allows it (Ashford, night or
+## midnight, after the prologue, from night 2, not again on a night that already ended with
+## them). The gang comes from gangByNight. `force`: debug (night 2's gang when none is due).
+func spawn_gang(force: bool = false, ids: Array = []) -> TownGang:
+	if gang != null and is_instance_valid(gang):
+		return gang
+	var c: Dictionary = HumanRules.town_cfg()
+	if scene_id != str(c.get("scene", "ashford")):
+		return null
+	if not force and (not GameState.busy_reason.is_empty() \
+			or not HumanRules.can_appear(scene_id, GameState.time_hours, GameState.flags, c)):
+		return null
+	gang = TownGang.new()
+	gang.rng.randomize()
+	if ids.is_empty():
+		ids = HumanRules.gang_for_night(ThiefRules.night_index(GameState.flags), gang.rng, c)
+		if ids.is_empty():
+			ids = c.get("gangByNight", {}).get(str(int(c.get("appears", {}).get("fromNight", 2))), ["hooligan", "hooligan"])
+	add_child(gang)
+	gang.setup(self, ids, c)
+	gang.brawl.connect(_on_gang_brawl)
+	gang.gone.connect(_on_gang_gone)
+	return gang
+
+
+## A gang member Aldric can talk to (in talkUnits, facing him, before they charge), or null.
+func gang_in_reach() -> TownGang.GangMember:
+	if gang == null or not is_instance_valid(gang):
+		return null
+	return gang.talk_target(Vector2(hero.sim.x, hero.sim.y), facing)
+
+
+func talk_to_gang() -> void:
+	_cancel_order()
+	prompt.hide_prompt()
+	var result: String = await gang.talk(ui)
+	if result == "sent_home":
+		HumanRules.talked_home(GameState, gang.ids.size())
+	else:
+		_on_gang_brawl()
+
+
+## The fight: the whole gang, hooligans in front, the brawler behind while there is room.
+func _on_gang_brawl() -> void:
+	if gang == null:
+		return
+	var c: Dictionary = HumanRules.town_cfg()
+	var ids: Array = gang.ids.duplicate()
+	GameState.set_flag(HumanRules.FLAG_GONE)
+	_cancel_order()
+	prompt.hide_prompt()
+	Router.go({"battle": {"enemies": ids, "arena": str(c.get("arena", {}).get("id", "graveyard")),
+			"banner": str(c.get("banner", ""))},
+		"return": {"scene": scene_id, "position": [hero.sim.x, hero.sim.y, hero.sim.z]}})
+
+
+## Sent home: they walked off through a gate.
+func _on_gang_gone() -> void:
+	if gang != null:
+		gang.queue_free()
+	gang = null
 
 
 # --- the chapel altar (the stolen candlestick) ---------------------------------------
