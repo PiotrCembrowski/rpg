@@ -46,6 +46,8 @@ func enter(t: Dictionary) -> void:
 	_build_hero(t)
 	_build_ui()
 	FlatRoomFx.attach(self)
+	if not manor_node.is_empty() and Campaign.won("foyer") and not Fx.capture_mode:
+		preload("res://scenes/campaign/route_link.gd").new().setup(self, "house")
 	if not scene_id.is_empty():
 		GameState.mark_visited(scene_id)
 	if not manor_node.is_empty():
@@ -160,20 +162,24 @@ func _build_layers() -> void:
 
 
 func _build_props() -> void:
-	for p: Dictionary in data.get("props", []):
+	add_props(data, sorted_root, fg_props)
+
+
+static func add_props(room: Dictionary, sorted: Node2D, foreground: Node2D) -> void:
+	for p: Dictionary in room.get("props", []):
 		var holder := Node2D.new()
 		holder.name = "Prop_" + str(p["id"])
 		holder.position = Vector2(float(p["x"]), float(p["baseY"]))
 		var spr := Sprite2D.new()
 		spr.centered = false
-		spr.texture = load(JsonIO.sibling(str(data["_path"]), str(p["sprite"])))
+		spr.texture = load(JsonIO.sibling(str(room["_path"]), str(p["sprite"])))
 		spr.offset = Vector2(0, float(p["y"]) - float(p["baseY"]))
 		holder.add_child(spr)
 		holder.set_meta("prop", p)
 		if p.get("foreground", false):
-			fg_props.add_child(holder)
+			foreground.add_child(holder)
 		else:
-			sorted_root.add_child(holder)
+			sorted.add_child(holder)
 
 
 func _build_hero(t: Dictionary) -> void:
@@ -535,6 +541,20 @@ func _try_exit(e: Dictionary) -> void:
 	if not go_on:
 		_leaving = false
 		return
+	if scene_id == "chapel_square" and d.get("to") == "ashford" and Campaign.available("chapel"):
+		Router.go(Campaign.encounter("chapel", "town"), Router.FADE_FLAT_EXIT)
+		return
+	if Campaign.won("foyer"):
+		if d.get("to") == "B9" and Campaign.available("crypt"):
+			Router.go(Campaign.encounter("crypt","house"))
+			return
+		if d.get("to") == "U2" and not Campaign.won("count"):
+			if Campaign.available("count"):
+				Router.go(Campaign.encounter("count","house"))
+			else:
+				_leaving = false
+				show_examine("A blood seal bars the door. Break it in the basement.", FlatRules.polygon_bounds(e["poly"]))
+			return
 	Router.go(exit_target(d), Router.FADE_FLAT_EXIT)
 
 

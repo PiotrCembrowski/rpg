@@ -10,6 +10,7 @@ signal arrived(place: Node)
 const FADE: float = 0.25
 const FADE_FLAT_EXIT: float = 0.3
 const PLACES: Dictionary[String, String] = {
+	"campaign": "res://scenes/campaign/route.tscn",
 	"title": "res://scenes/title/title.tscn",
 	"flat": "res://scenes/explore_flat/flat_scene.tscn",
 	"baked": "res://scenes/explore_baked/baked_scene.tscn",
@@ -60,6 +61,8 @@ func _ready() -> void:
 ## Which place scene a target needs: {kind, scene_path, target (normalised)}.
 static func resolve(t: Dictionary) -> Dictionary:
 	var out: Dictionary = t.duplicate(true)
+	if t.has("campaign"):
+		return {"kind": "campaign", "target": out}
 	if t.has("title"):
 		return {"kind": "title", "target": out}
 	if t.has("game_over"):

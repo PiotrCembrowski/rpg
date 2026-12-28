@@ -473,5 +473,223 @@
    "hit": "glass_spark",
    "death": "collapse"
   }
+ },
+ "werewolf": {
+  "name": "Bridge Werewolf",
+  "hp": 455,
+  "attack": 72,
+  "defense": 16,
+  "speed": 10,
+  "faith": 0,
+  "unholy": false,
+  "weak": [
+   "pierce"
+  ],
+  "resist": [],
+  "xp": 106,
+  "actions": [
+   {
+    "id": "rake",
+    "type": "slash",
+    "power": 0.9,
+    "weight": 3,
+    "status": "bleeding",
+    "statusChance": 0.35
+   },
+   {
+    "id": "moon_frenzy",
+    "type": "slash",
+    "power": 0.78,
+    "weight": 3,
+    "hits": 2,
+    "windup": 1,
+    "tell": "The wolf crouches to spring...",
+    "breakWith": [
+     "interruptsChannel",
+     "stunned",
+     "dominated"
+    ]
+   }
+  ]
+ },
+ "marine_ghost": {
+  "name": "Marine Ghost",
+  "hp": 125,
+  "attack": 22,
+  "defense": 16,
+  "speed": 7,
+  "faith": 0,
+  "unholy": true,
+  "weak": [
+   "holy"
+  ],
+  "resist": [
+   "slash",
+   "pierce"
+  ],
+  "xp": 58,
+  "actions": [
+   {
+    "id": "undertow",
+    "magic": true,
+    "base": 47,
+    "potency": 7,
+    "weight": 2,
+    "stealsFaith": 1,
+    "tether": true
+   },
+   {
+    "id": "tidal_wave",
+    "magic": true,
+    "base": 28,
+    "potency": 7,
+    "weight": 2,
+    "target": "all_heroes",
+    "cooldownTurns": 2
+   }
+  ],
+  "prefersRow": "back",
+  "vfx": {
+   "death": "fade_up",
+   "attack": "glide"
+  }
+ },
+ "vampire": {
+  "name": "Vampire",
+  "hp": 181,
+  "attack": 69,
+  "defense": 20,
+  "speed": 8,
+  "faith": 0,
+  "unholy": true,
+  "weak": [
+   "holy"
+  ],
+  "resist": [
+   "slash"
+  ],
+  "xp": 66,
+  "actions": [
+   {
+    "id": "blood_feast",
+    "type": "slash",
+    "power": 1.05,
+    "weight": 3,
+    "leech": 0.55
+   },
+   {
+    "id": "night_claws",
+    "type": "slash",
+    "power": 0.62,
+    "weight": 3,
+    "hits": 2
+   }
+  ]
+ },
+ "necromancer": {
+  "name": "Count Morlaine",
+  "hp": 421,
+  "attack": 35,
+  "defense": 26,
+  "speed": 6,
+  "faith": 0,
+  "unholy": true,
+  "weak": [
+   "holy"
+  ],
+  "resist": [
+   "pierce"
+  ],
+  "xp": 150,
+  "actions": [
+   {
+    "id": "soul_drain",
+    "magic": true,
+    "base": 53,
+    "potency": 7,
+    "weight": 2,
+    "stealsFaith": 1,
+    "tether": true
+   },
+   {
+    "id": "death_knell",
+    "magic": true,
+    "base": 76,
+    "potency": 7,
+    "weight": 2,
+    "target": "all_heroes",
+    "windup": 1,
+    "breakWith": [
+     "interruptsChannel",
+     "stunned",
+     "dominated"
+    ],
+    "tell": "The Count raises his staff. Silence the bell!",
+    "cooldownTurns": 2
+   }
+  ],
+  "prefersRow": "back"
+ },
+ "zombie": {
+  "name": "Zombie",
+  "hp": 98,
+  "attack": 35,
+  "defense": 10,
+  "speed": 8,
+  "faith": 0,
+  "unholy": true,
+  "weak": [
+   "holy"
+  ],
+  "resist": [],
+  "xp": 22,
+  "actions": [
+   {
+    "id": "rend",
+    "type": "slash",
+    "power": 1.0,
+    "weight": 3
+   },
+   {
+    "id": "frenzy",
+    "type": "slash",
+    "power": 0.6,
+    "hits": 2,
+    "weight": 1
+   }
+  ],
+  "vfx": {
+   "attack": "lunge_right_30",
+   "death": "dissolve"
+  }
+ },
+ "revenant": {
+  "name": "Revenant",
+  "hp": 318,
+  "attack": 100,
+  "defense": 18,
+  "speed": 5,
+  "faith": 0,
+  "unholy": true,
+  "weak": [
+   "holy",
+   "blunt"
+  ],
+  "resist": [
+   "pierce"
+  ],
+  "xp": 54,
+  "actions": [
+   {
+    "id": "rusted_cut",
+    "type": "slash",
+    "power": 1.0,
+    "weight": 1
+   }
+  ],
+  "vfx": {
+   "attack": "lunge_right_30",
+   "death": "dissolve_bones"
+  }
  }
 }

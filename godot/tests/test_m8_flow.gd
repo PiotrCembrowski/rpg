@@ -41,7 +41,7 @@ func test_quest_log_reveals_only_done_and_current_steps() -> void:
 	assert_eq(rows[2]["kind"], "step")
 	assert_true(rows[2]["current"])
 	assert_ne(rows[3]["kind"], "step", "the later steps of the main quest stay hidden")
-	GameState.mark_visited("E1")
+	GameState.set_flag("won_chapel")
 	rows = QuestLog.entries(GameState)
 	assert_false(rows[2]["current"])
 	assert_true(rows[2]["done"])

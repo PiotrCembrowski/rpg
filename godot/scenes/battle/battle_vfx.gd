@@ -251,7 +251,9 @@ const DUST_DARK := Color("#5E5444")
 static func hit_spark(stage: BattleStage, box: Rect2, kind: String, rng: RandomNumberGenerator) -> Particles:
 	var ps := Particles.new()
 	var c: Vector2 = box.get_center()
-	var cols: Array[Color] = [GLASS_LIGHT, GLASS] if kind == "glass_spark" else [BLOOD, BLOOD_DARK]
+	var cols: Array[Color] = [BLOOD, BLOOD_DARK]
+	if kind == "glass_spark":
+		cols = [GLASS_LIGHT, GLASS]
 	for i: int in rng.randi_range(5, 8):
 		var a: float = rng.randf_range(PI * 1.1, PI * 1.9)
 		var p := Vector2(c.x + rng.randf_range(-5, 5), c.y + rng.randf_range(-12, 2))

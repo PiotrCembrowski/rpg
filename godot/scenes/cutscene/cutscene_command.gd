@@ -30,6 +30,8 @@ func skip_after_interrupt() -> bool:
 
 static func make(data: Dictionary) -> CutsceneCommand:
 	match str(data.get("cmd", "")):
+		"backdrop":
+			return CutsceneCommands.Backdrop.new(data)
 		"black":
 			return CutsceneCommands.Black.new(data)
 		"place":

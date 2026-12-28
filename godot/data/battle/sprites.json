@@ -486,6 +486,242 @@
     121,
     125
    ]
+  },
+  "vampire": {
+   "file": "res://assets/battle/sprites/vampire.png",
+   "faces": "right",
+   "bounds": [
+    8,
+    10,
+    107,
+    125
+   ],
+   "lights": [
+    {
+     "x": 69,
+     "y": 25,
+     "r": 12,
+     "color": "#FF3432",
+     "k": 0.85
+    }
+   ],
+   "portrait": {
+    "file": "res://assets/battle/portraits/vampire.png",
+    "crop": [
+     54,
+     12,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 50,
+   "floats": false,
+   "targetBox": [
+    8,
+    10,
+    107,
+    125
+   ]
+  },
+  "necromancer": {
+   "file": "res://assets/battle/sprites/necromancer.png",
+   "faces": "right",
+   "bounds": [
+    8,
+    0,
+    105,
+    125
+   ],
+   "lights": [
+    {
+     "x": 69,
+     "y": 25,
+     "r": 12,
+     "color": "#8CFFCC",
+     "k": 0.85
+    },
+    {
+     "x": 63,
+     "y": 14,
+     "r": 12,
+     "color": "#8CFFCC",
+     "k": 0.85
+    },
+    {
+     "x": 91,
+     "y": 20,
+     "r": 30,
+     "color": "#8CFFCC",
+     "k": 0.9
+    }
+   ],
+   "portrait": {
+    "file": "res://assets/battle/portraits/necromancer.png",
+    "crop": [
+     54,
+     12,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 50,
+   "floats": false,
+   "targetBox": [
+    8,
+    0,
+    105,
+    125
+   ]
+  },
+  "werewolf": {
+   "file": "res://assets/battle/sprites/werewolf.png",
+   "faces": "right",
+   "bounds": [
+    1,
+    3,
+    123,
+    126
+   ],
+   "lights": [
+    {
+     "x": 87,
+     "y": 27,
+     "r": 12,
+     "color": "#FFB037",
+     "k": 0.85
+    }
+   ],
+   "portrait": {
+    "file": "res://assets/battle/portraits/werewolf.png",
+    "crop": [
+     77,
+     16,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 50,
+   "floats": false,
+   "targetBox": [
+    1,
+    3,
+    123,
+    126
+   ]
+  },
+  "marine_ghost": {
+   "file": "res://assets/battle/sprites/marine_ghost.png",
+   "faces": "right",
+   "bounds": [
+    11,
+    8,
+    123,
+    116
+   ],
+   "lights": [
+    {
+     "x": 57,
+     "y": 29,
+     "r": 12,
+     "color": "#57FFF9",
+     "k": 0.85
+    },
+    {
+     "x": 66,
+     "y": 29,
+     "r": 12,
+     "color": "#57FFF9",
+     "k": 0.85
+    },
+    {
+     "x": 57,
+     "y": 80,
+     "r": 40,
+     "color": "#00EEEE",
+     "k": 1
+    }
+   ],
+   "portrait": {
+    "file": "res://assets/battle/portraits/marine_ghost.png",
+    "crop": [
+     51,
+     17,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 50,
+   "floats": true,
+   "targetBox": [
+    11,
+    8,
+    123,
+    116
+   ]
+  },
+  "zombie": {
+   "file": "res://assets/battle/sprites/ghoul.png",
+   "faces": "right",
+   "bounds": [
+    29,
+    30,
+    114,
+    125
+   ],
+   "lights": [],
+   "portrait": {
+    "file": "res://assets/battle/portraits/ghoul.png",
+    "crop": [
+     77,
+     29,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 46,
+   "floats": false,
+   "targetBox": [
+    29,
+    30,
+    114,
+    125
+   ]
+  },
+  "revenant": {
+   "file": "res://assets/battle/sprites/skeleton.png",
+   "faces": "right",
+   "bounds": [
+    22,
+    16,
+    102,
+    124
+   ],
+   "lights": [
+    {
+     "x": 82,
+     "y": 23,
+     "r": 6,
+     "color": "#FF5020",
+     "k": 0.6
+    }
+   ],
+   "portrait": {
+    "file": "res://assets/battle/portraits/skeleton.png",
+    "crop": [
+     66,
+     13,
+     24,
+     24
+    ]
+   },
+   "shadowWidth": 46,
+   "floats": false,
+   "targetBox": [
+    38,
+    14,
+    104,
+    125
+   ]
   }
  },
  "note_targetBox": "targetBox = body area for brackets and hit sparks (weapons excluded where they stick out). Sprite-local pixels, x0,y0,x1,y1.",

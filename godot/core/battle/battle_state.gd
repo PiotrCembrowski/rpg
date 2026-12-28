@@ -1356,7 +1356,9 @@ func _physical(a: Combatant, t: Combatant, sk: Dictionary, ev: Array[Dictionary]
 	var crit: bool = crits and rng.randf() < rules.crit_chance()
 	var dmg: int = rules.physical_damage(a.attack, power, t.defense, variance, rules.affinity_mult(aff),
 			rules.crit_mult() if crit else 1.0)
-	_land(a, t, dmg, aff, crit, false, ev)
+	var dealt := _land(a, t, dmg, aff, crit, false, ev)
+	if sk.has("leech") and dealt > 0:
+		_heal(a, a, int(dealt * float(sk.leech)), false, ev)
 
 
 func _holy(a: Combatant, t: Combatant, sk: Dictionary, ev: Array[Dictionary]) -> void:

@@ -85,6 +85,8 @@ func _load(t: Dictionary) -> void:
 
 ## After building: exits, the camera, the first frame and the location card.
 func _entered(t: Dictionary) -> void:
+	if Campaign.won("chapel") and not Fx.capture_mode:
+		preload("res://scenes/campaign/route_link.gd").new().setup(self, "town", scene_id)
 	for e: Dictionary in data.get("exits", []):
 		exits.append({"data": e, "inside": BakedRules.in_rect(e["rect"], hero.sim)})
 	GameState.mark_visited(scene_id)
@@ -734,6 +736,9 @@ func take_exit(d: Dictionary) -> void:
 	_leaving = true
 	_cancel_order()
 	prompt.hide_prompt()
+	if d.get("to") == "world" and Campaign.won("chapel"):
+		Router.go({"campaign":"town"})
+		return
 	Router.go(exit_target(d), Router.FADE)
 
 

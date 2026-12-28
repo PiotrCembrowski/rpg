@@ -124,6 +124,21 @@
    "id": "ring_of_divine_providence",
    "name": "Ring of Divine Providence",
    "autoResistFirstStatus": true
+  },
+  {
+   "id": "sun_blade",
+   "name": "Sunsteel Sword",
+   "strength": 2
+  },
+  {
+   "id": "yew_bow",
+   "name": "Yew Longbow",
+   "strength": 2
+  },
+  {
+   "id": "ash_pike",
+   "name": "Ash Pike",
+   "strength": 2
   }
  ],
  "forbidden": [

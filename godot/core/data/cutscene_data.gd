@@ -3,7 +3,7 @@ extends RefCounted
 ## Validates a cutscene script: known commands, required fields, cast and marks.
 
 const FIELDS: Dictionary = {
-	"black": [], "place": ["actor", "at"], "move": ["actor", "to"], "fade_in": ["seconds"],
+	"backdrop": ["room"], "black": [], "place": ["actor", "at"], "move": ["actor", "to"], "fade_in": ["seconds"],
 	"fade_out": ["seconds"], "caption": ["text", "seconds"], "say": ["who", "text"],
 	"choice": ["who", "options"], "spotlight": ["hotspot", "seconds"], "sfx": ["id"], "music": ["id"],
 	"title_card": ["text", "seconds"], "set_flag": ["flag"], "quest": ["id"], "control": ["actor"],

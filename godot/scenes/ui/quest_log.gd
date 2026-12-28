@@ -14,11 +14,13 @@ var box: VBoxContainer
 func _init() -> void:
 	super._init(Rect2(360, 130, 1200, 820), 0.6, Data.text("quests.title"))
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(60, 120)
+	scroll.size = Vector2(1110, 660)
+	panel.add_child(scroll)
 	box = VBoxContainer.new()
-	box.position = Vector2(60, 120)
-	box.size = Vector2(1080, 660)
 	box.add_theme_constant_override("separation", 8)
-	panel.add_child(box)
+	scroll.add_child(box)
 	var rows: Array[Dictionary] = entries(GameState)
 	if rows.is_empty():
 		_line(Data.text("quests.none"), 30, COL_DONE)
