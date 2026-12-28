@@ -100,14 +100,14 @@
    "walk3",
    "walk4"
   ],
-  "walkSpeed": 56,
+  "walkSpeed": 42,
   "runMult": 1.6,
   "radius": 3,
   "shadow": [
    9,
    3
   ],
-  "fps": 8
+  "fps": 6
  },
  "stage": {
   "size": [

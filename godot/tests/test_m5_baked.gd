@@ -315,6 +315,27 @@ func _load(t: Dictionary) -> BakedScene:
 	return _scene
 
 
+func test_street_speed_and_indoor_speed() -> void:
+	for id: String in ["ashford", "tavern"]:
+		var s: BakedScene = await _load({"scene": id})
+		var speed := 64.0 if id == "ashford" else 48.0
+		var at := Vector2(s.hero.sim.x, s.hero.sim.y)
+		Input.action_press("move_right")
+		s._move_player(0.05)
+		Input.action_release("move_right")
+		var moved := Vector2(s.hero.sim.x, s.hero.sim.y)
+		assert_almost_eq(at.distance_to(moved), speed * 0.05, 0.01, id + " walk")
+		s.path = PackedVector2Array([moved + (moved - at) * 5.0])
+		Input.action_press("run")
+		s._move_player(0.05)
+		Input.action_release("run")
+		var end := Vector2(s.hero.sim.x, s.hero.sim.y)
+		assert_almost_eq(moved.distance_to(end), speed * 1.8 * 0.05, 0.01, id + " run along path")
+		s.queue_free()
+		_scene = null
+		await get_tree().process_frame
+
+
 func test_scene_spawns_by_gate_and_by_door() -> void:
 	var s: BakedScene = await _load({"scene": "ashford", "spawn": "gate_east"})
 	var gate: Vector3 = _v3(Data.scene_json("ashford")["spawn"]["gate_east"])

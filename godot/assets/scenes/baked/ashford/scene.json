@@ -2,6 +2,7 @@
  "id": "ashford",
  "title": "Ashford",
  "kind": "exterior",
+ "walkSpeed": 64,
  "image": null,
  "size": [
   4290,

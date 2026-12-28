@@ -194,7 +194,7 @@ func test_walker_sheet() -> void:
 		assert_eq(a.frames["idle"][dir].size(), 1, dir)
 		assert_eq(a.frames["walk"][dir].size(), 4, dir)
 		assert_eq(a.frames["walk"][dir][0].get_size(), Vector2(16, 24))
-	assert_eq(a.fps, 8.0)
+	assert_eq(a.fps, 6.0)
 	assert_eq(BakedRules.sprite_top_left(Vector2(100, 200), Vector2i(16, 24), 22), Vector2i(92, 178), "round(sx − 8), round(sy − 22)")
 
 
@@ -262,13 +262,13 @@ func test_walking_speed_in_the_scene() -> void:
 	Input.action_press("move_right")
 	s._move_player(0.05)
 	var moved: float = Vector2(s.hero.sim.x, s.hero.sim.y).distance_to(at)
-	assert_almost_eq(moved, 56.0 * factor * 0.05, 0.01, "walkSpeed × terrain")
+	assert_almost_eq(moved, 42.0 * factor * 0.05, 0.01, "walkSpeed × terrain")
 	assert_eq(s.row, "right")
 	Input.action_press("run")
 	at = Vector2(s.hero.sim.x, s.hero.sim.y)
 	factor = s.grid.speed_at(at.x, at.y)
 	s._move_player(0.05)
-	assert_almost_eq(Vector2(s.hero.sim.x, s.hero.sim.y).distance_to(at), 56.0 * 1.6 * factor * 0.05, 0.01, "× runMult")
+	assert_almost_eq(Vector2(s.hero.sim.x, s.hero.sim.y).distance_to(at), 42.0 * 1.6 * factor * 0.05, 0.01, "× runMult")
 
 
 func test_a_star_prefers_the_road() -> void:

@@ -54,6 +54,7 @@ var stage_size: Vector2i = STAGE
 var camera_lift: float = CAMERA_LIFT
 var camera_lerp: float = BakedRules.CAMERA_LERP
 var body_radius: float = BakedRules.BODY_RADIUS
+var walk_speed: float = BakedRules.WALK_SPEED
 
 
 func enter(t: Dictionary) -> void:
@@ -71,6 +72,7 @@ func enter(t: Dictionary) -> void:
 func _load(t: Dictionary) -> void:
 	scene_id = str(t.get("scene", ""))
 	data = Data.scene_json(scene_id)
+	walk_speed = float(data.get("walkSpeed", BakedRules.WALK_SPEED))
 	proj = data["projection"]
 	ground_z = float(data["groundZ"])
 	image_size = Vector2i(int(data["size"][0]), int(data["size"][1]))
@@ -255,7 +257,7 @@ func _process(delta: float) -> void:
 
 func _move_player(delta: float) -> void:
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var speed: float = BakedRules.WALK_SPEED * (BakedRules.RUN_FACTOR if Input.is_action_pressed("run") else 1.0)
+	var speed: float = walk_speed * (BakedRules.RUN_FACTOR if Input.is_action_pressed("run") else 1.0)
 	var step := Vector2.ZERO
 	if v != Vector2.ZERO:
 		_cancel_order()
