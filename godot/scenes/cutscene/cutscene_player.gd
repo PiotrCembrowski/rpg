@@ -11,6 +11,7 @@ var ctx: CutsceneContext
 var overlay: CanvasLayer
 var waiting: DialogueView = null
 var choice_result: int = 0
+var backdrop: Node2D
 var spot: CanvasItem = null
 var card: Control = null
 var _skip_open: bool = false
@@ -88,6 +89,8 @@ func skip() -> void:
 
 
 func cleanup() -> void:
+	if is_instance_valid(backdrop):
+		backdrop.queue_free()
 	if spot != null and is_instance_valid(spot):
 		spot.queue_free()
 	if card != null and is_instance_valid(card):

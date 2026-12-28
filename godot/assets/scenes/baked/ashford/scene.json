@@ -948,7 +948,7 @@
    ],
    "to": "council",
    "spawn": "door",
-   "prompt": "Enter the Town Hall"
+   "prompt": "Enter Aldric’s residence"
   },
   {
    "id": "tavern_door",
@@ -1020,7 +1020,7 @@
    ],
    "to": "storeroom",
    "spawn": "door",
-   "prompt": "Enter the market store"
+   "prompt": "Enter the weapon shop"
   },
   {
    "id": "gate_church",

@@ -291,11 +291,14 @@ func _finish() -> void:
 	match state.outcome:
 		"win":
 			level_results = state.finish_victory(GameState.party, GameState.inventory)
+			if target.has("mission"):
+				back = Campaign.victory(str(target.mission), back)
 			var found: Array[String] = ThiefRules.after_battle(state, GameState)
 			HumanRules.after_battle(state, GameState)
 			bui.say(" ".join([Data.text("battle.log.victory") % state.xp_total] + found))
 			var v := VictoryPanel.new()
 			v.xp = state.xp_total
+			v.silver = Campaign.REWARD if target.has("mission") else 0
 			bui.add_child(v)
 			await bui.wait_confirm()
 			# Rewards → level-up panel (only when someone levelled) → back to the place.
@@ -351,6 +354,7 @@ func _exit_tree() -> void:
 class VictoryPanel:
 	extends Control
 	var xp: int = 0
+	var silver: int = 0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -374,6 +378,8 @@ class VictoryPanel:
 		BattleUI.panel(self, Rect2(Vector2.ZERO, size), BattleUI.GOLD, 3.0)
 		var fr: Font = BattleUI.font_r()
 		var s: String = Data.text("battle.victory_xp") % xp
+		if silver > 0:
+			s += "   ·   %d silver" % silver
 		var sw: float = fr.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 		draw_string(fr, Vector2((size.x - sw) / 2.0, 140), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, BattleUI.TEXT)
 		var c: String = Data.text("battle.continue")

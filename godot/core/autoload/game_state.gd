@@ -254,6 +254,20 @@ func from_dict(d: Dictionary) -> bool:
 	for id: String in q:
 		if quests.has(id):
 			quests[id] = q[id]
+	# Saves from before the campaign had just the road, gate and house steps.
+	var vow: Dictionary = quests.get("q_ashen_vow", {})
+	if not vow.is_empty() and not vow.steps.has("lord"):
+		if vow.state != "inactive":
+			vow.state = "active"
+			if location.get("scene_id", "") != "chapel_square":
+				flags["won_chapel"] = true
+			if location.get("kind") == "world" or location.has("manor_node"):
+				# The old map had no story checkpoints. Return to Ashford to choose a route.
+				location = {"kind":"campaign", "area":"town", "name":"Ashford"}
+		vow.steps = {}
+		for step: Dictionary in Data.quest("q_ashen_vow").steps:
+			vow.steps[step.id] = "todo"
+		QuestLogic.refresh(self)
 	aldric_resolve = str(d.get("aldric_resolve", ""))
 	_normalise_ui(d.get("ui"))
 	changed.emit()

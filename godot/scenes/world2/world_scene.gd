@@ -264,6 +264,8 @@ func _entered(t: Dictionary) -> void:
 
 
 func arrived() -> void:
+	if Campaign.cleared("town") and not Fx.capture_mode:
+		preload("res://scenes/campaign/route_link.gd").new().setup(self, "wood")
 	grace = float(data["encounters"]["graceSeconds"])
 
 
@@ -531,6 +533,9 @@ func interact() -> void:
 	if e is Dictionary:
 		_cancel_order()
 		prompt.hide_prompt()
+		if e.has("manorNode") and Campaign.won("chapel") and not Campaign.won("foyer"):
+			Router.go({"campaign":"house" if Campaign.accessible("house") else "wood"})
+			return
 		Router.go(enter_target(l, hero.sim))
 	elif l.get("panel", false):
 		_cancel_order()

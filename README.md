@@ -1,4 +1,16 @@
-# The Light and Dark
+# The Ashen Vow
+
+The playable story campaign is in **Godot**. Open `godot/project.godot` and press F5, or run `godot --path godot` after the editor has imported the assets. The project targets Godot 4.8. The campaign was tested and exported with 4.7.2, which can rewrite texture import metadata when opening the editor.
+
+Choose **New Game**. Confirm dialogue with Enter or click. After the conversation, walk out of the chapel square to defend the town. Move with WASD, arrows or click, and use E to interact. In Ashford, press **R** or click the campaign button to choose encounters and services. Town gates also open the campaign map. Use Up, Down and Enter or click a map pin or list entry. Esc opens the menu and Tab opens the journal on the campaign map.
+
+- Win battles for experience and silver. Visit **Town services** for free rest, holy water, elixirs and permanent weapon upgrades. Use the pause menu for items, party details and manual saves.
+- Either crossing opens Splitwood. Complete one continuous forest route to reach Bellhaven. Secure all three districts before leaving. Unfinished routes stay open for experience.
+- Hollow End is optional. Aim for level 7 or 8 before Morlaine House. Break the basement seal to unlock the second floor. Use **R** to return from free exploration.
+
+Run `cd godot && sh run_tests.sh` for the GUT suite and `godot --headless -- --verify-export` from that directory to check resources. Release presets include Linux, Windows Desktop and Web. Web exports require an HTTP server.
+
+## The Light and Dark (earlier browser prototype)
 
 Pixel-art RPG. TypeScript + plain Canvas 2D, built with Vite, tested with Vitest. No game engine.
 

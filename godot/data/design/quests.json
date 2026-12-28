@@ -7,28 +7,60 @@
    "steps": [
     {
      "id": "road",
-     "objective": "Follow the road to Morlaine House. Reach his gate before dusk.",
+     "objective": "Take the chapel road and defeat the dead outside.",
      "marker": {
       "world": "morlaine",
       "exit": "road_to_manor"
      },
-     "doneWhen": "visited:E1"
+     "doneWhen": "flag:won_chapel"
     },
     {
      "id": "gate",
-     "objective": "Find a way through the gate of Morlaine House.",
+     "objective": "Reach the city gate through the park and graves or over the bridge.",
      "marker": {
-      "manor": "E1"
+      "world": "morlaine"
      },
-     "doneWhen": "item:gate_key"
+     "doneWhen": "flag:crossed"
+    },
+    {
+     "id": "wood",
+     "objective": "Cross Splitwood by the high trail or the lakeshore.",
+     "marker": {
+      "world": "splitwood"
+     },
+     "doneWhen": "flag:through_wood"
+    },
+    {
+     "id": "siege",
+     "objective": "Save the three districts of Bellhaven.",
+     "marker": {
+      "world": "watchers_keep"
+     },
+     "doneWhen": "flag:city_saved"
     },
     {
      "id": "house",
-     "objective": "Enter Morlaine House after dusk.",
+     "objective": "At the fork, seek the manor or help the village. Clear the first floor.",
      "marker": {
       "manor": "G1"
      },
-     "doneWhen": "visited:G1"
+     "doneWhen": "flag:won_foyer"
+    },
+    {
+     "id": "below",
+     "objective": "Break the blood seal in the basement.",
+     "marker": {
+      "manor": "B9"
+     },
+     "doneWhen": "flag:won_crypt"
+    },
+    {
+     "id": "lord",
+     "objective": "Confront the Count on the second floor.",
+     "marker": {
+      "manor": "U2"
+     },
+     "doneWhen": "flag:won_count"
     }
    ]
   },

@@ -124,6 +124,28 @@
    "seconds": 3.0
   },
   {
+   "cmd": "backdrop",
+   "room": "manor_chapel",
+   "actors": {
+    "malachai": [
+     340,
+     206
+    ],
+    "aldric": [
+     304,
+     235
+    ],
+    "elira": [
+     263,
+     213
+    ],
+    "garron": [
+     380,
+     239
+    ]
+   }
+  },
+  {
    "cmd": "fade_in",
    "seconds": 2.0
   },
@@ -145,12 +167,7 @@
   {
    "cmd": "say",
    "who": "malachai",
-   "text": "Then half the town already knows. Look there."
-  },
-  {
-   "cmd": "spotlight",
-   "hotspot": "open_grave",
-   "seconds": 2.5
+   "text": "Then half the town already knows. Look through that window, beyond the chapel steps."
   },
   {
    "cmd": "say",
@@ -190,7 +207,7 @@
   {
    "cmd": "say",
    "who": "malachai",
-   "text": "There is a man living in the old Morlaine house, past the river. Its windows burn every night, and never by day."
+   "text": "A strange lord has taken Morlaine House, deep in Splitwood. Its windows burn every night, and never by day."
   },
   {
    "cmd": "say",
@@ -256,7 +273,7 @@
       {
        "cmd": "say",
        "who": "malachai",
-       "text": "Your sword. Your oath. And these three, if they will follow you."
+       "text": "Your sword. Your oath. And these two, if they will follow you."
       }
      ]
     }
@@ -265,7 +282,7 @@
   {
    "cmd": "say",
    "who": "malachai",
-   "text": "Whatever he is, steel alone may not be enough. I am coming with you."
+   "text": "No, my lord, I will not stay behind. Take my holy water and my prayers, or leave your sword here too."
   },
   {
    "cmd": "say",
@@ -276,6 +293,23 @@
    "cmd": "say",
    "who": "elira",
    "text": "I don't know what I believe in, Father. But I know these people. I'm coming."
+  },
+  {
+   "cmd": "fade_out",
+   "seconds": 0.45
+  },
+  {
+   "cmd": "backdrop",
+   "room": ""
+  },
+  {
+   "cmd": "fade_in",
+   "seconds": 0.45
+  },
+  {
+   "cmd": "spotlight",
+   "hotspot": "open_grave",
+   "seconds": 2.5
   },
   {
    "cmd": "move",
@@ -292,7 +326,7 @@
   {
    "cmd": "say",
    "who": "malachai",
-   "text": "Then the vow is made. God keep it with you."
+   "text": "The vow is made. Listen! They are at the chapel steps. We must clear a way into town."
   },
   {
    "cmd": "sfx",
@@ -313,7 +347,7 @@
    "cmd": "quest",
    "id": "q_ashen_vow",
    "title": "The Ashen Vow",
-   "objective": "Take the east road to Morlaine House and learn what the Count is.",
+   "objective": "Take the chapel road and defeat the dead outside.",
    "marker": "road_to_manor"
   },
   {

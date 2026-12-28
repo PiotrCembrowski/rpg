@@ -17,6 +17,8 @@ static func from_location(loc: Dictionary) -> Dictionary:
 	var kind: String = str(loc.get("kind", ""))
 	var p: Variant = loc.get("position")
 	match kind:
+		"campaign":
+			return {"campaign": loc.get("area", "town")}
 		"flat", "baked":
 			var t: Dictionary = {"scene": str(loc.get("scene_id", ""))}
 			if p is Vector3:
