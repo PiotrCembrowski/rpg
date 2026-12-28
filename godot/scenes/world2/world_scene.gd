@@ -58,7 +58,6 @@ var _zone_cells: int = -1
 ## "full" / "reduced" / "off" from the target (captures), or "" to follow Settings.
 var motion_target: String = ""
 var deadzone: Vector2 = Vector2(48, 28)
-var walk_speed: float = 56.0
 var run_mult: float = 1.6
 var _region_pending: String = ""
 var _region_t: float = 0.0

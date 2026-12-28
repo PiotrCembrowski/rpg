@@ -8,6 +8,8 @@ static func validate(d: Dictionary, c: DataCheck) -> void:
 	var path: String = str(d.get("_path", ""))
 	c.str_of(d, "id", "")
 	c.str_of(d, "title", "")
+	if c.num(d, "walkSpeed", "", true, BakedRules.WALK_SPEED) <= 0.0:
+		c.fail("walkSpeed", "must be positive")
 	var size: PackedFloat64Array = c.vec(d.get("size"), 2, "size")
 	var proj: Dictionary = c.dict(d.get("projection"), "projection")
 	c.num(proj, "ox", "projection")
