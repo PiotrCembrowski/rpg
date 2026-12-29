@@ -5,6 +5,8 @@ shader_type canvas_item;
 // flash_dither: the flash covers a Bayer share of the pixels (`flash` of them) at full colour
 // instead of mixing every pixel (the Thief's Lantern Flash: hard frames, never a smooth fade).
 
+uniform vec2 vertical_uv = vec2(0.0, 1.0);
+uniform bool spectral = false;
 uniform float flash = 0.0;
 uniform vec4 flash_color : source_color = vec4(1.0);
 uniform float dissolve = 0.0;
@@ -20,9 +22,15 @@ float bayer4(vec2 p) {
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
+	float v = (UV.y - vertical_uv.x) / vertical_uv.y;
+	vec2 step_uv = TEXTURE_PIXEL_SIZE * 2.2;
+	float edge = max(0.0, c.a - texture(TEXTURE, UV - step_uv).a);
+	c.rgb *= 1.12 - 0.22 * smoothstep(0.68,1.0,v);
+	c.rgb += edge * (spectral ? vec3(0.18,0.62,0.52) : vec3(0.38,0.29,0.16));
+	if (spectral) c.rgb += vec3(0.01,0.095,0.09) * v;
 	if (dissolve > 0.0) {
 		vec2 px = floor(UV * vec2(textureSize(TEXTURE, 0)));
-		float key = dissolve_mode == 0 ? dot(c.rgb, vec3(0.299, 0.587, 0.114)) : 1.0 - UV.y;
+		float key = dissolve_mode == 0 ? dot(c.rgb, vec3(0.299, 0.587, 0.114)) : 1.0 - v;
 		if (key * 0.85 + bayer4(px) * 0.15 < dissolve * 1.0001) discard;
 	}
 	if (flash_dither) {

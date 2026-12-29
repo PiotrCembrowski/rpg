@@ -51,13 +51,16 @@ func _text(content: String, x: int, y: int, px: int, color: Color, title := fals
 
 
 func _image(parent: Control, file: String, pos: Vector2, factor: int) -> void:
-	var art := TextureRect.new()
-	art.texture = load(file)
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	art.position = pos
-	art.scale = Vector2.ONE * factor
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(art)
+	var id := file.get_file().get_basename()
+	var tex: Texture2D = load(file)
+	var size := tex.get_size() * factor
+	if file.contains("/portraits/"):
+		tex = Paint.portrait(id, tex)
+	elif file.contains("/sprites/"):
+		tex = Paint.figure(id, tex)
+	elif file.contains("/items/"):
+		tex = Paint.icon(id,tex)
+	Paint.place_image(parent,tex,Rect2(pos,size))
 
 
 func _page(next: String, start := 0) -> void:
@@ -71,16 +74,28 @@ func _page(next: String, start := 0) -> void:
 	ui.add_child(overlay)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var chapter: Array = Campaign.CHAPTERS[area]
-	_rect(Vector2.ZERO, Vector2(1920,1080), INK)
-	_rect(Vector2(1228,56), Vector2(624,963), Color("#1b191e"))
-	_rect(Vector2(1228,56), Vector2(624,3), GOLD)
-	_rect(MAP_ORIGIN - Vector2.ONE * 3, Vector2(1126,726), Color("#92764e"))
+	var bg := Paint.place_image(overlay,Paint.sheet("title"),Rect2(0,0,1920,1080))
+	bg.modulate = Color("#404955")
+	_rect(Vector2.ZERO, Vector2(1920,1080), Color("#080d10af"))
+	var panel := Panel9.new()
+	panel.position = Vector2(1228,56)
+	panel.size = Vector2(624,963)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(panel)
 	var image := "town" if area == "ending" else area
+	var map := Paint.cell("atlas",Paint.MAPS.find(image),2,3)
+	var picture := Paint.place_image(overlay,map,Rect2(MAP_ORIGIN,Vector2(1120,720)))
 	if area == "city" and Campaign.cleared("city"):
-		image = "city_safe"
-	_image(overlay, "res://assets/campaign/%s.png" % image, MAP_ORIGIN, 2)
+		var quiet := ShaderMaterial.new()
+		quiet.shader = preload("res://shaders/aftermath.gdshader")
+		picture.material = quiet
+	var frame := Control.new()
+	frame.position = MAP_ORIGIN
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.draw.connect(func() -> void: Panel9.frame(frame, Rect2(-3,-3,1126,726),Color("#af8d56"),45))
+	overlay.add_child(frame)
 	_text("CHAPTER  " + chapter[0], 70, 36, 24, GOLD)
-	_text(chapter[1], 68, 61, 76, IVORY, true)
+	_text(chapter[1], 68, 61, 63, IVORY, true)
 	_text("Level %d     ·     %d silver" % [GameState.party.aldric.level, Campaign.silver()], 856, 97, 28, GOLD)
 	_party()
 	var objective := _text("", 1276, 883, 23, MUTED)
@@ -99,7 +114,7 @@ func _page(next: String, start := 0) -> void:
 		objective.text = "The end"
 	elif area == "house":
 		objective.text = "Level 7-8 recommended. The basement seal binds the stair to the second floor."
-	heading = _text("", 1276, 90, 50, GOLD, true)
+	heading = _text("", 1276, 90, 36, GOLD, true)
 	description = _text("", 1276, 164, 28, IVORY)
 	description.size = Vector2(536,170)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -203,14 +218,14 @@ func _rows() -> Array:
 func _patrol(fight: Dictionary) -> void:
 	var at: Vector2 = MAP_ORIGIN + fight.at * 2
 	var enemy: String = fight.party[0]
-	var files: Array = [Data.battle_sprites().sprites[enemy].file]
+	var roles := [enemy]
 	if area == "city":
-		files.append("res://assets/sprites/npc/npc_boy.png")
-	for i in files.size():
+		roles.append("boy")
+	for i in roles.size():
 		var marker := Sprite2D.new()
-		marker.texture = load(files[i])
-		marker.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		marker.scale = Vector2.ONE * (0.5 if i == 0 else 0.8)
+		marker.texture = Paint.figure(roles[i])
+		marker.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		marker.scale = Vector2.ONE * (64.0 if i == 0 else 48.0) / marker.texture.get_size()
 		marker.position = at + Vector2(-32 + 58*i, -56)
 		overlay.add_child(marker)
 		if Fx.capture_mode or Settings.motion_level == 0:
@@ -262,11 +277,11 @@ func _focus(index: int) -> void:
 		description.text = f.text
 		var x: int = 1540 - 64 * f.party.size()
 		for enemy: String in f.party:
-			var art: Dictionary = Data.battle_sprites().sprites[enemy]
-			_image(preview, art.file, Vector2(x,317), 1)
+			Paint.place_image(preview,Paint.figure(enemy),Rect2(x,317,128,128))
 			x += 128
 	elif GOODS.has(id):
 		if Campaign.WEAPONS.has(id):
+			Paint.place_image(preview,Paint.icon(id),Rect2(1492,335,106,106))
 			description.text = "Equip %s immediately. Adds 8 attack." % str(Campaign.WEAPONS[id]).capitalize()
 		else:
 			description.text = "In your pack: %d. Use from Items or during battle." % GameState.inventory.get(id, 0)

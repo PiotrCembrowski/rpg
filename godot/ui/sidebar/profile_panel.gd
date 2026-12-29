@@ -216,7 +216,7 @@ func _build_tabs() -> void:
 		b.pressed.connect(func() -> void: select_hero(id))
 		var pt: Texture2D = SideNav.portrait(id)
 		if pt != null:
-			var p := Sb.pixel_rect(pt, 2)
+			var p := Sb.pixel_rect(pt, 2, Vector2(24,24))
 			p.position = Vector2(10, 8)
 			b.add_child(p)
 		var n := Sb.label(str(Data.hero(id).get("name", id)).replace("Father ", ""), 18,
@@ -377,7 +377,7 @@ class SpriteCard:
 		var f: String = str(sp.get("file", ""))
 		if f.is_empty() or not ResourceLoader.exists(f):
 			return
-		var r := Sb.pixel_rect(load(f) as Texture2D, ProfilePanel.SPRITE_SCALE)
+		var r := Sb.pixel_rect(Paint.figure(hero,load(f)), ProfilePanel.SPRITE_SCALE, Vector2(128,128))
 		r.position = Vector2(round((size.x - r.size.x) / 2.0), round(size.y - r.size.y - 40.0))
 		add_child(r)
 		var b: Array = sp.get("bounds", [0, 0, 128, 128])

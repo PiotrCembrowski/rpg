@@ -1,5 +1,5 @@
 extends Place
-## Title screen: a 320×180 stage (6× at 1080p) with the background, the four heroes and
+## Title screen with a painted backdrop, a 320×180 logical stage and
 ## drifting ash; the title, tagline and menu in the UI layer at legacy logical ×6.
 
 const STAGE := Vector2i(320, 180)
@@ -42,22 +42,8 @@ func freeze_for_capture() -> void:
 
 
 func _build_scene() -> void:
-	var hd: Dictionary = Data.doc("heroes")
-	var bg := Sprite2D.new()
-	bg.centered = false
-	bg.texture = load("res://assets/ui/title_bg.png")
-	stage.add_to_stage(bg)
-	var shadows := TitleShadows.new()
-	stage.add_to_stage(shadows)
-	for id: Variant in hd.get("titleScreen", {}).get("drawOrder", []):
-		var h: Dictionary = Data.hero(str(id))
-		var pos := Vector2i(int(h["titleScreen"]["x"]), int(h["titleScreen"]["y"]))
-		shadows.feet.append(pos)
-		var spr := Sprite2D.new()
-		spr.centered = false
-		spr.texture = load(str(h["file"]))
-		spr.position = Vector2(pos)
-		stage.add_to_stage(spr)
+	Paint.place_image(stage.viewport, Paint.sheet("title"), Rect2(Vector2.ZERO, STAGE))
+	stage.illuminate("title", true)
 	_ash = TitleAsh.new()
 	_ash.frozen = Fx.capture_mode
 	stage.add_to_stage(_ash)
@@ -67,32 +53,37 @@ func _build_ui() -> void:
 	var display: Font = Palette.display()
 	var lines: Array[String] = [Data.text("title.line1"), Data.text("title.line2")]
 	for i: int in lines.size():
-		for pass_i: int in 2:  # hard shadow first, then the ivory text
-			var l := Label.new()
-			l.text = lines[i]
-			l.add_theme_font_override("font", display)
-			l.add_theme_font_size_override("font_size", 168)
-			l.add_theme_color_override("font_color", Palette.c("blood_shadow") if pass_i == 0 else Palette.c("ivory"))
-			var off: float = 6.0 if pass_i == 0 else 0.0
-			l.position = Vector2(22 * U + off, 25 * U + i * 28 * U - 34 + off)
-			ui.add_child(l)
+		var l := Label.new()
+		l.text = lines[i]
+		l.add_theme_font_override("font", display)
+		l.add_theme_font_size_override("font_size", 96 if i == 0 else 172)
+		l.add_theme_color_override("font_color", Color("#e6d5aa") if i == 0 else Color("#f7e9c9"))
+		l.add_theme_color_override("font_shadow_color", Color("#000000bb"))
+		l.add_theme_constant_override("shadow_offset_y", 6)
+		l.position = Vector2(126, 128 if i == 0 else 210)
+		ui.add_child(l)
+	var rule := Control.new()
+	rule.position = Vector2(136,463)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(rule)
+	rule.draw.connect(func() -> void: Panel9.rule(rule, 552))
 	var tag := Label.new()
 	tag.text = Data.text("title.tagline")
-	tag.add_theme_font_size_override("font_size", 32)
-	tag.add_theme_color_override("font_color", Palette.c("gold"))
+	tag.add_theme_font_size_override("font_size", 30)
+	tag.add_theme_color_override("font_color", Color("#d5b679"))
 	tag.add_theme_constant_override("outline_size", 0)
 	var fv := FontVariation.new()
-	fv.base_font = Palette.regular()
+	fv.base_font = Palette.bold()
 	fv.spacing_glyph = 6
 	tag.add_theme_font_override("font", fv)
-	tag.position = Vector2(22 * U, 86 * U)
+	tag.position = Vector2(138, 485)
 	ui.add_child(tag)
 	menu = ChoiceList.new()
-	menu.cursor_style = "cross"
+	menu.cursor_style = "seal"
 	menu.unit = U
-	menu.font_size = 64
+	menu.font_size = 48
 	menu.spacing = 13 * U
-	menu.position = Vector2(22 * U, 107 * U - 13 * U / 2.0)
+	menu.position = Vector2(178, 603)
 	menu.size = Vector2(560, 13 * U * 3)
 	ui.add_child(menu)
 	var labels: Array[String] = [Data.text("menu.new_game"), Data.text("menu.load_game"), Data.text("menu.options")]
@@ -102,15 +93,17 @@ func _build_ui() -> void:
 	var ver := Label.new()
 	ver.text = "v" + str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
 	ver.add_theme_font_size_override("font_size", 24)
-	ver.add_theme_color_override("font_color", Palette.c("footer"))
+	ver.add_theme_color_override("font_color", Color("#a69d8c"))
 	ver.position = Vector2(23 * U, 171 * U - 18)
 	ui.add_child(ver)
 	hint = Label.new()
 	hint.text = Data.text("title.hint")
 	hint.add_theme_font_size_override("font_size", 24)
-	hint.add_theme_color_override("font_color", Palette.c("footer"))
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.position = Vector2(1920 - 23 * U - 600, 6 * U)
+	hint.add_theme_color_override("font_color", Color("#e6d9bf"))
+	hint.add_theme_color_override("font_outline_color", Color("#08090b"))
+	hint.add_theme_constant_override("outline_size",5)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	hint.position = Vector2(235, 171 * U - 18)
 	hint.size = Vector2(600, 40)
 	ui.add_child(hint)
 

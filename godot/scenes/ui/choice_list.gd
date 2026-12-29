@@ -121,7 +121,10 @@ func _draw() -> void:
 			draw_string(_font, Vector2(value_x, base), values[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, col_value if enabled[i] else col_disabled)
 		if i == selected and active:
 			var cy: float = y + spacing / 2.0
-			if cursor_style == "cross":
+			if cursor_style == "seal":
+				Panel9.diamond(self, Vector2(-32,cy), 10, col_cursor)
+				draw_line(Vector2(-32,cy-19),Vector2(-32,cy+19),col_cursor,1.5,true)
+			elif cursor_style == "cross":
 				# 5×7 logical: a vertical bar and a bar on row 2
 				var u: float = unit
 				var x0: float = -cursor_gap - 5 * u

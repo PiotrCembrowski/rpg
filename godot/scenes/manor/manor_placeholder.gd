@@ -3,7 +3,7 @@ extends FlatScene
 ## A Morlaine House node without art: FlatScene over a room built by PlaceholderRoom.
 ## Exits carry the target's name; key items lying here are offered with a Take choice.
 
-const LABEL_SIZE: int = 18
+const LABEL_SIZE: int = 21
 
 var _labels: Control
 
@@ -41,7 +41,9 @@ func _refresh_labels() -> void:
 		l.add_theme_font_override("font", f)
 		l.add_theme_font_size_override("font_size", LABEL_SIZE)
 		var open: bool = LockRules.is_open(GameState, d.get("locked"))
-		l.add_theme_color_override("font_color", Color("#C9A961") if open else Color("#6E6658"))
+		l.add_theme_color_override("font_color", Color("#EAC989") if open else Color("#A49B90"))
+		l.add_theme_constant_override("outline_size", 5)
+		l.add_theme_color_override("font_outline_color", Color("#09090B"))
 		l.add_theme_color_override("font_shadow_color", Color("#0A0908"))
 		l.add_theme_constant_override("shadow_offset_x", 2)
 		l.add_theme_constant_override("shadow_offset_y", 2)

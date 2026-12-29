@@ -99,7 +99,7 @@ static func tr_text(s: String) -> String:
 
 
 ## A TextureRect drawing `tex` at a whole-number scale, nearest.
-static func pixel_rect(tex: Texture2D, scale: int) -> TextureRect:
+static func pixel_rect(tex: Texture2D, scale: int, logical := Vector2.ZERO) -> TextureRect:
 	var r := TextureRect.new()
 	r.texture = tex
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -107,7 +107,9 @@ static func pixel_rect(tex: Texture2D, scale: int) -> TextureRect:
 	r.stretch_mode = TextureRect.STRETCH_SCALE
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if tex != null:
-		r.size = tex.get_size() * scale
+		if logical != Vector2.ZERO:
+			r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		r.size = (logical if logical != Vector2.ZERO else tex.get_size()) * scale
 		r.custom_minimum_size = r.size
 	return r
 

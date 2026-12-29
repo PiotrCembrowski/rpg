@@ -36,9 +36,9 @@ func _init() -> void:
 	size = RECT.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_font = Palette.regular()
-	_bold = Palette.bold()
+	_bold = Palette.display()
 	portrait = TextureRect.new()
-	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	portrait.stretch_mode = TextureRect.STRETCH_SCALE
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.position = Vector2(30, 42)
@@ -90,7 +90,7 @@ func _set_portrait(tex: Variant, crop: Variant) -> void:
 		var at := AtlasTexture.new()
 		at.atlas = tex
 		at.region = Rect2(float(crop[0]), float(crop[1]), float(crop[2]), float(crop[3]))
-		portrait.texture = at
+		portrait.texture = Paint.portrait(tex.resource_path.get_file().get_basename(), at)
 		portrait.size = at.region.size * PORTRAIT_SCALE
 		portrait.visible = true
 		_text_x = portrait.position.x + portrait.size.x + 36
@@ -189,12 +189,12 @@ func _choice_at(p: Vector2) -> int:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	draw_rect(r.grow(3.0), Color("#0A0908"))
-	draw_rect(r, Color(10 / 255.0, 9 / 255.0, 8 / 255.0, 0.9))
-	draw_rect(r.grow(-1.5), Color("#4A4128"), false, 3.0)
+	draw_rect(r, Color("#0a1013f1"))
+	Panel9.frame(self, r, Color("#a08050"), 48)
 	if portrait.visible:
-		draw_rect(Rect2(portrait.position - Vector2(6, 6), portrait.size + Vector2(12, 12)), Color("#8E6F34"))
-		draw_rect(Rect2(portrait.position, portrait.size), Color("#0A0908"))
+		var frame := Rect2(portrait.position, portrait.size)
+		draw_rect(frame,Color("#272423"))
+		Panel9.frame(self,frame.grow(5))
 	var y: float = 30.0 + _bold.get_ascent(DialogueLayout.NAME_SIZE)
 	if not speaker.is_empty():
 		draw_string(_bold, Vector2(_text_x, y), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, DialogueLayout.NAME_SIZE, Color("#D8BC78"))

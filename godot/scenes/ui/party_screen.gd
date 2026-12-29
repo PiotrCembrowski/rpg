@@ -32,7 +32,7 @@ func _init(start_hero: String = "") -> void:
 	for id: String in hero_ids:
 		var sp: Dictionary = Data.battle_sprites().get("sprites", {}).get(id, {})
 		var pf: String = str(sp.get("portrait", {}).get("file", "res://assets/battle/portraits/%s.png" % id))
-		_portraits[id] = load(pf) if ResourceLoader.exists(pf) else null
+		_portraits[id] = Paint.portrait(id, load(pf) if ResourceLoader.exists(pf) else null)
 	sheet = Sheet.new()
 	sheet.screen = self
 	sheet.size = RECT.size

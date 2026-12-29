@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/nocturne.gdshader" id="1"]
+
+[sub_resource type="FastNoiseLite" id="weather"]
+frequency = 0.019
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="clouds"]
+width = 256
+height = 256
+seamless = true
+generate_mipmaps = false
+noise = SubResource("weather")
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/clouds = SubResource("clouds")
+shader_parameter/edge = 0.38
+shader_parameter/bloom = 0.38
+shader_parameter/fog = 0.18
+shader_parameter/rays = 0.09
