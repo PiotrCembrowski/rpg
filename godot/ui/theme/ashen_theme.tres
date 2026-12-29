@@ -1,9 +1,6 @@
-[gd_resource type="Theme" load_steps=2 format=3]
-
-[ext_resource type="FontVariation" path="res://ui/theme/pixelify_regular.tres" id="1"]
+[gd_resource type="Theme" format=3]
 
 [resource]
-default_font = ExtResource("1")
 default_font_size = 24
 Ashen/colors/ivory = Color(0.92549, 0.894118, 0.827451, 1)
 Ashen/colors/text = Color(0.866667, 0.835294, 0.768627, 1)

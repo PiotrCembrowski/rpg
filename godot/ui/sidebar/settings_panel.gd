@@ -17,9 +17,10 @@ const HELP: Dictionary[String, String] = {
 	"sfx": "Footsteps, blows, doors and menus.",
 	"ambience": "Wind, water, fire and the crowd.",
 	"window_mode": "Fullscreen, a window, or a borderless window the size of the screen.",
-	"pixel_scale": "Whole pixels: the largest whole-number scale that fits, or a fixed one.",
+	"pixel_scale": "Auto fills the view. Choose a fixed whole-number scale to limit the image size.",
 	"ambient_motion": "Moving water, wind in the grass and trees, fireflies and falling leaves. Reduced halves the movement; Off shows the art still.",
 	"screen_shake": "The battle stage shakes on heavy blows.",
+	"graphics": "High adds mist, light shafts, weather and finer detail. Low reduces rendering work.",
 	"brightness": "Brightens or darkens the game view, never the menus.",
 	"text_speed": "How fast dialogue writes out. Confirm still shows a line at once.",
 	"battle_animations": "Fast plays battle actions 1.6 times as fast.",
@@ -30,7 +31,7 @@ const HELP: Dictionary[String, String] = {
 	"back": "Back to the menu.",
 }
 
-const LEFT_ROWS: Array[String] = ["master", "music", "sfx", "ambience", "window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness"]
+const LEFT_ROWS: Array[String] = ["master", "music", "sfx", "ambience", "window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness", "graphics"]
 const RIGHT_ROWS: Array[String] = ["text_speed", "battle_animations", "danger_warnings", "language"]
 const BUTTONS: Array[String] = ["restore", "quit", "back"]
 
@@ -71,7 +72,7 @@ func refresh() -> void:
 func _build() -> void:
 	var y: float = 0.0
 	y = _section(Vector2(0, y), "audio", ["master", "music", "sfx", "ambience"])
-	_section(Vector2(0, y + 22), "display", ["window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness"])
+	_section(Vector2(0, y + 22), "display", ["window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness", "graphics"])
 	var ry: float = _section(Vector2(COL_W + COL_GAP, 0), "gameplay", RIGHT_ROWS)
 	_controls(Vector2(COL_W + COL_GAP, ry + 22))
 	order.assign(LEFT_ROWS + RIGHT_ROWS + BUTTONS)
@@ -102,7 +103,7 @@ func _control_for(k: String) -> Control:
 				focus_key(k)
 				Settings.set_value(k, v))
 			return s
-		"window_mode", "pixel_scale", "battle_animations", "language":
+		"window_mode", "pixel_scale", "battle_animations", "language", "graphics":
 			var cy := SbCycleControl.new("")
 			cy.stepped.connect(func(d: int) -> void:
 				focus_key(k)
@@ -238,6 +239,8 @@ static func value_text(k: String) -> String:
 	match k:
 		"window_mode":
 			return Sb.t("options.window." + Settings.window_mode)
+		"graphics":
+			return Settings.graphics.capitalize()
 		"pixel_scale":
 			return Sb.t("sidebar.settings.scale_auto") if Settings.pixel_scale == "auto" else Settings.pixel_scale + "×"
 		"battle_animations":
@@ -260,6 +263,8 @@ func cycle(k: String, d: int) -> void:
 	match k:
 		"window_mode":
 			opts = Settings.WINDOW_MODES
+		"graphics":
+			opts = Settings.GRAPHICS
 		"pixel_scale":
 			opts = scale_options()
 		"battle_animations":

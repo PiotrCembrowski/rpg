@@ -62,6 +62,7 @@ func setup(s: Node, gang: Array, c: Dictionary = {}) -> void:
 		var m := GangMember.new("gang%d_%s" % [i, str(ids[i])], load(str(cfg["sprites"][str(ids[i])])) as Texture2D)
 		m.enemy_id = str(ids[i])
 		m.preset = str(ids[i])
+		Paint.dress(m.mat,"hooded" if m.preset == "hooligan" else m.preset,Vector2(m.size()))
 		m.sim = Vector3(at.x, at.y, scene.grid.floor_at(at.x, at.y))
 		m.home = at
 		var b: Array = cfg.get("idle", {}).get("bobSecRange", [0.6, 0.9])

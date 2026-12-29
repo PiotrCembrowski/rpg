@@ -41,10 +41,10 @@ func _init(stage: BattleStage, combatant_id: String, spr: String, feet_point: Ve
 	sprite_id = spr
 	feet = feet_point
 	def = Data.battle_sprites().get("sprites", {}).get(spr, {})
-	textures["base"] = load(str(def.get("file", ""))) as Texture2D
+	textures["base"] = Paint.figure(spr, load(str(def.get("file", ""))))
 	if Data.battle_sprites().get("sprites", {}).has(spr + "_strike"):
 		var strike: Dictionary = Data.battle_sprites()["sprites"][spr + "_strike"]
-		textures["strike"] = load(str(strike["file"])) as Texture2D
+		textures["strike"] = Paint.figure(spr,load(str(strike["file"])))
 	match spr:
 		"skeleton":
 			idle_kind = "sway"
@@ -62,8 +62,16 @@ func _init(stage: BattleStage, combatant_id: String, spr: String, feet_point: Ve
 	sprite.name = id
 	sprite.centered = false
 	sprite.texture = textures["base"]
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	sprite.flip_h = sprite.texture is AtlasTexture and def.get("faces","right") == "left"
+	sprite.scale = Vector2(128,128) / sprite.texture.get_size()
 	mat = ShaderMaterial.new()
 	mat.shader = preload("res://shaders/battle_sprite.gdshader")
+	if sprite.texture is AtlasTexture:
+		var at := sprite.texture as AtlasTexture
+		var atlas_size := at.atlas.get_size()
+		mat.set_shader_parameter("vertical_uv",Vector2(at.region.position.y,at.region.size.y)/atlas_size.y)
+	mat.set_shader_parameter("spectral", spr in ["marine_ghost","wraith","necromancer"])
 	sprite.material = mat
 	stage.layer("actors").add_child(sprite)
 	shadow = Sprite2D.new()
@@ -131,6 +139,7 @@ func idle_offset() -> Vector2:
 func use_texture(which: String) -> void:
 	if textures.has(which):
 		sprite.texture = textures[which]
+		sprite.skew = (-0.13 if sprite.flip_h else 0.13) if which == "strike" else 0.0
 
 
 func flash(color: Color, amount: float = 1.0) -> void:
@@ -182,7 +191,10 @@ func revive() -> void:
 ## Called every frame by the stage.
 func update(real_t: float) -> void:
 	var f: Vector2i = draw_feet()
-	sprite.position = Vector2(f) - ANCHOR
+	var breath := sin((_stage.stage_t+phase)*TAU/idle_period)*0.007 if idle_on and not dead else 0.0
+	sprite.scale.y = (128.0+128.0*breath)/sprite.texture.get_height()
+	# Pivot at the boots through a lunge or breath.
+	sprite.position = Vector2(f) - sprite.transform.basis_xform(ANCHOR * sprite.texture.get_size()/128.0)
 	# The shadow stays on the ground: it ignores the float, and shrinks at its top.
 	var ground_feet := Vector2i(roundi(feet.x + offset.x + (idle_offset().x if idle_kind == "sway" else 0.0)), roundi(feet.y + offset.y))
 	var w: int = _shadow_w

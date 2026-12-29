@@ -7,9 +7,9 @@ extends Control
 signal command_chosen(cmd: Dictionary)
 signal confirmed
 
-const PANEL_TOP := Color(18 / 255.0, 16 / 255.0, 24 / 255.0, 0.94)
-const PANEL_BOTTOM := Color(10 / 255.0, 9 / 255.0, 14 / 255.0, 0.94)
-const BORDER := Color("#2E2A36")
+const PANEL_TOP := Color("#1a2123ee")
+const PANEL_BOTTOM := Color("#0b0e11f6")
+const BORDER := Color("#796441")
 const GOLD := Color("#C9A961")
 const LIGHT_GOLD := Color("#E8D49A")
 const DARK_GOLD := Color("#8E6F34")
@@ -18,7 +18,7 @@ const IVORY := Color("#ECE4D3")
 const TEXT := Color("#C8BFAE")
 const DIM := Color("#8C8780")
 const LABEL := Color("#A89F8E")
-const HP_GREEN := Color("#6EC07A")
+const HP_GREEN := Color("#79b29b")
 const HP_RED := Color("#C8463A")
 const NUM_WEAK := Color("#F0A050")
 const NUM_RESIST := Color("#8C8780")
@@ -100,7 +100,7 @@ func build(b: Node, s: BattleState, ps: PixelStage) -> void:
 		var sp: Dictionary = Data.battle_sprites().get("sprites", {}).get(c.def_id, {})
 		var pf: String = str(sp.get("portrait", {}).get("file", ""))
 		if not pf.is_empty():
-			portraits[c.id] = load(pf) as Texture2D
+			portraits[c.id] = Paint.portrait(c.def_id, load(pf))
 	turn_bar = TurnBar.new()
 	turn_bar.ui = self
 	add_child(turn_bar)
@@ -211,7 +211,7 @@ func open_menu(h: Combatant) -> void:
 	_rows = _root_rows(h)
 	_mode = "menu"
 	menu.open(h, _rows, 0)
-	_place_menu(h)
+	_place_menu()
 	menu.visible = true
 	cursor.visible = false
 
@@ -222,12 +222,9 @@ func close_menu() -> void:
 	cursor.visible = false
 
 
-func _place_menu(h: Combatant) -> void:
-	var a: BattleActor = battle.stage_node.actors.get(h.id)
-	var feet_ui: Vector2 = stage.stage_to_ui(Vector2(a.feet)) if a != null else Vector2(1272, 918)
-	# For Aldric (feet 424 → 1272) the menu sits at 840,250: 432 units left of the feet.
-	var x: float = clampf(feet_ui.x - 432.0, 36.0, 1920.0 - 36.0 - CommandMenu.W)
-	menu.position = Vector2(x, 250)
+func _place_menu() -> void:
+	# Leave faces and the space between the two front ranks clear.
+	menu.position = Vector2((1920.0 - CommandMenu.W) / 2.0, 98)
 
 
 func _root_rows(h: Combatant) -> Array[Dictionary]:
@@ -317,7 +314,7 @@ func _item_rows() -> Array[Dictionary]:
 			# Holy Water already on every standing hero (as strong or stronger): say so.
 			desc += " " + Data.text("items.reason.holy_active" if ItemBook.is_holy(it) and not state.heroes(true).is_empty() else "items.reason.target")
 		rows.append({"label": str(it.get("name", it["id"])), "value": str(int(state.inventory.get(it["id"], 0))),
-				"on": ok, "kind": "item", "skill": sk, "desc": desc, "icon": ItemBook.icon(it)})
+				"on": ok, "kind": "item", "skill": sk, "desc": desc, "icon": Paint.icon(it.id,ItemBook.icon(it))})
 	return rows
 
 
@@ -453,7 +450,7 @@ func choose_mercy(chooser: Combatant, foe: Combatant, line: String) -> bool:
 	]
 	_mode = "menu"
 	menu.open(chooser, _rows, 0)
-	_place_menu(chooser)
+	_place_menu()
 	menu.visible = true
 	cursor.visible = false
 	var cmd: Dictionary = await command_chosen
@@ -532,7 +529,7 @@ class TurnBar:
 		draw_rect(r, Color("#14121A"))
 		var tex: Texture2D = ui.portraits.get(c.id)
 		if tex != null:
-			var s: Vector2 = tex.get_size() * scale_i
+			var s: Vector2 = Vector2(24,24) * scale_i
 			draw_texture_rect(tex, Rect2(r.position + (r.size - s) / 2.0, s), false)
 		# Hold and curse icons (grasped, ensnared, dirge; the Thief's fleeing and dazzled) in the
 		# portrait's lower right corner.
@@ -826,7 +823,7 @@ class PartyCard:
 		draw_rect(pr, Color("#14121A"))
 		var tex: Texture2D = ui.portraits.get(hero.id)
 		if tex != null:
-			var s: Vector2 = tex.get_size() * 3
+			var s: Vector2 = Vector2(24,24) * 3
 			var col := Color(1, 1, 1, 1) if hero.alive() or ui.shown_hp.get(hero.id, 1) > 0 else Color(0.45, 0.4, 0.4, 1)
 			draw_texture_rect(tex, Rect2(pr.position + (pr.size - s) / 2.0, s), false, col)
 		draw_rect(pr.grow(-1.0), BattleUI.GOLD if active else BattleUI.DARK_GOLD, false, 2.0)
@@ -874,7 +871,7 @@ class PartyCard:
 			var label: String = Data.text("status." + s, s.capitalize())
 			if s == ItemBook.HOLY_STATUS:
 				var d: Dictionary = ui.state.item_def(str(st.get("item", "")))
-				tex = ItemBook.icon(d)
+				tex = Paint.icon(d.get("id",""),ItemBook.icon(d))
 				label = str(d.get("name", label))
 			elif StatusIcons.has(s):
 				tex = StatusIcons.icon(s)
@@ -972,7 +969,7 @@ class SkillBanner:
 		label = Label.new()
 		var ls := LabelSettings.new()
 		ls.font = Palette.display()
-		ls.font_size = 56
+		ls.font_size = 42
 		ls.font_color = Color("#F0DCA0")
 		label.label_settings = ls
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -984,6 +981,9 @@ class SkillBanner:
 
 	func show_text(t: String) -> void:
 		label.text = t
+		var display := label.label_settings
+		var length := display.font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,42).x
+		display.font_size = clampi(int((W-32)*42/maxf(length,1)),20,42)
 		visible = true
 		modulate.a = 0.0
 		queue_redraw()

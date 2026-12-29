@@ -19,5 +19,6 @@ void fragment() {
 		float row = floor(UV.y * float(textureSize(TEXTURE, 0).y));
 		if (scene_d > top_depth + 2.0 * row + 2.0) discard;
 	}
-	COLOR = vec4(vec3(shade), 1.0);
+	float r = length((UV - vec2(0.5))*2.0);
+	COLOR = vec4(vec3(mix(shade*0.68,1.0,smoothstep(0.08,1.0,r))), 1.0);
 }

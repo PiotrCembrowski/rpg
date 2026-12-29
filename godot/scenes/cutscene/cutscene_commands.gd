@@ -10,29 +10,24 @@ class Backdrop extends CutsceneCommand:
 			ctx.player.backdrop.queue_free()
 		if d.room == "":
 			return
-		var room := Data.scene_json(d.room)
 		var shot := Node2D.new()
 		shot.z_index = 45
 		ctx.player.backdrop = shot
 		ctx.scene.stage.add_to_stage(shot)
-		var bg := Sprite2D.new()
-		bg.centered = false
-		bg.texture = load(JsonIO.sibling(room._path, room.layers.background))
-		shot.add_child(bg)
+		if d.room == "manor_chapel":
+			Paint.place_image(shot,Paint.sheet("chapel"),Rect2(0,0,640,360))
+		else:
+			var room := Data.scene_json(d.room)
+			Paint.place_image(shot,load(JsonIO.sibling(room._path, room.layers.background)),Rect2(0,0,640,360))
 		var cast := Node2D.new()
 		cast.y_sort_enabled = true
 		shot.add_child(cast)
-		var front := Node2D.new()
-		shot.add_child(front)
-		FlatScene.add_props(room, cast, front)
 		for id: String in d.actors:
 			var a := FlatActor.new(id, ctx.cast(id).sprite)
 			var pos: Array = d.actors[id]
 			a.place(Vector2(pos[0],pos[1]))
+			a.facing = "w" if id in ["malachai","garron"] else "e"
 			cast.add_child(a)
-		var candles := FlatAmbient.new()
-		shot.add_child(candles)
-		candles.setup(room.get("lights", {}), hash(d.room))
 
 
 class Black extends CutsceneCommand:

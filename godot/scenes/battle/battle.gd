@@ -63,6 +63,7 @@ func enter(t: Dictionary) -> void:
 	state = BattleState.from_game(encounter.get("slots", {}), seed_value, ambush)
 	state.no_flee = bool(encounter.get("noFlee", false)) or bool(t.get("noFlee", false))
 	make_stage(Vector2i(640, 360))
+	stage.illuminate(str(encounter.get("arena", "graveyard")),true)
 	stage_node = BattleStage.new()
 	stage.add_to_stage(stage_node)
 	stage_node.setup(str(encounter.get("arena", "graveyard")), encounter.get("variant", {}))
@@ -72,6 +73,12 @@ func enter(t: Dictionary) -> void:
 	for side: String in ["enemies", "heroes"]:
 		for s: Dictionary in Data.formation().get(side, []):
 			slots[s["slot"]] = Vector2(float(s["x"]), float(s["y"]))
+	# Leave a sightline between the two capes for Morlaine and his casting tell.
+	# BattleUI and the action timelines both follow the actor's rendered feet.
+	if encounter.slots.get("E_back_1") == "necromancer":
+		slots["E_front_1"] = Vector2(62,306)
+		slots["E_back_1"] = Vector2(146,254)
+		slots["E_front_2"] = Vector2(234,308)
 	var i: int = 0
 	for c: Combatant in state.combatants:
 		var a: BattleActor = stage_node.add_actor(c.id, c.def_id, slots.get(c.slot, Vector2(320, 300)), i * 0.37)

@@ -1,6 +1,8 @@
 # The Ashen Vow
 
-The playable story campaign is in **Godot**. Open `godot/project.godot` and press F5, or run `godot --path godot` after the editor has imported the assets. The project targets Godot 4.8. The campaign was tested and exported with 4.7.2, which can rewrite texture import metadata when opening the editor.
+The playable story campaign is in **Godot**. Open `godot/project.godot` and press F5, or run `godot --path godot` after the editor has imported the assets. The current build uses Godot 4.8 stable and the Compatibility renderer.
+
+Choose **Options → Graphics** or **Settings → Display → Graphics** to switch between High and Low. Use **Ambient motion** to reduce movement or turn it off. See the [visual system and performance notes](docs/visual-overhaul.md) for art sources, Inspector controls and the benchmark.
 
 Choose **New Game**. Confirm dialogue with Enter or click. After the conversation, walk out of the chapel square to defend the town. Move with WASD, arrows or click, and use E to interact. In Ashford, press **R** or click the campaign button to choose encounters and services. Town gates also open the campaign map. Use Up, Down and Enter or click a map pin or list entry. Esc opens the menu and Tab opens the journal on the campaign map.
 

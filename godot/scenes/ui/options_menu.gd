@@ -2,10 +2,10 @@ class_name OptionsMenu
 extends Modal
 ## The title screen's options (in exploration the sidebar's Settings panel has them all): the
 ## four volumes (0–100 in steps of 10), Window mode, Pixel scale (Auto / 1×–N×), Text speed,
-## Ambient motion (Full / Reduced / Off), Back. Same store (Settings); saved at once.
+## Ambient motion (Full / Reduced / Off), Graphics (High / Low), Back. Same store (Settings); saved at once.
 ## Esc or Backspace goes back.
 
-const ROWS: Array[String] = ["master", "music", "sfx", "ambience", "window_mode", "pixel_scale", "text_speed", "ambient_motion", "back"]
+const ROWS: Array[String] = ["master", "music", "sfx", "ambience", "window_mode", "pixel_scale", "text_speed", "ambient_motion", "graphics", "back"]
 const VOLUMES: Array[String] = ["master", "music", "sfx", "ambience"]
 
 var list: ChoiceList
@@ -15,7 +15,7 @@ func _init() -> void:
 	super._init(Rect2(510, 136, 900, 818), 0.6, Data.text("options.title"))
 	list = ChoiceList.new()
 	list.font_size = 36
-	list.spacing = 66.0
+	list.spacing = 61.0
 	list.value_x = 470.0
 	list.position = Vector2(110, 140)
 	list.size = Vector2(740, 66 * ROWS.size())
@@ -34,7 +34,7 @@ func _refresh() -> void:
 		_bar(Settings.master), _bar(Settings.music), _bar(Settings.sfx), _bar(Settings.ambience),
 		Data.text("options.window." + Settings.window_mode),
 		Data.text("options.auto") if Settings.pixel_scale == "auto" else Settings.pixel_scale + "×",
-		Data.text("options." + Settings.text_speed), Data.text("options.motion." + Settings.ambient_motion), "",
+		Data.text("options." + Settings.text_speed), Data.text("options.motion." + Settings.ambient_motion), Settings.graphics.capitalize(), "",
 	]
 	list.set_values(v)
 
@@ -76,6 +76,8 @@ func _change(row: String, dir: int, wrap: bool) -> void:
 		"text_speed":
 			var i: int = Settings.TEXT_SPEEDS.find(Settings.text_speed)
 			Settings.set_value(row, Settings.TEXT_SPEEDS[posmod(i + dir, Settings.TEXT_SPEEDS.size())])
+		"graphics":
+			Settings.set_value(row, "low" if Settings.graphics == "high" else "high")
 		"ambient_motion":
 			var i: int = Settings.MOTIONS.find(Settings.ambient_motion)
 			Settings.set_value(row, Settings.MOTIONS[posmod(i + dir, Settings.MOTIONS.size())])

@@ -35,6 +35,10 @@ const SIDEBAR_SCENE: String = "res://ui/sidebar/Sidebar.tscn"
 
 
 func _ready() -> void:
+	# The editor loads the custom theme before the first font import. Resolve
+	# the shared default at runtime, before constructing the menu and sidebar.
+	var theme := load(str(ProjectSettings.get_setting("gui/theme/custom"))) as Theme
+	theme.default_font = Palette.regular()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_root = Node.new()
 	_root.name = "PlaceRoot"

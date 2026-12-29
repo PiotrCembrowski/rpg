@@ -49,6 +49,7 @@ func setup(s: Node, c: Dictionary = {}) -> void:
 	_tex_sneak = load(str(cfg["sprites"]["sneak"])) as Texture2D
 	_tex_spotted = load(str(cfg["sprites"]["spotted"])) as Texture2D
 	sprite.texture = _tex_sneak
+	Paint.dress(mat,preset,Vector2(size()))
 	var spawns: Dictionary = scene.data.get("spawn", {})
 	route.clear()
 	for id: Variant in cfg.get("route", []):

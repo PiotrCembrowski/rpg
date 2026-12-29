@@ -61,6 +61,7 @@ func enter(t: Dictionary) -> void:
 	super.enter(t)
 	_load(t)
 	make_stage(stage_size)
+	stage.illuminate(scene_id)
 	_build_world()
 	_build_npcs()
 	_build_hero(t)
@@ -163,6 +164,8 @@ func _build_world() -> void:
 		s.centered = false
 		s.texture = load(_file(str(data["image"])))
 		bg.add_child(s)
+	if scene_id != "world2":
+		Scenery.relief(bg,self)
 	actors_root = Node2D.new()
 	actors_root.name = "Actors"
 	actors_root.z_index = 1
@@ -189,6 +192,7 @@ func _build_npcs() -> void:
 	for n: Dictionary in data.get("npcs", []):
 		var a := BakedActor.new("npc%d_%s" % [i, n["preset"]], load(str(n["sprite"])))
 		a.preset = str(n["preset"])
+		Paint.dress(a.mat,a.preset,Vector2(a.size()))
 		a.sim = Vector3(float(n["x"]), float(n["y"]), float(n["z"]))
 		a.set_meta("phase", fmod(i * 0.61803, 1.0))
 		actors_root.add_child(a)
@@ -356,6 +360,7 @@ func clamp_camera(p: Vector2) -> Vector2:
 ## Applied in whole pixels.
 func _apply_camera() -> void:
 	camera.position = (cam_pos if _cam_fixed else clamp_camera(cam_pos)).round()
+	stage.set_view_origin(camera.position)
 
 
 ## Recentre at once (after a transition).

@@ -59,6 +59,9 @@ func _init(actor_id: String = "", texture: Texture2D = null) -> void:
 	sprite.z_index = 1
 	mat = ShaderMaterial.new()
 	mat.shader = preload("res://shaders/actor.gdshader")
+	if id == "player":
+		mat.set_shader_parameter("walker",Paint.sheet("walk"))
+		mat.set_shader_parameter("knight",true)
 	mat.set_shader_parameter("depth_test", true)
 	mat.set_shader_parameter("depth_lo_hi", true)
 	sprite.material = mat
@@ -107,6 +110,8 @@ func set_animations(a: AnimationSet) -> void:
 func _apply_frame() -> void:
 	if anims == null:
 		return
+	if id == "player":
+		Paint.stride(mat, facing, walking, anim_t * anims.fps)
 	var tex: Texture2D = anims.frame("walk" if walking else "idle", facing, anim_t)
 	if tex != null and tex != sprite.texture:
 		sprite.texture = tex

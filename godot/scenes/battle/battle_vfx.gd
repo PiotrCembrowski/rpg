@@ -86,6 +86,12 @@ class Particles:
 			var c: Color = q["c"]
 			c.a *= clampf(1.0 - float(q["age"]) / float(q["life"]), 0.0, 1.0)
 			var p := Vector2i(roundi((q["p"] as Vector2).x), roundi((q["p"] as Vector2).y))
+			if Settings.graphics == "high":
+				var start := Vector2(p)
+				var tail := (q["v"] as Vector2).limit_length(115.0)*0.047
+				draw_line(start-tail,start,Color(c,c.a*0.42),1.25,true)
+				if c.r > 0.65 or c.b > 0.56:
+					draw_circle(start,2.7,Color(c,c.a*0.16))
 			if q["line"]:
 				# A bone shard: (x,y)–(x+2,y−1)
 				draw_rect(Rect2(p.x, p.y, 2, 1), c)

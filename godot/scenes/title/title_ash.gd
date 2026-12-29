@@ -22,9 +22,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if frozen:
+	if frozen or Settings.motion_level < 1.0 or Settings.graphics == "low":
 		visible = false
 		return
+	visible = true
 	for p: Dictionary in _p:
 		var v: Vector2 = p["pos"] + p["vel"] * delta
 		p["pos"] = Vector2(fposmod(v.x, SIZE.x), fposmod(v.y, SIZE.y))

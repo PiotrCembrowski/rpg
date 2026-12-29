@@ -263,7 +263,7 @@ func _heading(ci: CanvasItem, x: float, y: float, text: String) -> void:
 
 
 func _icon(ci: CanvasItem, path: String, r: Rect2, dim: bool = false) -> void:
-	var tex: Texture2D = ItemBook.icon({"icon": path})
+	var tex := Paint.icon(path.get_file().get_basename(), ItemBook.icon({"icon": path}))
 	if tex != null:
 		ci.draw_texture_rect(tex, r, false, Color(1, 1, 1, 0.45) if dim else Color.WHITE)
 

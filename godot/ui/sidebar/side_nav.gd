@@ -81,7 +81,7 @@ func _build_brand() -> void:
 	var em := Sb.pixel_rect(Sb.icon("emblem"), 2)
 	em.position = Vector2(PAD_X + 4, PAD_TOP + 4)
 	add_child(em)
-	var t := Sb.label(Sb.t("sidebar.brand"), 32, Sb.c("ink"), "title")
+	var t := Sb.label(Sb.t("sidebar.brand"), 25, Sb.c("ink"), "title")
 	t.position = Vector2(PAD_X + 70, PAD_TOP - 2)
 	add_child(t)
 	chapter_label = Sb.caps("", 14, Sb.c("muted"), 3)
@@ -156,7 +156,7 @@ func _party_row(id: String) -> Control:
 		holder.size = Vector2(42, 42)
 		holder.clip_contents = true
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var img := Sb.pixel_rect(pt, 2)
+		var img := Sb.pixel_rect(pt, 2, Vector2(24,24))
 		img.position = Vector2(-3, -3)
 		holder.add_child(img)
 		row.add_child(holder)
@@ -195,7 +195,7 @@ static func clear_cache() -> void:
 static func portrait(id: String) -> Texture2D:
 	var sp: Dictionary = Data.battle_sprites().get("sprites", {}).get(id, {})
 	var pf: String = str(sp.get("portrait", {}).get("file", "res://assets/battle/portraits/%s.png" % id))
-	return load(pf) as Texture2D if ResourceLoader.exists(pf) else null
+	return Paint.portrait(id,load(pf) as Texture2D if ResourceLoader.exists(pf) else null)
 
 
 ## Marks a panel selected; the cursor shows beside it while the nav has focus.

@@ -3,6 +3,13 @@ shader_type canvas_item;
 // against a baked scene (section 10.2). On the world map a hidden pixel becomes a dithered
 // dark silhouette instead (silhouette_when_hidden), and wading cuts the bottom rows.
 
+// Read the new art inside the original actor quad. The depth crop, wading,
+// silhouette, interaction and visibility tests below all stay in simulation pixels.
+uniform sampler2D walker : source_color, filter_linear, repeat_disable;
+uniform bool citizen = false;
+uniform float aspect = 1.0;
+uniform bool knight = false;
+uniform vec2 cell = vec2(0.0);
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float flash = 0.0;
 uniform vec4 flash_color : source_color = vec4(1.0);
@@ -21,6 +28,19 @@ uniform int wade_rows = 0;
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
+	if (citizen) {
+		vec2 local = (UV - vec2(0.5)) * vec2(min(1.0,aspect*1.1),1.04) + vec2(0.5,0.526);
+		if (local.y >= 0.991) discard;
+		c = texture(walker,(local+cell)*0.25);
+		c.rgb *= 1.22;
+	} else if (knight) {
+		vec2 local = (UV - vec2(0.5)) * vec2(0.64,1.0) + vec2(0.5,0.512);
+		if (local.y >= 0.995) discard;
+		vec2 pos = (local + cell)*0.25;
+		c = texture(walker,pos);
+		float edge = max(0.0,c.a-texture(walker,pos-vec2(0.0035)).a);
+		c.rgb = c.rgb * 1.25 + vec3(0.45,0.36,0.19)*edge;
+	}
 	float h = float(textureSize(TEXTURE, 0).y);
 	float row = floor(UV.y * h);
 	if (wade_rows > 0 && row >= h - float(wade_rows)) discard;
@@ -39,7 +59,7 @@ void fragment() {
 		if ((px.x + px.y) % 2 != 0) discard;
 		COLOR = vec4(mix(silhouette_color.rgb, flash_color.rgb, flash), silhouette_color.a);
 	} else {
-		c.rgb = mix(c.rgb * tint.rgb, flash_color.rgb, flash);
+		c.rgb = mix(c.rgb * (knight ? mix(tint.rgb,vec3(1.0),0.38) : tint.rgb), flash_color.rgb, flash);
 		COLOR = vec4(c.rgb, c.a * tint.a);
 	}
 }
