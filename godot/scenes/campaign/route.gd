@@ -143,7 +143,7 @@ func _page(next: String, start := 0) -> void:
 	list.chosen.connect(_choose)
 	list.cancelled.connect(_cancel)
 	_focus(list.selected)
-	_text("Up / Down   Choose       Enter   Confirm       Esc   Menu       Tab   Journal", 70, 1026, 24, MUTED)
+	_text("Up / Down   Choose       Enter   Confirm       Esc   Menu       Tab   Journal       M   World", 70, 1026, 24, MUTED)
 
 
 func _party() -> void:
@@ -350,7 +350,7 @@ func _choose(index: int) -> void:
 				GameState.set_flag("home_supplies")
 			Router.go({"scene":"council","spawn":"door"})
 		"walk": Router.go({"scene":"ashford","spawn":"start"})
-		"world": Router.go({"world":{"spawn":"ashford_gate_east"}})
+		"world": Router.go(WorldScene.expedition({"campaign":area}))
 		"explore": Router.go({"manor":"G1"})
 		"title": Router.go({"title":true})
 		_:
@@ -361,3 +361,8 @@ func _choose(index: int) -> void:
 		Toast.show_on(ui,message)
 		if not Fx.capture_mode:
 			SaveService.autosave()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if area != "ending" and not Router.busy and event.is_action_pressed("map"):
+		get_viewport().set_input_as_handled()
+		Router.go(WorldScene.expedition({"campaign":area}))

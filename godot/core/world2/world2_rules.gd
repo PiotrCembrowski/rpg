@@ -6,9 +6,9 @@ extends RefCounted
 
 ## sx = x − y + 1920 ; sy = (x + y) / 2 − z − 944 (world2.json projection).
 const PROJ: Dictionary = {"ox": 1920.0, "oy": -944.0}
-const TERRAIN_CODES: Array[String] = ["blocked", "road", "open", "forest", "marsh", "bridge", "paved"]
+const TERRAIN_CODES: Array[String] = ["blocked", "road", "open", "forest", "marsh", "bridge", "paved", "mountain"]
 ## Codes that count as paved for the step rule.
-const PAVED: Array[String] = ["road", "bridge", "paved"]
+const PAVED: Array[String] = ["road", "bridge", "paved", "mountain"]
 const FLOOR_ITERATIONS: int = 3
 ## Facing rows of the walker sheet, as screen directions.
 const ROWS: Array[String] = ["down", "left", "right", "up"]
@@ -38,6 +38,12 @@ static func make_grid(d: Dictionary, walk_img: Image, terrain_img: Image, floor_
 	for n: String in PAVED:
 		paved.append(code_of(n))
 	g.set_terrain(terrain_img, speeds, paved, code_of("marsh"), float(w["stepUp"]), float(w["stepUpPaved"]))
+	# Keep the climb limits of the original paved paths on the high passes.
+	for i: int in g.terrain.size():
+		if g.terrain[i] == 1 and g.floor_z[i] >= 82:
+			var x := (i % g.cols - i / g.cols) * g.cell + 1920
+			if x < 2220:
+				g.terrain[i] = 7
 	return g
 
 

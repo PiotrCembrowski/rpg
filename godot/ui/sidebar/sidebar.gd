@@ -83,8 +83,8 @@ func _process(delta: float) -> void:
 	if is_open:
 		return
 	var ok: bool = can_show()
-	rail.visible = ok
-	if not ok:
+	rail.visible = ok and not (Router.current is WorldScene)
+	if not rail.visible:
 		rail.hide_tooltip()
 		return
 	rail.set_badges(SidebarLogic.profile_badge(), SidebarLogic.map_badge())
@@ -259,6 +259,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _closed_input(event: InputEvent) -> void:
 	if not can_show():
 		return
+	if event is InputEventKey:
+		if Router.current is WorldScene and (event.is_action_pressed("menu") or event.is_action_pressed("map")):
+			return
+		if event.is_action_pressed("map") and Router.current is BakedScene and Campaign.won("chapel"):
+			get_viewport().set_input_as_handled()
+			Router.go(WorldScene.expedition(PlaceTargets.from_location(GameState.location)))
+			return
 	var id: String = ""
 	var opts: Dictionary = {}
 	if event.is_action_pressed("menu_toggle"):

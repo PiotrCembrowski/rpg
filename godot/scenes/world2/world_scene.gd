@@ -1,15 +1,29 @@
 class_name WorldScene
 extends BakedScene
-## The explorable world map (world2.json; it replaces section 11's point-to-point map).
-## Aldric walks it like the Ashford town scene, whose engine this extends: the chunked
-## background, the depth-tested actor with its contact shadow and light tint, and the
-## lagging camera all come from BakedScene / BakedActor / BakedRules. On top: terrain
-## speeds and step rules, a dead-zone camera on a 960×540 stage, the 16×24 walker,
-## the forest silhouette and marsh wading, location triggers, regions, discovery, random
-## encounters, walking time and autosaves. Targets:
-##   {"world": {"spawn": id}} · {"world": {"pos": [x, y, z], "facing": row}}
-##   extra keys: "art_only" (no player, no UI, no ambient: capture compare), "camera": [x, y]
-##   (a fixed camera corner), "seed".
+## The live atlas retains the original isometric simulation, region and encounter
+## data. Stage coordinates are local to the zoomed Camera2D. All save points,
+## trigger radii, A* waypoints and travel times remain in ground coordinates.
+@export_group("Terrain speed")
+@export_range(0.1, 2.0, 0.05) var road := 1.20
+@export_range(0.1, 2.0, 0.05) var grassland := 1.0
+@export_range(0.1, 2.0, 0.05) var forest := 0.75
+@export_range(0.1, 2.0, 0.05) var mountain := 0.65
+@export_range(0.1, 2.0, 0.05) var marsh := 0.50
+@export_group("Atlas camera")
+@export_range(0.5, 2.0, 0.05) var maximum_zoom := 1.1
+const FIT := 0.25
+var zoom := FIT
+var zoom_goal := FIT
+var follow := true
+var panning := false
+var focus_px := Vector2.ZERO
+var miniature: WorldMiniature
+var heading := Vector2.DOWN
+var velocity := Vector2.ZERO
+var atlas: World2MapScreen
+var back: Dictionary = {}
+var selected := ""
+var route_visible := true
 
 const SCENE_ID: String = "world2"
 ## Sprite centre above the feet: the camera follows this point.
@@ -40,7 +54,6 @@ var encounter_clock: World2Rules.EncounterClock
 ## Seconds left in which no encounter rolls (after arriving or a battle).
 var grace: float = 0.0
 var encountering: bool = false
-var hud: World2Hud
 var fx: World2Fx
 var ripple: RippleDraw
 var living: LivingFx
@@ -103,6 +116,13 @@ func _load(t: Dictionary) -> void:
 	var sh: Dictionary = shared()
 	data = sh["data"]
 	grid = sh["grid"]
+	grid.set_speeds(PackedFloat32Array([0.0,road,grassland,forest,marsh,road,grassland,mountain]))
+	var state: Dictionary = t.get("world",{})
+	zoom = clampf(float(state.get("zoom",FIT)),FIT,maximum_zoom)
+	zoom_goal = zoom
+	heading = Vector2.RIGHT.rotated(int(state.get("sector",2))*PI/4)
+	back = state.get("return_to",{})
+	route_visible = bool(state.get("route",true))
 	depth = sh["depth"]
 	lights = sh["lights"]
 	light_index = sh["light_index"]
@@ -131,10 +151,24 @@ func _load(t: Dictionary) -> void:
 
 func _build_world() -> void:
 	super._build_world()
+	stage.painted = true
+	stage.viewport.snap_2d_transforms_to_pixel = false
+	stage.viewport.snap_2d_vertices_to_pixel = false
+	stage.grade.set_shader_parameter("fog",0.15)
+	stage.grade.set_shader_parameter("patina",0.0)
+	stage.grade.set_shader_parameter("edge",0.27)
+	stage.relayout()
+	# Rain belongs to the individual scenes. The atlas has local weather.
+	stage.weather.modulate.a = 0.0
+	marker_node.visible = false
 	living = LivingFx.new()
 	living.name = "LivingFx"
 	add_child(living)
-	living.setup(world_root.get_node("Background"), data["fx"])
+	living.setup(world_root.get_node("Background"),data["fx"],Paint.sheet("kingdom"))
+	var roads := KingdomChart.road_mask(grid)
+	for material: ShaderMaterial in living.materials:
+		material.set_shader_parameter("roads",roads)
+		material.set_shader_parameter("show_roads",true)
 	if not motion_target.is_empty():
 		living.motion_override = {"full": 1.0, "reduced": 0.5, "off": 0.0}.get(motion_target, 1.0)
 	particles = PixelParticles.new()
@@ -147,7 +181,9 @@ func _build_world() -> void:
 		if BakedRules.is_warm(l):
 			warm.append(World2Rules.project(Vector3(l["x"], l["y"], l["z"])).round())
 	particles.setup(data["fx"]["particles"], shared()["fx_points"], warm, int(rng.seed % 100000))
-	if not art_only:
+	if art_only:
+		KingdomChart.decorate(world_root)
+	else:
 		fx = World2Fx.new()
 		fx.name = "Ambient"
 		fx.z_index = 3
@@ -192,8 +228,13 @@ func _build_hero(t: Dictionary) -> void:
 		row = str(w["facing"])
 	hero.facing = ROW_DIRECTION[row]
 	actors_root.add_child(hero)
-	if art_only:
-		hero.visible = false
+	hero.visible = false
+	miniature = WorldMiniature.new()
+	miniature.visible = not art_only
+	miniature.z_index = 6
+	world_root.add_child(miniature)
+	if not (w is Dictionary and w.has("sector")):
+		heading = {"down":Vector2.DOWN,"up":Vector2.UP,"left":Vector2.LEFT,"right":Vector2.RIGHT}[row]
 
 
 ## The walker sheet cut into frames (rows down/left/right/up; idle, then the walk frames).
@@ -226,11 +267,9 @@ func _build_ui() -> void:
 	super._build_ui()
 	if art_only:
 		return
-	hud = World2Hud.new()
-	hud.scene = self
-	ui.add_child(hud)
-	ui.move_child(hud, 0)
-
+	atlas = World2MapScreen.new(self)
+	ui.add_child(atlas)
+	ui.move_child(atlas,0)
 
 ## {"world": {"pos": [...]}} or {"world": {"spawn": id}}; else the east gate of Ashford.
 func spawn_point(t: Dictionary) -> Vector3:
@@ -245,27 +284,48 @@ func spawn_point(t: Dictionary) -> Vector3:
 
 
 func _entered(t: Dictionary) -> void:
-	if t.get("camera") is Array:  # capture compare: a fixed top-left corner in map pixels
-		cam_pos = Vector2(float(t["camera"][0]), float(t["camera"][1]))
+	if t.get("camera") is Array:
+		zoom = 1.0
+		zoom_goal = zoom
+		cam_pos = Vector2(t.camera[0],t.camera[1])
 		_cam_fixed = true
 	else:
-		cam_pos = clamp_camera(BakedRules.project(proj, hero.sim) - Vector2(0, camera_lift) - Vector2(stage_size) / 2.0)
+		cam_pos = clamp_camera(_camera_target())
 	_apply_camera()
 	_update_actors(0.0)
 	region = World2Rules.region_at(regions, hero.sim.x, hero.sim.y)
-	_region_pending = str(region.get("id", ""))
-	trigger = World2Rules.trigger_at(locations, hero.sim.x, hero.sim.y)
+	_region_pending = str(region.get("id",""))
+	trigger = World2Rules.trigger_at(locations,hero.sim.x,hero.sim.y)
 	if not trigger.is_empty():
-		GameState.discover(str(trigger["id"]))
+		GameState.discover(trigger.id)
 	_update_location()
-	if not art_only and (not Fx.capture_mode or t.get("card", false)):
-		card.show_card(str(region.get("name", "")), "", Fx.capture_mode)
 
 
 func arrived() -> void:
-	if Campaign.cleared("town") and not Fx.capture_mode:
-		preload("res://scenes/campaign/route_link.gd").new().setup(self, "wood")
-	grace = float(data["encounters"]["graceSeconds"])
+	grace = float(data.encounters.graceSeconds)
+
+
+## Opening from a menu restores the last expedition. Physical exits use
+## their own gate spawn. Return targets never nest other atlas states.
+static func expedition(origin: Dictionary) -> Dictionary:
+	var world: Dictionary = GameState.flags.get("atlas_position",{"spawn":PlaceTargets.DEFAULT_WORLD_SPAWN}).duplicate(true)
+	world["return_to"] = origin
+	return {"world":world}
+
+
+func close_atlas(chapter := "") -> void:
+	_cancel_order()
+	var state: Dictionary = return_target().world
+	state.erase("return_to")
+	GameState.flags["atlas_position"] = state
+	if chapter != "":
+		Router.go({"campaign":chapter})
+	elif not back.is_empty():
+		Router.go(back)
+	elif Campaign.won("chapel"):
+		Router.go({"campaign":"wood" if Campaign.cleared("town") else "town"})
+	else:
+		Router.go({"scene":"ashford","spawn":"gate_east"})
 
 
 func allows_autosave() -> bool:
@@ -283,7 +343,8 @@ func can_rest() -> bool:
 
 ## Back here, as he stands now (after a battle).
 func return_target() -> Dictionary:
-	return {"world": {"pos": [snappedf(hero.sim.x, 0.01), snappedf(hero.sim.y, 0.01), snappedf(hero.sim.z, 0.01)], "facing": row}}
+	return {"world":{"pos":[hero.sim.x,hero.sim.y,hero.sim.z],"facing":row,
+		"sector":miniature.sector,"zoom":zoom_goal,"route":route_visible,"return_to":back}}
 
 
 func _update_location() -> void:
@@ -304,19 +365,20 @@ func _process(delta: float) -> void:
 	_update_actors(delta)
 	_update_wading()
 	if not _cam_fixed:
-		var k: float = 1.0 - pow(1.0 - camera_lerp, delta * 60.0)
-		cam_pos = cam_pos.lerp(clamp_camera(_camera_target()), k)
+		_move_camera(delta)
 	_apply_camera()
+	var view := Rect2(cam_pos,Vector2(stage_size)/zoom)
+	if fx:
+		fx.advance(delta,view,World2Rules.project(hero.sim),living.motion_level())
 	if active:
 		_update_trigger()
-		_update_prompt()
 		_update_region(delta)
 	elif not art_only:
 		prompt.hide_prompt()
 	if not art_only:
 		_update_location()
 	_update_particles()
-	signs.view = Rect2(cam_pos.round(), Vector2(stage_size))
+	signs.view = view
 	signs.set_process(not frozen and not Fx.capture_mode)
 	if active:
 		_lurk(delta)
@@ -329,53 +391,106 @@ func _process(delta: float) -> void:
 ## The particles see the camera view, the wind and the clock; "Ambient motion" Full only.
 func _update_particles() -> void:
 	var lvl: String = motion_target if not motion_target.is_empty() else Settings.ambient_motion
-	var on: bool = lvl == "full" and Debug.fx_particles and not frozen and not Fx.capture_mode and not art_only
+	var on: bool = zoom > 0.44 and Settings.graphics == "high" and lvl == "full" and Debug.fx_particles and not frozen and not Fx.capture_mode and not art_only
 	particles.visible = on
 	particles.set_process(on and not Debug.fx_freeze)
 	particles.emitting = on
 	if not on and particles.count() > 0:
 		particles.clear()
-	particles.view = Rect2(cam_pos.round(), Vector2(stage_size))
+	particles.view = Rect2(cam_pos.round(),Vector2(stage_size)/zoom)
 	particles.night = World2Rules.is_night(data, GameState.time_hours)
 
 
-## Keyboard / gamepad (screen → world as in town) or the click path; terrain speed,
-## the step rule and sliding collision; the walk advances time, encounters and steps.
+func ground() -> Vector2:
+	return Vector2(hero.sim.x,hero.sim.y)
+
+
+func _update_actors(delta: float) -> void:
+	hero.walking = walking
+	miniature.pose(World2Rules.project(hero.sim),heading,walking,Input.is_action_pressed("run"),
+		delta, living.time*living.motion_level(),zoom,hero.wade_rows)
+
+
+func _cancel_order() -> void:
+	super._cancel_order()
+	selected = ""
+	velocity = Vector2.ZERO
+
+
+func order_move(to: Vector2, show_marker: bool = true) -> bool:
+	_cancel_order()
+	var goal := grid.nearest_free(to,body_radius)
+	if not grid.circle_free(goal.x,goal.y,body_radius):
+		return false
+	if atlas and not atlas.guide.is_empty() and atlas.guide[-1] == goal and grid.segment_free(ground(),atlas.guide[0],body_radius):
+		path = atlas.guide.duplicate()
+	else:
+		path = grid.weighted_path(ground(),goal,body_radius)
+	if path.is_empty():
+		return false
+	follow = true
+	if show_marker:
+		marker = Vector3(goal.x,goal.y,grid.floor_at(goal.x,goal.y))
+	return true
+
+
+## Manual steering accelerates over 50 ms. Short collision substeps prevent
+## tunnelling on low frame rates and let automatic travel follow narrow bends.
 func _move_player(delta: float) -> void:
-	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var factor: float = grid.speed_at(hero.sim.x, hero.sim.y) * (run_mult if Input.is_action_pressed("run") else 1.0)
-	var speed: float = walk_speed * factor
-	var step := Vector2.ZERO
+	var v := Input.get_vector("move_left","move_right","move_up","move_down")
+	var initial := ground()
+	var factor := grid.speed_at(hero.sim.x,hero.sim.y)*(run_mult if Input.is_action_pressed("run") else 1.0)
+	var speed := walk_speed * factor
 	if v != Vector2.ZERO:
-		_cancel_order()
-		step = BakedRules.screen_to_world_dir(v) * speed * delta
-	elif not path.is_empty():
-		var at := Vector2(hero.sim.x, hero.sim.y)
-		var to: Vector2 = path[0]
-		var d: float = at.distance_to(to)
-		var s: float = speed * delta
-		step = (to - at) if d <= s else (to - at) / d * s
-		if d <= s:
+		if not path.is_empty() or selected != "":
+			_cancel_order()
+		follow = true
+		velocity = velocity.move_toward(BakedRules.screen_to_world_dir(v)*speed,speed*delta*20)
+	else:
+		velocity = velocity.move_toward(Vector2.ZERO,speed*delta*16)
+	var budget := (speed if not path.is_empty() else velocity.length()) * minf(delta,0.12)
+	var at := initial
+	var dist := 0.0
+	while budget > 0.0001:
+		var auto := not path.is_empty()
+		var step := path[0]-at if auto else velocity
+		if auto and step.length() < 0.0001:
 			path.remove_at(0)
 			if path.is_empty():
-				marker = Vector3.INF
-				marker_node.queue_redraw()
-	if step != Vector2.ZERO:
-		var at := Vector2(hero.sim.x, hero.sim.y)
-		var moved: Vector2 = grid.move_circle(at, step, body_radius)
-		var dist: float = at.distance_to(moved)
-		if dist < 1e-4 and not path.is_empty():
-			_cancel_order()
-		hero.sim.x = moved.x
-		hero.sim.y = moved.y
-		row = World2Rules.facing_row(step, row)
+				break
+			continue
+		step = step.limit_length(minf(budget,1.5))
+		if step.is_zero_approx():
+			break
+		# The path planner verifies each segment with the same circle and step rule.
+		var next := at+step if auto and grid.segment_free(at,at+step,body_radius) else grid.move_circle(at,step,body_radius)
+		if next.distance_to(at) < 0.00001:
+			if auto:
+				_cancel_order()
+			break
+		dist += at.distance_to(next)
+		budget -= step.length()
+		at = next
+		if auto and at.distance_to(path[0]) < 0.001:
+			path.remove_at(0)
+			if path.is_empty():
+				break
+	if path.is_empty():
+		selected = ""
+		marker = Vector3.INF
+	walking = dist > 0.0001
+	if walking:
+		var dir := at-initial
+		hero.sim.x = at.x
+		hero.sim.y = at.y
+		row = World2Rules.facing_row(dir,row)
 		hero.facing = ROW_DIRECTION[row]
-		walking = dist > 1e-4
-		if walking:
-			hero.anim_t += delta * factor
-			walked(dist)
-	var fz: float = grid.floor_at(hero.sim.x, hero.sim.y)
-	hero.sim.z = lerpf(hero.sim.z, fz, minf(1.0, delta / BakedRules.Z_EASE_S)) if absf(fz - hero.sim.z) > 0.01 else fz
+		heading = Vector2(dir.x-dir.y,dir.x+dir.y)
+		hero.anim_t += delta*factor
+	var fz := grid.floor_at(at.x,at.y)
+	hero.sim.z = lerpf(hero.sim.z,fz,minf(1.0,delta/BakedRules.Z_EASE_S))
+	if walking:
+		walked(dist)
 
 
 ## After `dist` units on foot: time, footsteps, the encounter roll, the 2-hour autosave.
@@ -404,6 +519,7 @@ func walked(dist: float) -> void:
 		return
 	if _hours_since_save >= AUTOSAVE_HOURS and allows_save() and not Fx.capture_mode:
 		_hours_since_save = 0.0
+		_update_location()
 		SaveService.autosave()
 
 
@@ -443,9 +559,43 @@ func _update_wading() -> void:
 
 
 func _camera_target() -> Vector2:
-	var centre: Vector2 = cam_pos + Vector2(stage_size) / 2.0
-	var target: Vector2 = BakedRules.project(proj, hero.sim) - Vector2(0, camera_lift)
-	return World2Rules.deadzone_centre(centre, target, deadzone) - Vector2(stage_size) / 2.0
+	return World2Rules.project(hero.sim) - Vector2(0,22) - Vector2(stage_size)/(2*zoom)
+
+
+func clamp_camera(p: Vector2) -> Vector2:
+	return p.clamp(Vector2.ZERO,(Vector2(image_size)-Vector2(stage_size)/zoom).max(Vector2.ZERO))
+
+
+func _move_camera(delta: float) -> void:
+	var k := 1.0-exp(-10.0*delta)
+	var old := zoom
+	zoom = lerpf(zoom,zoom_goal,k)
+	if absf(zoom-zoom_goal) < 0.0003:
+		zoom = zoom_goal
+	cam_pos += focus_px*(1.0/old-1.0/zoom)
+	if follow and not panning:
+		cam_pos = cam_pos.lerp(clamp_camera(_camera_target()),k)
+	cam_pos = clamp_camera(cam_pos)
+
+
+func _apply_camera() -> void:
+	camera.zoom = Vector2.ONE*zoom
+	camera.position = cam_pos
+	stage.set_view_origin(cam_pos*zoom)
+
+
+func stage_to_bg(p: Vector2) -> Vector2:
+	return cam_pos + p/zoom
+
+
+func bg_to_stage(p: Vector2) -> Vector2:
+	return (p-cam_pos)*zoom
+
+
+func change_zoom(amount: float, point: Vector2) -> void:
+	focus_px = point
+	zoom_goal = clampf(zoom_goal*amount,FIT,maximum_zoom)
+	follow = false
 
 
 ## Discovery the first time a trigger holds the feet.
@@ -458,7 +608,7 @@ func _update_trigger() -> void:
 		Toast.show_on(ui, Data.text("world2.discovered") % str(l["name"]))
 
 
-## A new region shows its card once it has held for half a second.
+## Delay the region name slightly to avoid flicker at borders.
 func _update_region(delta: float) -> void:
 	var r: Dictionary = World2Rules.region_at(regions, hero.sim.x, hero.sim.y)
 	var id: String = str(r.get("id", ""))
@@ -471,7 +621,6 @@ func _update_region(delta: float) -> void:
 	_region_t += delta
 	if _region_t >= REGION_HOLD_S:
 		region = r
-		card.show_card(str(r.get("name", "")), "")
 
 
 # --- interaction ---------------------------------------------------------------
@@ -487,57 +636,114 @@ static func prompt_text(l: Dictionary) -> String:
 	return ""
 
 
-func _update_prompt() -> void:
-	var text: String = prompt_text(trigger)
-	if text.is_empty():
-		prompt.hide_prompt()
-		return
-	var head: Vector2 = bg_to_stage(BakedRules.project(proj, hero.sim)) + Vector2(0, -float(hero.size().y) + 2.0)
-	prompt.show_prompt(text, stage.stage_to_ui(head))
+func _input(event: InputEvent) -> void:
+	if panning and event.is_action_released("map_pan"):
+		panning = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if art_only or not control_enabled or frozen or Router.busy or encountering or _modal_open():
 		return
-	if hud != null:
-		hud.poke()
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var sp: Vector2 = stage.ui_to_stage(event.position)
-		if Rect2(Vector2.ZERO, Vector2(stage_size)).has_point(sp):
+	if event.is_action("map_pan"):
+		panning = event.pressed
+		if panning:
+			follow = false
+	elif event is InputEventMouseMotion and panning:
+		cam_pos = clamp_camera(cam_pos - event.relative*Vector2(stage_size)/stage.display.size/zoom)
+	elif event.is_action_pressed("map_zoom_in") or event.is_action_pressed("map_zoom_out"):
+		change_zoom(1.32 if event.is_action_pressed("map_zoom_in") else 1/1.32,stage.ui_to_stage(event.position))
+	elif event.is_action_pressed("map_stop"):
+		_cancel_order()
+	elif event.is_action_pressed("map_walk"):
+		var sp := stage.ui_to_stage(event.position)
+		if not Rect2(Vector2.ZERO,Vector2(stage_size)).has_point(sp):
+			return
+		var id := atlas.location_at(event.position)
+		if id != "":
+			choose_destination(id)
+		else:
 			click_at(stage_to_bg(sp))
-			get_viewport().set_input_as_handled()
-		return
-	if event.is_action_pressed("interact"):
+	elif event.is_action_pressed("map_center"):
+		# Space is also Interact outside the atlas.
+		follow = true
+		panning = false
+	elif event.is_action_pressed("interact"):
 		interact()
-		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("legend"):
+		atlas.frame.toggle_legend()
+	elif event.is_action_pressed("map_route"):
+		route_visible = not route_visible
 	elif event.is_action_pressed("map"):
 		open_map()
-		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("map_fast_travel") and selected != "":
+		var l := World2Rules.location(data,selected)
+		if can_fast_travel(l):
+			travel_to(l)
+	elif event.is_action_pressed("map_expedition") and Campaign.won("chapel"):
+		close_atlas("wood" if Campaign.cleared("town") else "town")
+	elif event.is_action_pressed("menu"):
+		close_atlas()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
-## Click to move: the floor under the click (three passes from his height), A* weighted
-## by terrain speed, smoothed by line of sight; the gold marker at the goal.
+func choose_destination(id: String) -> void:
+	var l := World2Rules.location(data,id)
+	if l.is_empty():
+		return
+	if trigger.get("id","") == id:
+		_cancel_order()
+		interact()
+	elif order_move(arrival_point(l)):
+		selected = id
+
+
 func click_at(bg: Vector2) -> bool:
-	_cancel_order()
-	var w: Vector3 = World2Rules.click_to_floor(grid, bg, hero.sim.z)
-	return order_move(Vector2(w.x, w.y))
+	var w := World2Rules.click_to_floor(grid,bg,hero.sim.z)
+	if not grid.walkable_at(w.x,w.y):
+		return false
+	return order_move(Vector2(w.x,w.y))
+
+
+func chapter_here() -> String:
+	if trigger.is_empty() or not atlas or atlas.objective_location().get("id","") != trigger.id:
+		return ""
+	var chapter: String = {"stonebridge":"town","splitwood":"wood","watchers_keep":"city"}.get(trigger.id,"")
+	return chapter if chapter != "" and Campaign.accessible(chapter) else ""
+
+
+func can_fast_travel(l: Dictionary) -> bool:
+	return bool(l.get("rest",false)) and GameState.is_discovered(l.id)
 
 
 ## E inside a trigger: enter the place, or open its panel.
 func interact() -> void:
 	var l: Dictionary = trigger
 	if l.is_empty():
+		if atlas and path.is_empty():
+			var target := atlas.objective_location()
+			if not target.is_empty():
+				choose_destination(target.id)
+		return
+	_cancel_order()
+	var chapter := chapter_here()
+	if chapter != "":
+		close_atlas(chapter)
 		return
 	var e: Variant = l.get("enter")
 	if e is Dictionary:
-		_cancel_order()
 		prompt.hide_prompt()
 		if e.has("manorNode") and Campaign.won("chapel") and not Campaign.won("foyer"):
-			Router.go({"campaign":"house" if Campaign.accessible("house") else "wood"})
+			close_atlas("house" if Campaign.accessible("house") else ("wood" if Campaign.accessible("wood") else "town"))
 			return
-		Router.go(enter_target(l, hero.sim))
-	elif l.get("panel", false):
-		_cancel_order()
+		var position_save: Dictionary = return_target().world
+		position_save.erase("return_to")
+		GameState.flags["atlas_position"] = position_save
+		Router.go(enter_target(l,hero.sim))
+	else:
+		if l.id == "old_mill" and not QuestLogic.current_step(GameState,"q_hollin_boy").is_empty():
+			GameState.set_flag("mill_searched")
 		prompt.hide_prompt()
 		var p := LocationPanel.new(l)
 		p.rest_chosen.connect(rest)
@@ -566,22 +772,23 @@ func rest() -> void:
 func open_map() -> void:
 	if _modal_open():
 		return
-	_cancel_order()
-	prompt.hide_prompt()
-	var m := World2MapScreen.new(self)
-	ui.add_child(m)
+	follow = true
+	focus_px = Vector2(stage_size)*0.5
+	zoom_goal = FIT if zoom_goal > FIT else 0.74
 
 
 ## Fast travel (map screen): time for the path, no encounters, arrival beside the trigger.
 func travel_to(l: Dictionary) -> bool:
 	var goal: Vector2 = arrival_point(l)
-	var p: PackedVector2Array = grid.find_path(Vector2(hero.sim.x, hero.sim.y), goal, body_radius)
+	var p := path if not path.is_empty() and path[-1] == goal else grid.weighted_path(ground(),goal,body_radius)
 	if p.is_empty():
 		return false
 	var length: float = BakedRules.WalkGrid.path_length(Vector2(hero.sim.x, hero.sim.y), p)
 	GameState.advance_hours(length * float(data["time"]["hoursPerUnit"]))
 	_cancel_order()
-	Router.go({"world": {"pos": [goal.x, goal.y, grid.floor_at(goal.x, goal.y)], "facing": "down"}})
+	var dest := return_target()
+	dest.world.pos = [goal.x,goal.y,grid.floor_at(goal.x,goal.y)]
+	Router.go(dest)
 	return true
 
 
@@ -617,13 +824,13 @@ func ambush(bt: Dictionary = {}) -> void:
 	var t: float = 0.0
 	while t < FLASH_S and is_inside_tree():
 		var k: float = sin(PI * t / FLASH_S)
-		hero.set_flash(k)
+		miniature.mantle.set_shader_parameter("flash",k)
 		(_flash_rect.material as ShaderMaterial).set_shader_parameter("amount", k)
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	if not is_inside_tree():
 		return
-	hero.set_flash(0.0)
+	miniature.mantle.set_shader_parameter("flash",0.0)
 	_flash_rect.visible = false
 	Router.go(bt)
 

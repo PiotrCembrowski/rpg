@@ -20,7 +20,7 @@ var motion_override: float = -1.0
 
 
 ## Wraps every Sprite2D under `bg` whose name is bg_<row>_<col>.
-func setup(bg: Node, p_cfg: Dictionary) -> void:
+func setup(bg: Node, p_cfg: Dictionary, painting: Texture2D = null) -> void:
 	cfg = p_cfg
 	steps = float(cfg.get("stepsPerSecond", 12))
 	wind = WorldWind.new(cfg.get("wind", {}))
@@ -33,11 +33,16 @@ func setup(bg: Node, p_cfg: Dictionary) -> void:
 		var rc: PackedStringArray = str(s.name).split("_")
 		var path: String = str(ch["dir"]) + "/" + str(ch["pattern"]).replace("{row}", rc[1]).replace("{col}", rc[2])
 		var m := ShaderMaterial.new()
-		m.shader = SHADER
+		m.shader = KingdomChart.LAND if painting else SHADER
+		if painting:
+			m.set_shader_parameter("kingdom", painting)
+			m.set_shader_parameter("survey", KingdomChart.registration())
+			m.set_shader_parameter("extent", (s as Sprite2D).texture.get_size())
+		else:
+			m.set_shader_parameter("art_tex", (s as Sprite2D).texture)
+			m.set_shader_parameter("moon_path", Vector2(float(moon[0]), float(moon[1])))
 		m.set_shader_parameter("fx_tex", load(path))
-		m.set_shader_parameter("art_tex", (s as Sprite2D).texture)
 		m.set_shader_parameter("chunk_origin", (s as Sprite2D).position)
-		m.set_shader_parameter("moon_path", Vector2(float(moon[0]), float(moon[1])))
 		(s as Sprite2D).material = m
 		materials.append(m)
 	_apply()
@@ -63,6 +68,9 @@ func _apply() -> void:
 	var t: float = 0.0 if frozen else stepped(time, steps)
 	var lvl: float = motion_level()
 	for m: ShaderMaterial in materials:
+		if m.shader == KingdomChart.LAND:
+			m.set_shader_parameter("rich", Settings.graphics == "high")
+			m.set_shader_parameter("daylight", clampf(1.0 - absf(GameState.time_hours - 12) / 7.0, 0, 1))
 		m.set_shader_parameter("t", t)
 		m.set_shader_parameter("motion_level", lvl)
 		m.set_shader_parameter("wind_dir", wind.dir)
