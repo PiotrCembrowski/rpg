@@ -744,7 +744,9 @@ func take_exit(d: Dictionary) -> void:
 	_cancel_order()
 	prompt.hide_prompt()
 	if d.get("to") == "world" and Campaign.won("chapel"):
-		Router.go({"campaign":"town"})
+		var target := exit_target(d)
+		target.world.return_to = {"scene":scene_id,"spawn":str(d.id)}
+		Router.go(target)
 		return
 	Router.go(exit_target(d), Router.FADE)
 

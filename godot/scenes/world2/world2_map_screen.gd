@@ -1,123 +1,301 @@
 class_name World2MapScreen
-extends Modal
-## The full-map screen (M on the world map, or Map in the pause menu): the overview art
-## (the map at half size) fitted to the window with linear filtering — the one place the
-## game filters art — under the board's frame (WorldUI: compass, objective, cartouche,
-## legend, scroll, scale bar, controls), parchment banners for discovered locations at
-## labelScreen × 0.5 with their icons, the "YOU ARE HERE" pin, and a dotted gold route to
-## the current objective. A discovered rest point can be travelled to (time, no encounters).
-
-const ROUTE_POINTS: int = 40
-const DOT := Color("#F2C24E")
-const DOT_SPACING: float = 9.0
-const ICON_SIZE: float = 24.0
-
+extends Control
+## A non-modal view of the live world. Labels, route and hero share the
+## camera transform. The HUD stays independent of pan and zoom.
+const ROUTE_POINTS := 40
+const K := KingdomChart.SCALE
+# Label centre, type size and minimum zoom. Named places have separate hit
+# regions for the entrance, their architecture and the text.
+const LABELS := {
+	"ashford":[451,205,43,0], "saint_jude":[440,91,29,0],
+	"morlaine":[1026,181,31,0], "stonebridge":[680,92,28,0],
+	"splitwood":[649,49,32,0], "watchers_keep":[304,329,32,0],
+	"ironspine":[550,319,32,0], "greenholt":[452,481,33,0],
+	"fallen_shrine":[224,487,30,0], "drowned_ruins":[921,378,33,0],
+	"sorrowing_marsh":[900,537,32,0], "frostcrown":[171,241,33,0],
+	"lake":[695,178,42,0], "fishers_dock":[675,260,26,0.36],
+	"travellers_camp":[553,177,25,0.41], "undercroft":[303,164,26,0.4],
+	"old_mill":[549,513,25,0.34]
+}
 var scene: WorldScene
 var w2: Dictionary
-var art: TextureRect
-var frame: WorldUI
-var route_layer: RouteLayer
-var pin_node: YouAreHere
-## Map pixels (full size) of the route to the objective, about ROUTE_POINTS of them.
-var route: PackedVector2Array = PackedVector2Array()
-## {id: Parchment} of the banners shown.
-var banners: Dictionary[String, Control] = {}
-var selected: String = ""
-var _art_rect: Rect2 = Rect2(0, 0, 1920, 1080)
+var frame: World2Hud
+var labels: Dictionary[String,Label] = {}
+var banners: Dictionary[String,Control] = {}
+var icons: Dictionary[String,Control] = {}
+var locations: Dictionary = {}
+var route := PackedVector2Array()
+var guide := PackedVector2Array()
+var goal := ""
+var last_start := Vector2.INF
+var refresh_after := 0.0
+var last_checked := Vector2.INF
+var hovered := ""
+var tween_t := 0.0
+var dirty := true
 
 
 func _init(s: WorldScene) -> void:
-	super._init(Rect2(0, 0, 0, 0), 1.0)
 	scene = s
 	w2 = s.data
-	panel.visible = false
-	art = TextureRect.new()
-	art.texture = load(str(w2["overview"]["image"]))
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(art)
-	route_layer = RouteLayer.new()
-	route_layer.screen = self
-	add_child(route_layer)
-	frame = WorldUI.new()
-	frame.to_ui = map_to_ui
-	add_child(frame)
-	pin_node = YouAreHere.new()
-	pin_node.screen = self
-	add_child(pin_node)
+	name = "Atlas"
+	set_anchors_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
 
 
 func _ready() -> void:
-	frame.build_frame(frame_texts())
-	var step: Dictionary = QuestLogic.objective(GameState)
-	frame.set_objective(str(step.get("objective", "")), str(objective_location().get("name", "")))
-	_build_banners()
-	frame.actions.chosen.connect(_on_action)
-	frame.actions.cancelled.connect(_deselect)
+	var font: Font = load("res://assets/fonts/CrimsonItalic.ttf")
+	for id: String in LABELS:
+		var spec: Array = LABELS[id]
+		var l := World2Rules.location(w2,id)
+		if not l.is_empty():
+			locations[id] = l
+		var text: String = l.get("name","Lake Veridian" if id == "lake" else "Frostcrown Ridge")
+		if id == "saint_jude":
+			text = "Saint Jude’s Church\n& Graveyard"
+		var label := World2Hud.inscription(self,text,Rect2(),font,spec[2])
+		label.name = id
+		label.add_theme_constant_override("line_spacing",-8)
+		label.add_theme_constant_override("outline_size",8)
+		label.reset_size()
+		labels[id] = label
+	frame = World2Hud.new()
+	frame.scene = scene
+	add_child(frame)
+	GameState.changed.connect(_invalidate)
+	_refresh_targets()
+	_update_guide(0.0)
 	_layout()
-	route = objective_route()
-	route_layer.queue_redraw()
 
 
-## The board's texts (text.json world2.*), for the frame.
-static func frame_texts() -> Dictionary:
-	var legend: Array = []
-	for k: String in ["main_quest", "side_quest", "ancient", "dungeon", "shop", "rest"]:
-		legend.append([k, Data.text("world2.legend." + k)])
-	return {"title": [Data.text("world2.name"), Data.text("world2.motto")], "legend": legend,
-		"flavour": Data.text_list("world2.flavour"),
-		"controls": [["Click", Data.text("world2.controls.travel")], ["Q", Data.text("world2.controls.legend")],
-			["Tab", Data.text("world2.controls.quests")], ["Esc", Data.text("world2.controls.close")]]}
+func _invalidate() -> void:
+	dirty = true
 
 
-## The fitted overview's rect in UI units.
-func _layout() -> void:
-	var tex: Vector2 = art.texture.get_size()
-	var box: Vector2 = size if size.x > 0.0 else Vector2(1920, 1080)
-	var s: float = minf(box.x / tex.x, box.y / tex.y)
-	_art_rect = Rect2((box - tex * s) / 2.0, tex * s)
+func close() -> void:
+	queue_free()
 
 
-## A full-size map pixel → UI (the overview is the map × overview.scale).
-func map_to_ui(p: Vector2) -> Vector2:
-	var k: float = float(w2["overview"]["scale"])
-	return _art_rect.position + p * k * (_art_rect.size.x / art.texture.get_size().x)
+static func objective_location_of(data: Dictionary) -> Dictionary:
+	for q: String in data.objective:
+		var step := QuestLogic.current_step(GameState,q)
+		var id: String = data.objective[q].get(step.get("id",""),"")
+		if id != "":
+			return World2Rules.location(data,id)
+	return {}
 
 
 func objective_location() -> Dictionary:
 	return objective_location_of(w2)
 
 
-## The world2 location of the active quests' current step (world2.json objective), or {}.
-static func objective_location_of(w2: Dictionary) -> Dictionary:
-	for q: String in w2.get("objective", {}):
-		var st: Dictionary = GameState.quests.get(q, {})
-		if st.get("state", "") != "active":
+func _refresh_targets() -> void:
+	dirty = false
+	var next: String = objective_location().get("id","")
+	if goal != next:
+		goal = next
+		last_start = Vector2.INF
+		last_checked = Vector2.INF
+		guide.clear()
+		route.clear()
+	frame.objective.text = QuestLogic.objective(GameState).get("objective","Explore the lands around Ashford.")
+	var wanted := {}
+	for q: Dictionary in Data.quests():
+		if q.kind != "side":
 			continue
-		var step: Dictionary = QuestLogic.current_step(GameState, q)
-		var id: String = str(w2["objective"][q].get(str(step.get("id", "")), ""))
-		if not id.is_empty():
-			return World2Rules.location(w2, id)
-	return {}
+		var step := QuestLogic.current_step(GameState,q.id)
+		var marker: Dictionary = step.get("marker",{})
+		if marker.has("world"):
+			wanted[marker.world] = "side_quest"
+		elif marker.get("scene") == "ashford":
+			wanted["ashford"] = "side_quest"
+	for id: String in locations:
+		if GameState.is_discovered(id):
+			banners[id] = labels[id]
+		if GameState.is_discovered(id) and not wanted.has(id):
+			var site: Dictionary = locations[id]
+			if site.get("shop",false):
+				wanted[id] = "shop"
+			elif site.get("rest",false):
+				wanted[id] = "rest"
+			elif site.get("icon","") in ["dungeon","ancient"]:
+				wanted[id] = site.icon
+		if id == goal:
+			wanted[id] = "main_quest"
+		if icons.has(id) and icons[id].get_meta("kind") != wanted.get(id):
+			icons[id].queue_free()
+			icons.erase(id)
+		if wanted.has(id) and not icons.has(id):
+			var icon := World2Hud.AtlasIcon.new(wanted[id],44 if id == goal else 27)
+			icon.name = "Marker_" + id
+			icon.set_meta("kind",wanted[id])
+			add_child(icon)
+			move_child(icon,frame.get_index())
+			icons[id] = icon
 
 
-## The A* path from Aldric to the objective's trigger, resampled to about 40 points.
-func objective_route() -> PackedVector2Array:
-	var l: Dictionary = objective_location()
-	if l.is_empty() or scene == null:
-		return PackedVector2Array()
-	var from := Vector2(scene.hero.sim.x, scene.hero.sim.y)
-	var p: PackedVector2Array = scene.grid.find_path(from, scene.arrival_point(l), scene.body_radius)
-	if p.is_empty():
-		return PackedVector2Array()
-	p.insert(0, from)
-	var pts := PackedVector2Array()
-	for q: Vector2 in resample(p, ROUTE_POINTS):
-		pts.append(World2Rules.project(Vector3(q.x, q.y, scene.grid.floor_at(q.x, q.y))))
-	return pts
+func map_to_ui(p: Vector2) -> Vector2:
+	return scene.stage.stage_to_ui(scene.bg_to_stage(p))
+
+
+func _anchor(id: String) -> Vector2:
+	var c: Array = locations[id].trigger.center
+	return map_to_ui(World2Rules.project(Vector3(c[0],c[1],c[2])))
+
+
+func _layout() -> void:
+	var bounds := Rect2(15,15,1890,1050)
+	var occupied: Array[Rect2] = [World2Hud.OBJECTIVE.grow(6),World2Hud.KEYBAR.grow(10),
+		Rect2(1470,15,430,94),Rect2(1540,990,365,76)]
+	if frame.legend.visible:
+		occupied.append(frame.legend.get_rect().grow(5))
+	if frame.detail.visible:
+		occupied.append(frame.detail.get_rect().grow(5))
+	var hero := map_to_ui(World2Rules.project(scene.hero.sim))
+	occupied.append(Rect2(hero-Vector2(24,49),Vector2(48,55)))
+	for id: String in labels:
+		var l := labels[id]
+		var spec: Array = LABELS[id]
+		var anchor := map_to_ui(Vector2(spec[0],spec[1])*K)
+		l.visible = scene.zoom >= float(spec[3]) and bounds.has_point(anchor)
+		if not l.visible:
+			continue
+		l.position = (anchor-l.size/2).round()
+		l.position.x = clampf(l.position.x,18,1902-l.size.x)
+		var r := l.get_rect()
+		for obstacle: Rect2 in occupied:
+			if r.intersects(obstacle):
+				l.visible = false
+				break
+		if l.visible:
+			occupied.append(r.grow(4))
+			l.modulate = l.modulate.lerp(Color("#ffd271") if hovered == id or id == scene.selected else Color.WHITE,0.27)
+	for id: String in icons:
+		var icon := icons[id]
+		var pos := _anchor(id)
+		if id == "splitwood":
+			pos.y += 39
+		if pos.distance_to(hero)<48:
+			pos += Vector2(32,-40)
+		icon.position = pos + Vector2(0,3*sin(tween_t*2.7))
+		icon.visible = bounds.has_point(pos)
+
+
+func location_at(p: Vector2) -> String:
+	for id: String in locations:
+		if labels[id].visible and labels[id].get_rect().grow(4).has_point(p):
+			return id
+		if icons.has(id) and icons[id].position.distance_to(p) < 22:
+			return id
+	var best := ""
+	var radius := 30.0
+	for id: String in locations:
+		var distance := _anchor(id).distance_to(p)
+		if distance < radius:
+			radius = distance
+			best = id
+	if best != "":
+		return best
+	var at := scene.stage_to_bg(scene.stage.ui_to_stage(p))/K
+	for id: String in KingdomChart.SITES:
+		var s: Array = KingdomChart.SITES[id]
+		if Rect2(s[1]-s[3]*0.4,s[2]-s[4]*0.75,s[3]*0.8,s[4]*0.75).has_point(at):
+			return id
+	return ""
+
+
+func _process(delta: float) -> void:
+	if dirty:
+		_refresh_targets()
+	if not Fx.capture_mode and not scene.frozen:
+		tween_t += delta*Settings.motion_level
+	_update_guide(delta)
+	_layout()
+	hovered = location_at(get_local_mouse_position()) if not scene._modal_open() else ""
+	var id := scene.selected if not scene.path.is_empty() else goal
+	var destination: String = locations.get(id,{}).get("name","Waypoint")
+	var points := scene.path if not scene.path.is_empty() else guide
+	frame.refresh(BakedRules.WalkGrid.path_length(scene.ground(),points),destination,hovered)
+	queue_redraw()
+
+
+## Cache the remaining ground path. Drop consumed waypoints and cheaply
+## rejoin a visible leg while steering. Never connect across a blocked bend.
+func _update_guide(delta: float) -> void:
+	if goal == "" or not scene.path.is_empty():
+		return
+	refresh_after -= delta
+	var at := scene.ground()
+	if scene.trigger.get("id","") == goal:
+		guide.clear()
+		route.clear()
+		return
+	if last_checked == at and (not guide.is_empty() or refresh_after > 0):
+		return
+	last_checked = at
+	while guide.size() > 1 and guide[0].distance_to(at) <= 3.0:
+		guide.remove_at(0)
+	# Rejoin the existing road instead of running a cross-country A* search
+	# every second. If we leave the corridor, search again from the new bank.
+	if not guide.is_empty() and at.distance_to(last_start) < 180:
+		if scene.grid.segment_free(at,guide[0],scene.body_radius):
+			if guide.size() > 1 and at.distance_to(guide[1]) < guide[0].distance_to(guide[1]) and scene.grid.segment_free(at,guide[1],scene.body_radius):
+				guide.remove_at(0)
+			return
+	if refresh_after > 0 and last_start != Vector2.INF:
+		guide.clear()
+		return
+	refresh_after = 0.45
+	last_start = at
+	var end := scene.arrival_point(locations[goal])
+	guide = scene.grid.weighted_path(at,end,scene.body_radius)
+	route.clear()
+	# Summary samples for the sidebar and automation. Render the full bends below.
+	var full := PackedVector2Array([at])
+	full.append_array(guide)
+	for p: Vector2 in resample(full,ROUTE_POINTS):
+		route.append(_project(p))
+
+
+func _project(p: Vector2) -> Vector2:
+	return World2Rules.project(Vector3(p.x,p.y,scene.grid.floor_at(p.x,p.y)))
+
+
+func travel_hours(l: Dictionary) -> float:
+	var a := scene.ground()
+	var points := scene.grid.weighted_path(a,scene.arrival_point(l),scene.body_radius)
+	return BakedRules.WalkGrid.path_length(a,points)*float(w2.time.hoursPerUnit) if not points.is_empty() else -1.0
+
+
+func _draw() -> void:
+	if not scene.route_visible:
+		return
+	var way := scene.path if not scene.path.is_empty() else guide
+	var a := scene.ground()
+	var prev := map_to_ui(World2Rules.project(scene.hero.sim))
+	var phase := 19.0+fposmod(tween_t*10.0,13.0)
+	var screen := Rect2(Vector2.ZERO,Vector2(1920,1080))
+	var dashes := PackedVector2Array()
+	for b: Vector2 in way:
+		var n := maxi(1,ceili(a.distance_to(b)/9.0))
+		for j: int in range(1,n+1):
+			var q := map_to_ui(_project(a.lerp(b,float(j)/n)))
+			var length := prev.distance_to(q)
+			var dir := prev.direction_to(q)
+			while phase < length:
+				var pos := prev+dir*phase
+				if screen.has_point(pos):
+					dashes.append(pos)
+					dashes.append(pos+dir*6.0)
+				phase += 13.0
+			phase -= length
+			prev = q
+		a = b
+	if not dashes.is_empty():
+		draw_multiline(dashes,Color("#4c2714c2"),6,true)
+		draw_multiline(dashes,Color("#ffcf62"),3,true)
+	if scene.marker != Vector3.INF:
+		Panel9.diamond(self,map_to_ui(World2Rules.project(scene.marker)),11,World2Hud.GOLD)
 
 
 ## n points evenly spaced along a polyline (both ends included).
@@ -138,182 +316,3 @@ static func resample(p: PackedVector2Array, n: int) -> PackedVector2Array:
 		var l: float = p[seg - 1].distance_to(p[seg])
 		out.append(p[seg - 1].lerp(p[seg], clampf((want - acc) / l, 0.0, 1.0) if l > 0.0 else 0.0))
 	return out
-
-
-func _build_banners() -> void:
-	var target: String = str(objective_location().get("id", ""))
-	for l: Dictionary in w2["locations"]:
-		var id: String = str(l["id"])
-		if not GameState.is_discovered(id):
-			continue
-		var at := Vector2(float(l["labelScreen"][0]), float(l["labelScreen"][1]))
-		var b: Control = frame.add_banner(str(l["name"]), str(l.get("subtitle", "")), at, str(l.get("kind", "")) == "town")
-		b.set_meta("location", id)
-		banners[id] = b
-		var kinds: Array[String] = []
-		if id == target:
-			kinds.append("main_quest")
-		if l.has("icon") and not kinds.has(str(l["icon"])):
-			kinds.append(str(l["icon"]))
-		if l.get("shop", false) and not kinds.has("shop"):
-			kinds.append("shop")
-		if l.get("rest", false):
-			kinds.append("rest")
-		frame.icon_layer.rows.append({"kinds": kinds, "banner": b, "size": ICON_SIZE, "at": Vector2.ZERO})
-
-
-func _process(_delta: float) -> void:
-	_layout()
-	for r: Dictionary in frame.icon_layer.rows:
-		var b: Control = r["banner"]
-		r["at"] = b.position + Vector2(b.size.x + 8.0, (b.size.y - ICON_SIZE) / 2.0)
-	pin_node.queue_redraw()
-	route_layer.queue_redraw()
-
-
-func location_at(ui_p: Vector2) -> String:
-	for id: String in banners:
-		if banners[id].get_global_rect().has_point(ui_p):
-			return id
-	return ""
-
-
-## Lines of the info panel: examine text, rest/shop, the travel time from here.
-func info_lines(l: Dictionary) -> PackedStringArray:
-	var out := PackedStringArray()
-	if l.has("examine"):
-		out.append(str(l["examine"]))
-	if l.get("rest", false):
-		out.append(Data.text("world.status.rest"))
-	if l.get("shop", false):
-		out.append(Data.text("world.status.shop"))
-	var h: float = travel_hours(l)
-	if h >= 0.0 and l.get("rest", false):
-		out.append(Data.text("world2.travel_time") % TimeOfDay.duration_text(h))
-	elif h < 0.0:
-		out.append(Data.text("world2.no_route"))
-	return out
-
-
-## Hours on foot from Aldric to a location (−1 when there is no way).
-func travel_hours(l: Dictionary) -> float:
-	var from := Vector2(scene.hero.sim.x, scene.hero.sim.y)
-	var p: PackedVector2Array = scene.grid.find_path(from, scene.arrival_point(l), scene.body_radius)
-	if p.is_empty():
-		return -1.0
-	return BakedRules.WalkGrid.path_length(from, p) * float(w2["time"]["hoursPerUnit"])
-
-
-func select(id: String) -> void:
-	selected = id
-	var l: Dictionary = World2Rules.location(w2, id)
-	var choices: Array[String] = []
-	if l.get("rest", false) and travel_hours(l) >= 0.0:
-		choices.append(Data.text("world2.travel"))
-		choices.append(Data.text("world2.leave"))
-	var at := Vector2(float(l["labelScreen"][0]), float(l["labelScreen"][1]))
-	# Beside the banner and its icon row, not over them (the banner is centred on labelScreen).
-	var gap: float = 56.0
-	if banners.has(id):
-		gap = banners[id].size.x / 2.0 + 16.0
-		for r: Dictionary in frame.icon_layer.rows:
-			if r["banner"] == banners[id]:
-				for kind: String in r["kinds"]:
-					gap += (40.0 if kind == "main_quest" else float(r["size"])) + WorldUI.ICON_GAP
-	frame.show_info(l, info_lines(l), at, choices, gap)
-
-
-func _deselect() -> void:
-	selected = ""
-	frame.hide_info()
-
-
-func _on_action(i: int) -> void:
-	if i == 0 and not selected.is_empty():
-		var l: Dictionary = World2Rules.location(w2, selected)
-		close()
-		scene.travel_to(l)
-	else:
-		_deselect()
-
-
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var id: String = location_at(event.global_position)
-		if not id.is_empty():
-			select(id)
-		elif not frame.info.get_global_rect().has_point(event.global_position):
-			_deselect()
-		accept_event()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("menu") or event.is_action_pressed("map"):
-		get_viewport().set_input_as_handled()
-		if not selected.is_empty() and event.is_action_pressed("menu"):
-			_deselect()
-		else:
-			close()
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_Q:
-		frame.toggle_legend()
-		get_viewport().set_input_as_handled()
-
-
-## The dotted gold route, in UI units.
-class RouteLayer:
-	extends Control
-	var screen: World2MapScreen
-
-	func _init() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var pts: PackedVector2Array = screen.route
-		if pts.size() < 2:
-			return
-		var ui := PackedVector2Array()
-		for p: Vector2 in pts:
-			ui.append(screen.map_to_ui(p))
-		var carry: float = 0.0
-		for i: int in range(1, ui.size()):
-			var a: Vector2 = ui[i - 1]
-			var b: Vector2 = ui[i]
-			var l: float = a.distance_to(b)
-			var s: float = carry
-			while s < l:
-				var q: Vector2 = a.lerp(b, s / l).round()
-				draw_rect(Rect2(q - Vector2(2, 2), Vector2(5, 5)), Color(0, 0, 0, 0.5))
-				draw_rect(Rect2(q - Vector2(1.5, 1.5), Vector2(3, 3)), DOT)
-				s += DOT_SPACING
-			carry = s - l
-
-
-## The "YOU ARE HERE" pin: Aldric's idle frame (×3, nearest) in a gold-rimmed frame with a
-## pointer down to his map point, and the label under it.
-class YouAreHere:
-	extends Control
-	var screen: World2MapScreen
-
-	func _init() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var h: BakedActor = screen.scene.hero
-		var at: Vector2 = screen.map_to_ui(World2Rules.project(h.sim)).round()
-		var box := Rect2(at + Vector2(-28, -76), Vector2(56, 56))
-		draw_rect(box.grow(4), Color("#1A1208"))
-		draw_rect(box.grow(2), Color("#C9A961"))
-		draw_rect(box, Color("#141016"))
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-8, -18), at + Vector2(8, -18), at]), Color("#C9A961"))
-		var tex: Texture2D = h.anims.frame("idle", "s", 0.0) if h.anims != null else null
-		if tex != null:
-			var s: Vector2 = tex.get_size() * 2.0
-			draw_texture_rect(tex, Rect2(box.get_center() - s / 2.0, s), false)
-		var f: Font = Palette.bold()
-		var text: String = Data.text("world.you_are_here")
-		var w: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		var p := Vector2(round(at.x - w / 2.0), at.y + 18)
-		draw_string_outline(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color.BLACK)
-		draw_string(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, DOT)

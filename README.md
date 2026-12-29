@@ -4,7 +4,9 @@ The playable story campaign is in **Godot**. Open `godot/project.godot` and pres
 
 Choose **Options → Graphics** or **Settings → Display → Graphics** to switch between High and Low. Use **Ambient motion** to reduce movement or turn it off. See the [visual system and performance notes](docs/visual-overhaul.md) for art sources, Inspector controls and the benchmark.
 
-Choose **New Game**. Confirm dialogue with Enter or click. After the conversation, walk out of the chapel square to defend the town. Move with WASD, arrows or click, and use E to interact. In Ashford, press **R** or click the campaign button to choose encounters and services. Town gates also open the campaign map. Use Up, Down and Enter or click a map pin or list entry. Esc opens the menu and Tab opens the journal on the campaign map.
+Choose **New Game**. Confirm dialogue with Enter or click. After the conversation, walk out of the chapel square to defend the town. Move with WASD, arrows or click, and use E to interact. In Ashford, press **R** or click the campaign button to choose encounters and services. Town gates open the live world map. Use Up, Down and Enter or click a map pin or list entry. Esc opens the menu and Tab opens the journal on the campaign map.
+
+**World map** — Press **M** in Ashford or on a campaign chapter. Click a destination or steer with WASD. Hold Shift to run, use E to enter, and right-click to stop. Zoom with the wheel, pan with middle drag, and press Space to follow Aldric. Esc returns to your starting scene. See the [atlas controls and editing guide](docs/world-atlas.md).
 
 - Win battles for experience and silver. Visit **Town services** for free rest, holy water, elixirs and permanent weapon upgrades. Use the pause menu for items, party details and manual saves.
 - Either crossing opens Splitwood. Complete one continuous forest route to reach Bellhaven. Secure all three districts before leaving. Unfinished routes stay open for experience.

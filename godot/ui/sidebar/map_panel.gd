@@ -161,7 +161,14 @@ func _build_tabs() -> void:
 
 # --- Local -------------------------------------------------------------------------------
 
+func _clear_chart() -> void:
+	art.material = null
+	for layer: Node in art.get_children():
+		layer.queue_free()
+
+
 func _build_local() -> void:
+	_clear_chart()
 	var place: Node = Router.current
 	set_header(str(map["title"]), "%s · %s" % [str(map["subtitle"]), Sb.t("time." + GameState.time_of_day())])
 	art.texture = load(str(map["image"]))
@@ -230,11 +237,21 @@ func _build_world() -> void:
 	var place: Node = Router.current
 	var w2: Dictionary = Data.doc("world2")
 	set_header(Sb.t("sidebar.map.world_name"), "%s · %s" % [Sb.t("sidebar.map.world_sub"), Sb.t("time." + GameState.time_of_day())])
-	art.texture = load(str(w2["overview"]["image"]))
-	# Fitted to the window's width; not a whole-number scale, so filtered like the old full map.
+	_clear_chart()
+	art.texture = Paint.sheet("kingdom")
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var k: float = VIEW.x / art.texture.get_size().x
-	art.size = (art.texture.get_size() * k).round()
+	art.size = Vector2(VIEW.x,VIEW.x*9/16)
+	var mat := ShaderMaterial.new()
+	mat.shader = KingdomChart.LAND
+	mat.set_shader_parameter("kingdom",art.texture)
+	mat.set_shader_parameter("survey",KingdomChart.registration())
+	mat.set_shader_parameter("extent",Vector2(3840,2160))
+	mat.set_shader_parameter("rich",false)
+	art.material = mat
+	var layer := Node2D.new()
+	art.add_child(layer)
+	layer.scale = Vector2.ONE*VIEW.x/3840.0
+	KingdomChart.decorate(layer,false)
 	art.position = Vector2(0, round((VIEW.y - art.size.y) / 2.0))
 	points.clear()
 	var target: String = SidebarLogic.quest_world_location()
@@ -286,9 +303,7 @@ func _build_world() -> void:
 
 ## A world point → World-tab view pixels.
 func world_px(p: Vector3) -> Vector2:
-	var w2: Dictionary = Data.doc("world2")
-	var tex_w: float = art.texture.get_size().x if art.texture != null else 1920.0
-	return World2Rules.project(p) * float(w2["overview"]["scale"]) * (VIEW.x / tex_w) + art.position
+	return bg_to_view(World2Rules.project(p))
 
 
 ## The dotted route to the objective (world map only), in view pixels.
@@ -300,11 +315,11 @@ func _route(place: Node, w2: Dictionary) -> PackedVector2Array:
 	if l.is_empty():
 		return out
 	var from := Vector2(place.hero.sim.x, place.hero.sim.y)
-	var p: PackedVector2Array = place.grid.find_path(from, place.arrival_point(l), place.body_radius)
+	var p: PackedVector2Array = place.grid.weighted_path(from, place.arrival_point(l), place.body_radius)
 	if p.is_empty():
 		return out
 	p.insert(0, from)
-	for q: Vector2 in World2MapScreen.resample(p, World2MapScreen.ROUTE_POINTS):
+	for q: Vector2 in p:
 		out.append(world_px(Vector3(q.x, q.y, place.grid.floor_at(q.x, q.y))))
 	return out
 
@@ -449,15 +464,13 @@ func marker_key() -> String:
 func view_to_bg(px: Vector2) -> Vector2:
 	if tab_name == "local":
 		return px / float(map["scale"])
-	var w2: Dictionary = Data.doc("world2")
-	return (px - art.position) / (float(w2["overview"]["scale"]) * (VIEW.x / art.texture.get_size().x))
+	return (px - art.position) / (VIEW.x / 3840.0)
 
 
 func bg_to_view(bg: Vector2) -> Vector2:
 	if tab_name == "local":
 		return bg * float(map["scale"])
-	var w2: Dictionary = Data.doc("world2")
-	return bg * float(w2["overview"]["scale"]) * (VIEW.x / art.texture.get_size().x) + art.position
+	return bg * (VIEW.x / 3840.0) + art.position
 
 
 func marker_px() -> Variant:

@@ -40,7 +40,8 @@
    "3": "forest",
    "4": "marsh",
    "5": "bridge",
-   "6": "paved"
+   "6": "paved",
+   "7": "mountain"
   },
   "stepUp": 6,
   "stepUpPaved": 10,
@@ -48,7 +49,7 @@
  },
  "terrain": {
   "road": {
-   "speed": 1.25,
+   "speed": 1.2,
    "encounter": 0.3,
    "footstep": "dirt"
   },
@@ -58,7 +59,7 @@
    "footstep": "grass"
   },
   "forest": {
-   "speed": 0.7,
+   "speed": 0.75,
    "encounter": 1.6,
    "footstep": "leaves",
    "occluded": true
@@ -70,9 +71,14 @@
    "wading": 4
   },
   "bridge": {
-   "speed": 1.25,
+   "speed": 1.2,
    "encounter": 0.0,
    "footstep": "wood"
+  },
+  "mountain": {
+   "speed": 0.65,
+   "encounter": 0.3,
+   "footstep": "stone"
   },
   "paved": {
    "speed": 1.0,
@@ -2833,7 +2839,13 @@
  },
  "objective": {
   "q_ashen_vow": {
-   "road": "morlaine"
+   "road": "morlaine",
+   "gate": "stonebridge",
+   "wood": "splitwood",
+   "siege": "watchers_keep",
+   "house": "morlaine",
+   "below": "morlaine",
+   "lord": "morlaine"
   }
  }
 }

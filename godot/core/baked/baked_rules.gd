@@ -317,11 +317,15 @@ class WalkGrid:
 		_astar.cell_size = Vector2(cell, cell)
 		_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 		_astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+		_astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 		_astar.update()
 		var reach: int = ceili(r / cell)
 		# A body no wider than a cell fits at the centre of every open cell.
 		var thin: bool = r <= cell / 2.0
 		var weighted: bool = not terrain.is_empty()
+		var fastest := 1.0
+		for speed: float in speeds:
+			fastest = maxf(fastest, speed)
 		for row: int in rows:
 			for col: int in cols:
 				if walk[row * cols + col] == 0:
@@ -329,7 +333,7 @@ class WalkGrid:
 					continue
 				if weighted:
 					var sp: float = speeds[terrain[row * cols + col]] if terrain[row * cols + col] < speeds.size() else 1.0
-					_astar.set_point_weight_scale(Vector2i(col, row), 1.0 / maxf(sp, 0.05))
+					_astar.set_point_weight_scale(Vector2i(col, row), fastest / maxf(sp, 0.05))
 				if thin:
 					continue
 				var cx: float = (col + 0.5) * cell
@@ -394,34 +398,85 @@ class WalkGrid:
 		pts.append(goal)
 		return smooth(from, pts, r)
 
-	## A* cells from a to b that keep the step rule: AStarGrid2D knows only solid cells, so a
-	## step that breaks the rule closes the cell it climbs into and the search runs again
-	## (cliff edges are few; the closed cells are opened again afterwards).
-	func _cells_path(astar: AStarGrid2D, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	## Road-aware simplification. Compare sampled travel time against the
+	## original turns, so an unobstructed shortcut through bog needn't win.
+	func travel_cost(a: Vector2, b: Vector2) -> float:
+		var length := a.distance_to(b)
+		var count := maxi(1, ceili(length / cell))
+		var cost := 0.0
+		for i: int in count:
+			var p := a.lerp(b, (i + 0.5) / count)
+			cost += 1.0 / speed_at(p.x, p.y)
+		return cost * length / count
+
+	func weighted_path(from: Vector2, to: Vector2, r: float) -> PackedVector2Array:
+		if from.distance_squared_to(to) < cell * cell and segment_free(from, to, r):
+			return PackedVector2Array([to])
+		var astar := nav_grid(r)
+		var a := _open_cell_near(astar, from, r)
+		var b := _open_cell_near(astar, to, r)
+		if a.x < 0 or b.x < 0:
+			return PackedVector2Array()
+		var cells := _cells_path(astar, a, b, true)
+		if cells.is_empty():
+			return PackedVector2Array()
+		var pts := PackedVector2Array([from])
+		var costs := PackedFloat32Array([0.0])
+		for c: Vector2i in cells:
+			var p := (Vector2(c) + Vector2(0.5, 0.5)) * cell
+			costs.append(costs[-1] + travel_cost(pts[-1], p))
+			pts.append(p)
+		pts.append(to)
+		costs.append(costs[-1] + travel_cost(pts[-2], to))
+		var out := PackedVector2Array()
+		var i := 0
+		while i < pts.size() - 1:
+			var j := mini(i + 48, pts.size() - 1)
+			while j > i:
+				if segment_free(pts[i], pts[j], r) and (j == i + 1 or travel_cost(pts[i], pts[j]) <= (costs[j] - costs[i]) * 1.025):
+					break
+				# Halve the lookahead on winding roads. Still verify the adjacent
+				# cell, including the final approach to an off-centre click.
+				j = i + ((j-i) >> 1)
+			if j == i:
+				return PackedVector2Array()
+			out.append(pts[j])
+			i = j
+		return out
+
+	func set_speeds(values: PackedFloat32Array) -> void:
+		if values != speeds:
+			speeds = values
+			_astar = null
+
+	## AStarGrid2D only knows solid cells. Exclude the bad climbs for this
+	## request and restore them afterwards. On the large world grid, reroute
+	## around an entire cliff in one pass. Retry individually for narrow gaps.
+	func _cells_path(astar: AStarGrid2D, a: Vector2i, b: Vector2i, batch := false) -> Array[Vector2i]:
 		var closed: Array[Vector2i] = []
-		var cells: Array[Vector2i] = astar.get_id_path(a, b)
+		var cells := astar.get_id_path(a,b)
+		if step_up < 0.0:
+			return cells
 		for attempt: int in 200:
-			var bad: int = -1
-			if step_up >= 0.0:
-				for i: int in range(1, cells.size()):
-					if not move_ok(cells[i - 1], cells[i]):
-						bad = i
-						break
-			if bad < 0:
+			var before := closed.size()
+			for i: int in range(1,cells.size()):
+				if move_ok(cells[i-1],cells[i]):
+					continue
+				var c := cells[i] if cells[i] != b else cells[i-1]
+				if c == a:
+					cells.clear()
+					break
+				astar.set_point_solid(c)
+				closed.append(c)
+				if not batch:
+					break
+			if closed.size() == before or cells.is_empty():
 				break
-			var c: Vector2i = cells[bad]
-			if c == b:
-				c = cells[bad - 1]
-			if c == a:
-				cells = []
-				break
-			astar.set_point_solid(c)
-			closed.append(c)
-			cells = astar.get_id_path(a, b)
-			if cells.is_empty():
-				break
+			cells = astar.get_id_path(a,b)
 		for c: Vector2i in closed:
-			astar.set_point_solid(c, false)
+			astar.set_point_solid(c,false)
+		if cells.is_empty() and batch and closed.size() > 1:
+			return _cells_path(astar,a,b)
 		return cells
 
 	## Length of a path from `from` through `pts` (world units).

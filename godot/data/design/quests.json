@@ -18,7 +18,7 @@
      "id": "gate",
      "objective": "Reach the city gate through the park and graves or over the bridge.",
      "marker": {
-      "world": "morlaine"
+      "world": "stonebridge"
      },
      "doneWhen": "flag:crossed"
     },
