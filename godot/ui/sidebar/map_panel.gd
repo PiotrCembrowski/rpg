@@ -175,6 +175,8 @@ func _build_local() -> void:
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	art.position = Vector2.ZERO
 	art.size = art.texture.get_size()
+	if map_id == "ashford":
+		Apothecary.at("town").pin(art,Vector2(450,311),_track_shop)
 	points.clear()
 	for p: Dictionary in map["places"]:
 		points.append({"px": Vector2(float(p["px"][0]), float(p["px"][1])), "name": str(p["name"]), "id": str(int(p["n"]))})
@@ -440,6 +442,9 @@ func handle(event: InputEvent) -> bool:
 			move_cursor((Vector2(m.axis_value, 0) if m.axis == JOY_AXIS_LEFT_X else Vector2(0, m.axis_value)) * CURSOR_STEP)
 			return true
 	if SidebarPanel.pressed(event, ["ui_accept", "confirm"]):
+		if tab_name == "local" and map_id == "ashford" and snapped_point().get("id","") == "3":
+			_track_shop()
+			return true
 		var k: InputEventKey = event as InputEventKey
 		if tab_name == "world" and k != null and k.keycode == KEY_ENTER and _try_travel():
 			return true
@@ -492,6 +497,14 @@ func toggle_marker() -> void:
 
 
 ## Enter on a discovered rest point (world map only): travel there after a confirm.
+func _track_shop() -> void:
+	sidebar.close()
+	if Router.current is BakedScene and Router.current.scene_id == "ashford":
+		Router.current.track_shop()
+	else:
+		Router.go({"scene":"ashford","spawn":"start","track_shop":true})
+
+
 func _try_travel() -> bool:
 	var place: Node = Router.current
 	var p: Dictionary = snapped_point()

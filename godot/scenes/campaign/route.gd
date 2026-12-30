@@ -73,6 +73,8 @@ func _page(next: String, start := 0) -> void:
 	overlay = Control.new()
 	ui.add_child(overlay)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if ui.has_node("Medicine"):
+		ui.move_child(ui.get_node("Medicine"),-1)
 	var chapter: Array = Campaign.CHAPTERS[area]
 	var bg := Paint.place_image(overlay,Paint.sheet("title"),Rect2(0,0,1920,1080))
 	bg.modulate = Color("#404955")
@@ -146,6 +148,10 @@ func _page(next: String, start := 0) -> void:
 	_text("Up / Down   Choose       Enter   Confirm       Esc   Menu       Tab   Journal       M   World", 70, 1026, 24, MUTED)
 
 
+func refresh_after_medicine() -> void:
+	_page(page,list.selected)
+
+
 func _party() -> void:
 	var x := 70
 	for hero: Combatant in BattleState.for_party(GameState.party).heroes():
@@ -160,12 +166,14 @@ func _party() -> void:
 func _rows() -> Array:
 	var rows := []
 	if page == "services":
+		if area == "city":
+			_shop_pin(Vector2(281,197))
 		if area == "town":
 			_pin("home",Vector2(202,137),"Home",true)
 			_pin("forge",Vector2(294,174),"Weapons",true)
 			_pin("rest",Vector2(92,208),"Inn",true)
 			_pin("water",Vector2(150,301),"Church",true)
-			_pin("elixirs",Vector2(284,238),"Apothecary",true)
+			_shop_pin(Vector2(331,252))
 			rows = [["rest","Ashen Cup  ·  Rest"],["forge","Weapon shop"],["elixirs","Apothecary"],
 				["water","Church  ·  Holy water"],["home","Aldric's home"],["walk","Walk through Ashford"]]
 		else:
@@ -204,6 +212,8 @@ func _rows() -> Array:
 			_pin("village", Vector2(402,294), "Hollow End", true)
 			rows = [["house","Morlaine House  ·  Lv 7-8"],["village","Hollow End  ·  Optional"],["city","Back to Bellhaven"]]
 		"village":
+			_shop_pin(Vector2(366,268))
+			rows.append(["elixirs","Hollow End Herb House"])
 			rows.append(["fork","Return to the fork"])
 		"house":
 			if Campaign.won("foyer"):
@@ -236,6 +246,14 @@ func _patrol(fight: Dictionary) -> void:
 		patrol.tween_callback(marker.set_flip_h.bind(true))
 		patrol.tween_property(marker, "position", marker.position, 2.4)
 		patrol.tween_callback(marker.set_flip_h.bind(false))
+
+
+func _shop_pin(at: Vector2) -> void:
+	var shop := Apothecary.at(area)
+	var pos := MAP_ORIGIN+at*2
+	shop.figure(overlay,Rect2(pos-Vector2(71,143),Vector2(142,142)),true)
+	_pin("elixirs",at,shop.title,true)
+	shop.pin(overlay,pos+Vector2(78,-83),func(): _choose(actions.find("elixirs")))
 
 
 func _pin(id: String, at: Vector2, title: String, active: bool) -> void:
@@ -298,7 +316,9 @@ func _focus(index: int) -> void:
 	elif id == "forge":
 		description.text = "Silver buys one permanent weapon upgrade for each of the three fighters."
 	elif id == "elixirs":
-		description.text = "The apothecary sells healing draughts, purification elixirs and smelling salts."
+		var shop := Apothecary.at(area)
+		description.text = shop.merchant+"   ·   Medicines, remedies and trade."
+		Paint.place_image(preview,Apothecary.icon("mortar"),Rect2(1492,335,106,106))
 	elif id == "services":
 		description.text = "Rest, buy equipment or replenish your holy water. Each victory earns %d silver." % Campaign.REWARD
 	elif id == "city" and area == "wood":
@@ -337,7 +357,8 @@ func _choose(index: int) -> void:
 	var message := ""
 	match id:
 		"back": _page("")
-		"services","forge","elixirs": _page(id)
+		"elixirs": Router.go({"shop":area,"back":{"campaign":area,"page":page}})
+		"services","forge": _page(id)
 		"rest":
 			GameState.rest_until_morning()
 			message = "The company is fully rested."

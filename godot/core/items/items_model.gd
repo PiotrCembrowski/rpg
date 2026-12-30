@@ -53,7 +53,7 @@ static func hero_rows(item_id: String, party: Dictionary, inv: Dictionary) -> Ar
 	var out: Array[Dictionary] = []
 	for c: Combatant in s.heroes():
 		out.append({"id": c.id, "name": c.name, "hp": c.hp, "max_hp": c.max_hp, "corruption": c.corruption,
-				"on": helps.has(c)})
+				"on": helps.has(c) and not (item_id == "bandages" and party[c.id].has("dressing"))})
 	return out
 
 
@@ -73,6 +73,8 @@ static func result_text(hero_name: String, events: Array) -> String:
 	var bits: PackedStringArray = []
 	for e: Dictionary in events:
 		match str(e.get("t", "")):
+			"dressing":
+				bits.append("Bandaged for ten seconds.")
 			"heal":
 				bits.append(Data.text("items.result.heal") % int(e["amount"]))
 			"corruption":

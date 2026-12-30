@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Apothecary" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://shops/apothecary.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Hollow End Herb House"
+merchant = "Orrin Reed"
+greeting = "Mind the roots on the drying rack. They are all we have left."
+rumor = "The dead outside the cottages still knock before they enter."
+disease = "Clean linen buys time for a wound. For the river sickness, take this violet remedy."
+portrait = 2
+prices = Dictionary[String, int]({"minor_healing": 2, "health_potion": 4, "greater_health_potion": 9, "superior_healing": 17, "restoration": 32, "minor_mana": 3, "greater_mana": 9, "antidote": 4, "bandages": 2, "stamina_tonic": 4, "holy_water": 8, "blood_purifier": 5, "vitality": 15, "plague_remedy": 12, "sacred_elixir": 45})
+stock = Dictionary[String, int]({"minor_healing": -1, "health_potion": 10, "antidote": 8, "bandages": -1, "plague_remedy": 3})
+hours = Dictionary[String, int]({"minor_healing": 24, "health_potion": 24, "antidote": 24, "bandages": 24, "plague_remedy": 48})

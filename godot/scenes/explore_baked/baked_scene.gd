@@ -88,6 +88,10 @@ func _load(t: Dictionary) -> void:
 
 ## After building: exits, the camera, the first frame and the location card.
 func _entered(t: Dictionary) -> void:
+	if scene_id == "ashford":
+		var front := preload("res://shops/frontage.gd").new()
+		front.position = BakedRules.project(proj,spawn_point({"spawn":"herbalist_door"}))
+		world_root.add_child(front)
 	if Campaign.won("chapel") and not Fx.capture_mode:
 		preload("res://scenes/campaign/route_link.gd").new().setup(self, "town", scene_id)
 	for e: Dictionary in data.get("exits", []):
@@ -109,6 +113,21 @@ func _entered(t: Dictionary) -> void:
 	_update_location()
 	if not Fx.capture_mode or t.get("card", false):
 		card.show_card(str(data.get("title", scene_id)), "", Fx.capture_mode)
+	if t.get("track_shop",false):
+		track_shop()
+
+
+func track_shop() -> void:
+	for e: Dictionary in exits:
+		if e.data.id == "herbalist_door":
+			_cancel_order()
+			_pending_exit = e
+			var door := spawn_point({"spawn":"herbalist_door"})
+			if BakedRules.in_rect(e.data.rect,hero.sim):
+				take_exit(e.data)
+			elif not order_move(Vector2(door.x,door.y)):
+				Toast.show_on(ui,"The street is blocked. Move closer to the river.")
+			return
 
 
 func freeze_for_capture() -> void:
@@ -489,6 +508,10 @@ func _face(who: BakedActor) -> void:
 
 
 func _interact() -> void:
+	var door := _exit_here()
+	if not door.is_empty() and door.data.id == "herbalist_door":
+		take_exit(door.data)
+		return
 	if altar_in_reach():
 		use_altar()
 		return
@@ -529,7 +552,10 @@ func _exit_here() -> Dictionary:
 func _update_prompt() -> void:
 	var text: String = ""
 	var who: BakedActor = npc_in_reach()
-	if altar_in_reach():
+	var door := _exit_here()
+	if not door.is_empty() and door.data.id == "herbalist_door":
+		text = door.data.prompt
+	elif altar_in_reach():
 		text = str(ThiefRules.cfg().get("altar", {}).get("prompt", ""))
 	elif gang_in_reach() != null:
 		text = Data.text("town.hooligans.talk")
@@ -743,6 +769,9 @@ func take_exit(d: Dictionary) -> void:
 	_leaving = true
 	_cancel_order()
 	prompt.hide_prompt()
+	if scene_id == "ashford" and d.id == "herbalist_door":
+		Router.go({"shop":"town","back":{"scene":"ashford","spawn":"herbalist_door"}})
+		return
 	if d.get("to") == "world" and Campaign.won("chapel"):
 		var target := exit_target(d)
 		target.world.return_to = {"scene":scene_id,"spawn":str(d.id)}

@@ -17,6 +17,8 @@ static func from_location(loc: Dictionary) -> Dictionary:
 	var kind: String = str(loc.get("kind", ""))
 	var p: Variant = loc.get("position")
 	match kind:
+		"shop":
+			return {"shop":loc.shop,"back":loc.back,"feet":loc.feet}
 		"campaign":
 			return {"campaign": loc.get("area", "town")}
 		"flat", "baked":

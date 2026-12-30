@@ -2,6 +2,8 @@
 
 The playable story campaign is in **Godot**. Open `godot/project.godot` and press F5, or run `godot --path godot` after the editor has imported the assets. The current build uses Godot 4.8 stable and the Compatibility renderer.
 
+After defending the chapel, visit **The Blackthorn Apothecary** in Ashford. Follow the golden mortar on the map or choose Apothecary in town services. Press **H** for quick healing. See the [merchant and medicine guide](docs/apothecary.md).
+
 Choose **Options → Graphics** or **Settings → Display → Graphics** to switch between High and Low. Use **Ambient motion** to reduce movement or turn it off. See the [visual system and performance notes](docs/visual-overhaul.md) for art sources, Inspector controls and the benchmark.
 
 Choose **New Game**. Confirm dialogue with Enter or click. After the conversation, walk out of the chapel square to defend the town. Move with WASD, arrows or click, and use E to interact. In Ashford, press **R** or click the campaign button to choose encounters and services. Town gates open the live world map. Use Up, Down and Enter or click a map pin or list entry. Esc opens the menu and Tab opens the journal on the campaign map.

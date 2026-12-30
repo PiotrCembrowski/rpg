@@ -10,6 +10,7 @@ signal arrived(place: Node)
 const FADE: float = 0.25
 const FADE_FLAT_EXIT: float = 0.3
 const PLACES: Dictionary[String, String] = {
+	"shop":"res://shops/dispensary.tscn",
 	"campaign": "res://scenes/campaign/route.tscn",
 	"title": "res://scenes/title/title.tscn",
 	"flat": "res://scenes/explore_flat/flat_scene.tscn",
@@ -65,6 +66,8 @@ func _ready() -> void:
 ## Which place scene a target needs: {kind, scene_path, target (normalised)}.
 static func resolve(t: Dictionary) -> Dictionary:
 	var out: Dictionary = t.duplicate(true)
+	if t.has("shop"):
+		return {"kind":"shop","target":out}
 	if t.has("campaign"):
 		return {"kind": "campaign", "target": out}
 	if t.has("title"):
@@ -126,6 +129,8 @@ func go(t: Dictionary, fade_s: float = FADE) -> void:
 	if Fx.capture_mode and place.has_method("freeze_for_capture"):
 		place.freeze_for_capture()
 	await place.enter(r["target"])
+	if not Fx.capture_mode and (place is BakedScene or place is FlatScene or r.kind == "campaign"):
+		place.ui.add_child(preload("res://shops/quick_belt.gd").new())
 	if not place.wants_black_entry():
 		await _tween_fade(0.0, d)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE

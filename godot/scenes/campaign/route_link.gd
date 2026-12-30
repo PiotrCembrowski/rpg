@@ -12,7 +12,7 @@ func setup(place: Place, area: String, local := "") -> void:
 			destination.page = "forge"
 		"herbalist":
 			text = "R   ·   Apothecary"
-			destination.page = "elixirs"
+			destination = {"shop":"town","back":{"scene":"herbalist","spawn":"door"}}
 		"tavern", "chapel":
 			text = "R   ·   Town services"
 			destination.page = "services"

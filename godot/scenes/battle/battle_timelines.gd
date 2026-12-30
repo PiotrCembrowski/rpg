@@ -47,6 +47,18 @@ func build(actor_id: String, skill_id: String, target_ids: Array, all_ev: Array[
 		for e: Dictionary in ev:
 			if e.get("t") == "steal" and a != null:
 				place.loot_marks.hold[a.id] = a.loot.size() - 1
+	if skill_id.begins_with("item:") and Settings.motion_level > 0:
+		for e: Dictionary in ev:
+			if e.t != "heal" or e.amount <= 0:
+				continue
+			var patient := _actor(e.target)
+			if patient == null:
+				continue
+			tl.add(0.0,300.0,func(p: float) -> void:
+				patient.offset.x = -roundf(2.0*sin(p*PI)))
+			tl.at(180.0,func() -> void:
+				var at := ui.stage.stage_to_ui(patient.target_box().get_center())
+				preload("res://shops/heal_burst.gd").play(ui,at,skill_id.substr(5)))
 	match vfx:
 		"oath_strike":
 			_dash_strike(tl, a, targets, ev, true)

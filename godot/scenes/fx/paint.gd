@@ -44,6 +44,8 @@ static func arena(id: String) -> Texture2D:
 
 
 static func icon(id: String, fallback: Texture2D = null) -> Texture2D:
+	if id in Apothecary.ICONS:
+		return Apothecary.icon(id)
 	if id in GOODS:
 		return cell("icons", GOODS.find(id), 4, 2)
 	return fallback

@@ -10,7 +10,7 @@ const CATEGORIES: Array[String] = ["healing", "protection", "purification"]
 const RARITIES: Array[String] = ["common", "uncommon", "rare"]
 const TARGETS: Array[String] = ["ally", "fallen_ally"]
 const EFFECT_KEYS: Array[String] = [
-	"healing", "faithBonus", "magicResistanceBonus", "duration", "removesStatus", "corruptionReduction", "revivePct",
+	"fullHeal", "energy", "regen", "vitality", "healing", "faithBonus", "magicResistanceBonus", "duration", "removesStatus", "corruptionReduction", "revivePct",
 ]
 const FLAG_KEYS: Array[String] = ["maxStack", "usableInCombat", "usableOutsideCombat"]
 ## The battle status a dose of Holy Water (or Greater Holy Water) sets on its target.
@@ -115,6 +115,14 @@ static func holy_improves(d: Dictionary, active: Dictionary) -> bool:
 ## "Restores 50 HP." / "Increases Faith by 3 and magic resistance by 15% until the battle ends."
 static func effect_text(d: Dictionary) -> String:
 	var parts: PackedStringArray = []
+	if d.has("fullHeal"):
+		parts.append("Restores full HP.")
+	if d.has("energy"):
+		parts.append("Restores %d class resource points." % d.energy)
+	if d.has("regen"):
+		parts.append("Restores %d HP over 10 seconds or three combat turns." % d.regen)
+	if d.has("vitality"):
+		parts.append("+%d%% maximum HP until battle ends." % roundi(d.vitality*100))
 	if d.has("healing"):
 		parts.append(Data.text("item.effect.heal") % int(d["healing"]))
 	if d.has("revivePct"):
@@ -122,7 +130,9 @@ static func effect_text(d: Dictionary) -> String:
 	if is_holy(d):
 		parts.append(Data.text("item.effect.holy") % [int(d.get("faithBonus", 0)),
 				roundi(float(d.get("magicResistanceBonus", 0.0)) * 100.0)])
-	if d.has("removesStatus"):
+	if d.get("id","") == "sacred_elixir":
+		parts.append("Cleanses harmful conditions.")
+	elif d.has("removesStatus"):
 		var names: PackedStringArray = []
 		for s: Variant in d["removesStatus"]:
 			names.append(Data.text("status." + str(s), str(s).capitalize()))
@@ -138,6 +148,13 @@ static var _icons: Dictionary = {}
 ## The item's icon (16×16; draw it at whole-number scales), cached; null if it has none.
 static func icon(d: Dictionary) -> Texture2D:
 	var path: String = str(d.get("icon", ""))
+	if path.ends_with("phials.png") and d.get("id","") in Apothecary.ICONS:
+		var id: String = d.id
+		if not _icons.has(id):
+			var image := Apothecary.icon(id).get_image()
+			image.resize(16,16,Image.INTERPOLATE_LANCZOS)
+			_icons[id] = ImageTexture.create_from_image(image)
+		return _icons[id]
 	if path.is_empty():
 		return null
 	if not _icons.has(path):
@@ -212,7 +229,7 @@ static func validate(items: Dictionary, balance: Dictionary, items_path: String,
 				effects += 1
 		if effects == 0:
 			cb.fail(bf, "no effect (one of %s)" % ", ".join(EFFECT_KEYS))
-		for k: String in ["healing", "corruptionReduction"]:
+		for k: String in ["healing", "corruptionReduction","energy","regen"]:
 			if cfg.has(k):
 				var n: float = cb.num(cfg, k, bf)
 				if n <= 0 or n != floorf(n):
