@@ -326,7 +326,7 @@ func _focus(index: int) -> void:
 	elif id == "fork" and area == "city":
 		description.text = "A watchman holds out a broken chain. 'They all wore one of these. See the crest? Morlaine.'"
 	elif id == "walk":
-		description.text = "Explore the streets on foot. Press R to return to the campaign map."
+		description.text = "Explore the streets on foot. Press R to return." if GameState.flag("ashford_safe") else "The Restless Dead  ·  Find the Captain by the bridge. Open the local map to follow the gold diamond."
 	elif id == "home":
 		description.text = "Return to the council hall." if GameState.flag("home_supplies") else "Your household has left two greater health potions at the council hall."
 	elif id == "water":

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="HuntTerritory" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://hunt/territory.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "park"
+title = "City park"
+arena = "outskirts"
+center = Vector2(3477, 1849)
+peaceful_role = "maid"
+residents = {
+"park_skeleton_01": ["skeleton", Vector2(3404, 1932)],
+"park_skeleton_02": ["skeleton", Vector2(3524, 1772)],
+"park_skeleton_03": ["skeleton", Vector2(3508, 1884)]
+}

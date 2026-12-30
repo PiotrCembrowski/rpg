@@ -14,6 +14,7 @@ const NPC_BOB_PERIOD: float = 1.4
 const PLAYER_HERO: String = "aldric"
 const NPC_HIT := Rect2(-12, -56, 24, 58)
 
+var streets: HuntStreets
 var scene_id: String = ""
 var data: Dictionary = {}
 var proj: Dictionary = {}
@@ -83,6 +84,8 @@ func _load(t: Dictionary) -> void:
 	depth = BakedDepth.from_file(_file(str(data["depth"]["bin"])), image_size.x, image_size.y)
 	grid = BakedRules.WalkGrid.from_images(_image(str(data["walk"]["image"])), _image(str(data["floor"]["image"])),
 		float(data["walk"]["cell"]))
+	if scene_id == "ashford":
+		HuntStreets.reserve_props(grid)
 	grid.nav_grid(body_radius)  # built now (~150 ms in the town), not on the first click
 
 
@@ -92,6 +95,12 @@ func _entered(t: Dictionary) -> void:
 		var front := preload("res://shops/frontage.gd").new()
 		front.position = BakedRules.project(proj,spawn_point({"spawn":"herbalist_door"}))
 		world_root.add_child(front)
+		streets = HuntStreets.new()
+		world_root.add_child(streets)
+		world_root.move_child(streets,actors_root.get_index())
+		streets.setup(self,t)
+		if not Fx.capture_mode:
+			preload("res://hunt/tracker.gd").new().setup(ui)
 	if Campaign.won("chapel") and not Fx.capture_mode:
 		preload("res://scenes/campaign/route_link.gd").new().setup(self, "town", scene_id)
 	for e: Dictionary in data.get("exits", []):
@@ -113,6 +122,8 @@ func _entered(t: Dictionary) -> void:
 	_update_location()
 	if not Fx.capture_mode or t.get("card", false):
 		card.show_card(str(data.get("title", scene_id)), "", Fx.capture_mode)
+	if streets and t.has("district"):
+		streets.navigate(t.district)
 	if t.get("track_shop",false):
 		track_shop()
 
@@ -260,6 +271,8 @@ func _process(delta: float) -> void:
 		_clock += delta
 	if not frozen and not Router.busy and control_enabled and not _modal_open():
 		_move_player(delta)
+		if streets and not Router.busy and not get_tree().paused:
+			streets.tick(delta)
 		if thief != null and is_instance_valid(thief):
 			thief.tick(delta, Vector2(hero.sim.x, hero.sim.y))
 		if gang != null and is_instance_valid(gang) and GameState.busy_reason.is_empty():
@@ -322,6 +335,10 @@ func _blockers() -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for n: BakedActor in npcs:
 		out.append(Vector2(n.sim.x, n.sim.y))
+	if streets:
+		for a in streets.actors:
+			if a.visible:
+				out.append(a.feet())
 	return out
 
 
@@ -336,6 +353,8 @@ func _update_actors(_delta: float) -> void:
 		hero.anim_t = 0.0
 	var all: Array[BakedActor] = npcs.duplicate()
 	all.append(hero)
+	if streets:
+		all.append_array(streets.actors)
 	if thief != null and is_instance_valid(thief) and thief.visible:
 		all.append(thief)
 	if gang != null and is_instance_valid(gang):
@@ -450,6 +469,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func click_at(bg: Vector2) -> bool:
 	_cancel_order()
 	var who: BakedActor = npc_at(bg)
+	if streets and not who:
+		for enemy in streets.actors:
+			if enemy.visible and enemy.hostile and enemy.screen_rect().has_point(bg):
+				return order_move(enemy.feet())
 	var w: Vector3 = BakedRules.unproject(proj, bg, ground_z)
 	if who != null:
 		_pending_talk = who
@@ -465,7 +488,8 @@ func click_at(bg: Vector2) -> bool:
 
 
 func order_move(to: Vector2, show_marker: bool = true) -> bool:
-	var p: PackedVector2Array = grid.find_path(Vector2(hero.sim.x, hero.sim.y), to, body_radius)
+	var start := Vector2(hero.sim.x,hero.sim.y)
+	var p := streets.path_around_people(start,to) if streets else grid.find_path(start,to,body_radius)
 	if p.is_empty():
 		_pending_exit = {}
 		_pending_talk = null
@@ -559,6 +583,8 @@ func _update_prompt() -> void:
 		text = str(ThiefRules.cfg().get("altar", {}).get("prompt", ""))
 	elif gang_in_reach() != null:
 		text = Data.text("town.hooligans.talk")
+	elif who != null and streets and who.preset == "watchman":
+		text = "Captain of the Watch"
 	elif who != null:
 		text = str(Data.doc("npc_lines").get("lines", {}).get(who.preset, {}).get("name", who.preset))
 	else:
@@ -736,6 +762,11 @@ func _say_line(line: String) -> void:
 
 ## The placeholder line of the NPC's preset (data/npc_lines.json; TODO(writing)).
 func talk_to(who: BakedActor) -> void:
+	if streets and who.preset == "watchman":
+		_cancel_order()
+		prompt.hide_prompt()
+		preload("res://hunt/captain.gd").new().open()
+		return
 	if scene_id == "tavern" and who.preset == "barkeep":
 		_cancel_order()
 		prompt.hide_prompt()
@@ -750,7 +781,10 @@ func talk_to(who: BakedActor) -> void:
 	dv.standalone = true
 	ui.add_child(dv)
 	await get_tree().process_frame  # the key that opened the box does not also close it
-	await dv.say(str(line.get("name", "")), str(line.get("text", "")))
+	var words := str(line.get("text", ""))
+	if streets and CityHunt.safe(GameState):
+		words = "Fresh fish on the stalls again. We owe you our thanks." if who.preset=="herbalist" else "The children are back in the park. Bless you, my lord."
+	await dv.say(str(line.get("name", "")),words)
 	dv.queue_free()
 
 

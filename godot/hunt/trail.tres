@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="HuntTerritory" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://hunt/territory.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "trail"
+title = "Forest entrance"
+arena = "forest"
+center = Vector2(744, 2398)
+peaceful_role = "watchman"
+residents = {
+"trail_skeleton_01": ["skeleton", Vector2(692, 2412)],
+"trail_skeleton_02": ["skeleton", Vector2(780, 2356)],
+"trail_skeleton_03": ["skeleton", Vector2(772, 2444)]
+}

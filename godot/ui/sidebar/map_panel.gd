@@ -178,6 +178,14 @@ func _build_local() -> void:
 	if map_id == "ashford":
 		Apothecary.at("town").pin(art,Vector2(450,311),_track_shop)
 	points.clear()
+	if map_id == "ashford" and not GameState.flag("ashford_safe"):
+		if not GameState.flag("ashford_accepted") or CityHunt.safe(GameState):
+			_hunt_pin("captain",CityHunt.CAPTAIN,"Captain of the Watch  ·  The Restless Dead")
+		else:
+			for z: HuntTerritory in CityHunt.ZONES.values():
+				var remaining := z.survivors(GameState).size()
+				if remaining:
+					_hunt_pin(z.id,z.center,"%s  ·  %d remaining  ·  Follow road" % [z.title,remaining])
 	for p: Dictionary in map["places"]:
 		points.append({"px": Vector2(float(p["px"][0]), float(p["px"][1])), "name": str(p["name"]), "id": str(int(p["n"]))})
 	var pos: Variant = place.hero.sim if place is BakedScene and place.hero != null else null
@@ -368,7 +376,7 @@ func _build_strip() -> void:
 		if st.is_empty():
 			continue
 		strip_box.add_child(_objective_row(Sb.t("sidebar.map.side_quest") + " · " + str(side.get("title", "")),
-			str(st.get("objective", "")), false))
+			(CityHunt.progress(GameState)+"   ·   "+str(st.objective)) if side.id == CityHunt.ID else str(st.get("objective", "")), false))
 
 
 func _objective_row(head: String, text: String, main: bool) -> Control:
@@ -399,6 +407,8 @@ func _objective_row(head: String, text: String, main: bool) -> Control:
 
 func _build_hints() -> void:
 	clear(hints)
+	if tab_name == "local" and map_id == "ashford" and not GameState.flag("ashford_safe"):
+		hints.add_child(SbKeyCap.hint(["Enter"],"Follow quest pin"))
 	hints.add_child(SbKeyCap.hint(["Z"], Sb.t("sidebar.map.set_marker")))
 	if tab_name == "world" and Router.current is WorldScene:
 		hints.add_child(SbKeyCap.hint(["Enter"], Sb.t("sidebar.map.travel")))
@@ -442,6 +452,9 @@ func handle(event: InputEvent) -> bool:
 			move_cursor((Vector2(m.axis_value, 0) if m.axis == JOY_AXIS_LEFT_X else Vector2(0, m.axis_value)) * CURSOR_STEP)
 			return true
 	if SidebarPanel.pressed(event, ["ui_accept", "confirm"]):
+		if tab_name == "local" and snapped_point().has("hunt"):
+			_track_hunt(snapped_point().hunt)
+			return true
 		if tab_name == "local" and map_id == "ashford" and snapped_point().get("id","") == "3":
 			_track_shop()
 			return true
@@ -497,6 +510,24 @@ func toggle_marker() -> void:
 
 
 ## Enter on a discovered rest point (world map only): travel there after a confirm.
+func _hunt_pin(id: String, pos: Vector2, hint: String) -> void:
+	var px := SidebarLogic.project_to_map(map,Vector3(pos.x,pos.y,6))
+	if id == "park":
+		px += Vector2(-45,10) # Keep the monument’s numbered pin visible.
+	var current := Router.current
+	var selected: bool = current is BakedScene and current.streets != null and current.streets.focus == id
+	points.append({"px":px,"name":hint,"id":"hunt_"+id,"hunt":id})
+	art.add_child(preload("res://hunt/pin.gd").new(id,hint,px,selected,_track_hunt))
+
+
+func _track_hunt(id: String) -> void:
+	sidebar.close()
+	if Router.current is BakedScene and Router.current.streets:
+		Router.current.streets.navigate(id)
+	else:
+		Router.go({"scene":"ashford","spawn":"start","district":id})
+
+
 func _track_shop() -> void:
 	sidebar.close()
 	if Router.current is BakedScene and Router.current.scene_id == "ashford":

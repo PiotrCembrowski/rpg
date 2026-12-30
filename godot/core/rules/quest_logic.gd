@@ -20,6 +20,8 @@ static func refresh(gs: Node) -> Array[String]:
 			if st["steps"].get(step["id"], "todo") == "done":
 				continue
 			if not condition_met(gs, str(step.get("doneWhen", ""))):
+				if q.get("parallel",false):
+					continue
 				break
 			st["steps"][step["id"]] = "done"
 		var all_done: bool = true
@@ -40,6 +42,8 @@ static func condition_met(gs: Node, cond: String) -> bool:
 	if parts.size() != 2:
 		return false
 	match parts[0]:
+		"cleared":
+			return CityHunt.ZONES.has(parts[1]) and CityHunt.ZONES[parts[1]].survivors(gs).is_empty()
 		"visited":
 			return gs.visited.get(parts[1], false)
 		"item":

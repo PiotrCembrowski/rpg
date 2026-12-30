@@ -2,6 +2,10 @@
 
 The playable story campaign is in **Godot**. Open `godot/project.godot` and press F5, or run `godot --path godot` after the editor has imported the assets. The current build uses Godot 4.8 stable and the Compatibility renderer.
 
+**The Restless Dead** is an optional Ashford quest for levels 1–3. In Town services, choose **Walk through Ashford**. Click the quest in the upper right, then the gold diamond to walk to the Captain of the Watch by the bridge. After accepting, choose a red skull on the local map to approach a patrol. Clear the five districts in any order and return to the Captain for payment. Defeats before acceptance count, and fleeing preserves kills and their rewards. The separate campaign crossings are unchanged.
+
+Each district has a resource in `godot/hunt/`. In the Inspector, edit the residents dictionary to set enemy types and starting coordinates. Keep each resident key globally unique and stable across saves. The waterfront uses `bank.tres`. A sight entry keyed by resident ID overrides the species radius. Inspect the patrol radius, assistance range, leash and returning civilian on the same resource. Keep simultaneous formations within the four enemy slots. The quest uses the existing flags, inventory and progression systems. Run `sh godot/run_tests.sh -gselect=test_hunt` for the encounter tests.
+
 After defending the chapel, visit **The Blackthorn Apothecary** in Ashford. Follow the golden mortar on the map or choose Apothecary in town services. Press **H** for quick healing. See the [merchant and medicine guide](docs/apothecary.md).
 
 Living heroes regain full HP when they level up. On the world map, walking or running two steps restores 1 HP per injured companion. Fast travel skips this benefit. At the Ashen Cup in Ashford, speak to the barkeep or select Rooms in Town services. Use left and right to choose nights, then confirm payment. A shared room costs 10 silver per night and restores half of each living guest’s maximum HP, rounded up. Skip advances the presentation only. The party wakes at 06:00 and the game autosaves.

@@ -254,6 +254,8 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(d: Dictionary) -> bool:
+	# Nested flags and quest steps must remain independent of a reusable save snapshot.
+	d = d.duplicate(true)
 	var version: int = int(d.get("version", 0))
 	if version < OLDEST_VERSION or version > VERSION:
 		push_warning("save: unsupported version %s" % str(d.get("version")))

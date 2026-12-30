@@ -50,10 +50,15 @@ static func entries(gs: Node) -> Array[Dictionary]:
 				continue
 			var done: bool = state == "done"
 			group.append({"kind": "quest", "text": str(q.get("title", q["id"])), "done": done})
+			if q.id == CityHunt.ID:
+				group.append({"kind":"step","text":"Ashford   ·   Level 1–3   ·   Undead eliminated   "+CityHunt.progress(gs),"current":not done})
 			for step: Dictionary in q.get("steps", []):
 				var step_done: bool = st.get("steps", {}).get(step["id"], "todo") == "done"
-				group.append({"kind": "step", "text": str(step.get("objective", "")), "done": step_done, "current": not step_done and not done})
-				if not step_done:
+				var objective := str(step.get("objective",""))
+				if q.id == CityHunt.ID and CityHunt.ZONES.has(step.id):
+					objective += "    "+CityHunt.ZONES[step.id].count(gs)
+				group.append({"kind": "step", "text": objective, "done": step_done, "current": not step_done and not done and (step.id != "report" or q.id != CityHunt.ID or CityHunt.safe(gs))})
+				if not step_done and not q.get("parallel",false):
 					break
 		if not group.is_empty():
 			out.append({"kind": "heading", "text": Data.text("quests." + kind)})
