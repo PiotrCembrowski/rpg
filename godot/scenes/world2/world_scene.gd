@@ -37,7 +37,7 @@ const RIPPLE_EVERY: float = 0.4
 const RIPPLE_LIFE: float = 0.6
 const RIPPLE_COLOR := Color("#9AB0C4")
 ## Distance between footstep sounds (world units).
-const STRIDE: float = 14.0
+var recovery := preload("res://recovery/recovery.tres")
 const ROW_DIRECTION: Dictionary[String, String] = {"down": "s", "left": "w", "right": "e", "up": "n"}
 
 ## The parsed world2.json, its grid and depth: shared by every visit (the A* grid of a
@@ -497,6 +497,11 @@ func _move_player(delta: float) -> void:
 
 ## After `dist` units on foot: time, footsteps, the encounter roll, the 2-hour autosave.
 func walked(dist: float) -> void:
+	if dist <= 0 or encountering or frozen or get_tree().paused or _modal_open():
+		return
+	var gains: Dictionary = recovery.walk(dist)
+	if atlas and not gains.is_empty():
+		atlas.show_recovery(gains)
 	var h: float = dist * float(data["time"]["hoursPerUnit"])
 	_hours_pending += h
 	_hours_since_save += h
@@ -504,8 +509,8 @@ func walked(dist: float) -> void:
 		GameState.advance_hours(_hours_pending)
 		_hours_pending = 0.0
 	_stride += dist
-	if _stride >= STRIDE:
-		_stride -= STRIDE
+	if _stride >= recovery.step_distance:
+		_stride = fmod(_stride, recovery.step_distance)
 		var tdef: Dictionary = World2Rules.terrain_def(data, grid.terrain_at(hero.sim.x, hero.sim.y))
 		Audio.sfx("step_" + str(tdef.get("footstep", "grass")))
 	var code: int = grid.terrain_at(hero.sim.x, hero.sim.y)

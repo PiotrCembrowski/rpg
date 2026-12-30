@@ -1591,7 +1591,17 @@ func finish_victory(party: Dictionary, inv: Dictionary) -> Array[Dictionary]:
 		if not c.alive():
 			down.append(c.id)
 	write_back(party, inv)
-	return progression.award_victory(party, xp_total, down)
+	var results := progression.award_victory(party, xp_total, down)
+	if Progression.anyone_levelled(results):
+		var updated := BattleState.for_party(party)
+		for result: Dictionary in results:
+			if result.restored:
+				var c := get_c(result.hero)
+				if c != null:
+					c.level = result.to
+					c.max_hp = updated.get_c(c.id).max_hp
+					c.hp = c.max_hp
+	return results
 
 
 func write_back(party: Dictionary, inv: Dictionary) -> void:
@@ -1602,6 +1612,8 @@ func write_back(party: Dictionary, inv: Dictionary) -> void:
 		# TODO(design): a hero who fell in a won battle gets up with 1 HP.
 		var hp: int = maxi(1, c.hp)
 		e["hp"] = -1 if hp >= c.max_hp-c.vital_bonus else hp
+		if e.hp == -1 or c.hp <= 0:
+			e.erase("walk_distance")
 		e["corruption"] = clampi(c.corruption + c.battle_corruption, 0, 100)
 	inv.clear()
 	for k: String in inventory:

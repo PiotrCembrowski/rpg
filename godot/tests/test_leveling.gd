@@ -112,11 +112,11 @@ func test_level_15_stops_progression() -> void:
 	assert_eq(int(short["level"]), 14)
 
 
-func test_level_up_adds_the_max_hp_gain_to_current_hp() -> void:
+func test_level_up_fully_heals_standing_heroes() -> void:
 	var e: Dictionary = _entry()
 	e["hp"] = 100
 	p.add_xp("aldric", e, 45)
-	assert_eq(int(e["hp"]), 112, "+12, not a full heal")
+	assert_eq(int(e["hp"]), -1, "full at the new maximum")
 	var full: Dictionary = _entry()
 	p.add_xp("aldric", full, 45)
 	assert_eq(int(full["hp"]), -1, "full stays full")

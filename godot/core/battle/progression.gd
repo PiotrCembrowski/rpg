@@ -98,7 +98,7 @@ func max_hp(hero_id: String, level: int) -> int:
 
 ## Adds EXP to a party entry ({level, xp, milestones_granted, hp}) and levels it up,
 ## carrying the overflow (one battle can give several levels). At the cap EXP stops.
-## HP: the max-HP gain is added to current HP (not a heal to full); `down` (knocked
+## Full HP uses the party sentinel after all levels and milestones. `down` (knocked
 ## out in the battle) keeps HP where it is. Returns what happened, for the level-up panel:
 ## {hero, xp, from, to, gains {hp, attack, defense}, milestones [levels], next, into}.
 func add_xp(hero_id: String, entry: Dictionary, amount: int, down: bool = false) -> Dictionary:
@@ -129,9 +129,11 @@ func add_xp(hero_id: String, entry: Dictionary, amount: int, down: bool = false)
 	entry["xp"] = xp
 	entry["milestones_granted"] = granted
 	var hp: int = int(entry.get("hp", -1))
-	if hp >= 0 and not down and level > from:
-		entry["hp"] = mini(hp + int(gains["hp"]), int(after["hp"]))
-	return {"hero": hero_id, "xp": gained, "from": from, "to": level, "gains": gains,
+	var restored := level > from and not down and hp != 0
+	if restored:
+		entry.hp = -1
+		entry.erase("walk_distance")
+	return {"restored": restored, "hero": hero_id, "xp": gained, "from": from, "to": level, "gains": gains,
 		"milestones": new_ms, "into": xp, "next": xp_to_next(level)}
 
 

@@ -85,8 +85,8 @@ func drink() -> void:
 	if result.ok:
 		cooldown = 1.0
 		disabled = true
-		if Router.current.has_method("refresh_after_medicine"):
-			Router.current.refresh_after_medicine()
+		if Router.current.has_method("refresh_party"):
+			Router.current.refresh_party()
 		Audio.sfx("menu_confirm")
 		preload("res://shops/heal_burst.gd").play(self,size/2,used)
 		Toast.show_on(get_parent(),ItemsModel.result_text(target.name,result.events))

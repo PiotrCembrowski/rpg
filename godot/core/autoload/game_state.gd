@@ -50,6 +50,8 @@ func _process(delta: float) -> void:
 			var h := BattleState.for_party(party).get_c(id)
 			if h.alive():
 				hero.hp = -1 if h.hp+dose >= h.max_hp else h.hp+dose
+			if hero.hp == -1:
+				hero.erase("walk_distance")
 			if d.seconds <= 0 or hero.hp == -1:
 				hero.erase("dressing")
 			changed.emit()
@@ -218,13 +220,19 @@ func clock_text() -> String:
 	return TimeOfDay.clock_text(time_hours)
 
 
-## Rest: wait until the next 06:00 (a full day if it is 06:00 now) and restore every hero's HP.
-func rest_until_morning() -> void:
+## Advance to the next 06:00, including a full day when already at dawn.
+func advance_to_morning() -> void:
 	var h: float = time_hours
 	advance_hours(fposmod(6.0 - h, 24.0) if absf(h - 6.0) > 0.001 else 24.0)
+
+
+func rest_until_morning() -> void:
+	advance_to_morning()
 	for id: String in party:
 		party[id]["hp"] = -1
+		party[id].erase("walk_distance")
 		party[id].erase("dressing")
+	changed.emit()
 
 
 # --- serialisation -----------------------------------------------------------

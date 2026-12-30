@@ -736,6 +736,11 @@ func _say_line(line: String) -> void:
 
 ## The placeholder line of the NPC's preset (data/npc_lines.json; TODO(writing)).
 func talk_to(who: BakedActor) -> void:
+	if scene_id == "tavern" and who.preset == "barkeep":
+		_cancel_order()
+		prompt.hide_prompt()
+		preload("res://recovery/inn.gd").new().open()
+		return
 	var line: Dictionary = Data.doc("npc_lines").get("lines", {}).get(who.preset, {})
 	if line.is_empty():
 		return
