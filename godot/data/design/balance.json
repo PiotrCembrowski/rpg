@@ -254,7 +254,8 @@
    "duration": "battle",
    "maxStack": 20,
    "usableInCombat": true,
-   "usableOutsideCombat": false
+   "usableOutsideCombat": false,
+   "corruptionReduction": 1
   },
   "greater_holy_water": {
    "faithBonus": 5,
@@ -286,6 +287,92 @@
   },
   "ashes_of_a_holy_martyr": {
    "corruptionReduction": 25,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  },
+  "minor_healing": {
+   "healing": 25,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  },
+  "superior_healing": {
+   "healing": 200,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  },
+  "restoration": {
+   "fullHeal": true,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  },
+  "minor_mana": {
+   "energy": 2,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": false
+  },
+  "greater_mana": {
+   "energy": 6,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": false
+  },
+  "bandages": {
+   "regen": 30,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  },
+  "stamina_tonic": {
+   "energy": 3,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": false
+  },
+  "blood_purifier": {
+   "removesStatus": [
+    "bleeding"
+   ],
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  },
+  "vitality": {
+   "vitality": 0.2,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": false
+  },
+  "plague_remedy": {
+   "removesStatus": [
+    "poison",
+    "shaken"
+   ],
+   "corruptionReduction": 10,
+   "maxStack": 20,
+   "usableInCombat": true,
+   "usableOutsideCombat": true
+  },
+  "sacred_elixir": {
+   "fullHeal": true,
+   "energy": 10,
+   "corruptionReduction": 20,
+   "removesStatus": [
+    "poison",
+    "bleeding",
+    "burning",
+    "shaken",
+    "ensnared",
+    "grasped",
+    "dazzled",
+    "dominated",
+    "dirge",
+    "aimed"
+   ],
    "maxStack": 20,
    "usableInCombat": true,
    "usableOutsideCombat": true

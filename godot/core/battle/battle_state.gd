@@ -409,6 +409,10 @@ func next_turn() -> Dictionary:
 
 
 func _turn_start(a: Combatant, ev: Array[Dictionary]) -> void:
+	if a.bandage_left > 0 and a.alive():
+		var dose := mini(a.bandage_left,10)
+		a.bandage_left -= dose
+		_heal(a,a,dose,false,ev)
 	if not a.is_hero() and _loses_heart(a):
 		_leave(a, "ran", ev)
 		ev.append({"t": "ran_off", "actor": a.id})
@@ -673,7 +677,13 @@ func item_helps(d: Dictionary, h: Combatant) -> bool:
 	if ItemBook.is_holy(d):
 		# No stacking: only a stronger dose than the active one helps (and is used up).
 		return ItemBook.holy_improves(d, active_holy(h))
-	if d.has("healing") and h.hp < h.max_hp:
+	if d.has("energy") and h.res < h.res_max:
+		return true
+	if d.has("vitality") and h.vital_bonus == 0:
+		return true
+	if d.has("regen") and h.hp < h.max_hp and h.bandage_left == 0:
+		return true
+	if (d.has("healing") or d.has("fullHeal")) and h.hp < h.max_hp:
 		return true
 	if d.has("corruptionReduction") and h.corruption > 0:
 		return true
@@ -714,6 +724,11 @@ func active_holy(c: Combatant) -> Dictionary:
 ## nothing temporary can reach write_back or a save. Safe to call more than once.
 func end_battle(ev: Array[Dictionary] = []) -> void:
 	for c: Combatant in combatants:
+		c.bandage_left = 0
+		if c.vital_bonus:
+			c.max_hp -= c.vital_bonus
+			c.hp = mini(c.hp,c.max_hp)
+			c.vital_bonus = 0
 		if c.has_status(ItemBook.HOLY_STATUS):
 			_status_off(c, ItemBook.HOLY_STATUS, ev)
 
@@ -730,6 +745,8 @@ func use_outside(item_id: String, hero_id: String, party: Dictionary, inv: Dicti
 		reason = "combat_only"
 	elif int(inventory.get(item_id, 0)) <= 0:
 		reason = "none_left"
+	elif item_id == "bandages" and party.get(hero_id,{}).has("dressing"):
+		reason = "target"
 	elif t == null or not item_targets(item_id).has(t):
 		reason = "target"
 	if not reason.is_empty():
@@ -737,6 +754,9 @@ func use_outside(item_id: String, hero_id: String, party: Dictionary, inv: Dicti
 	var ev: Array[Dictionary] = []
 	inventory[item_id] = int(inventory[item_id]) - 1
 	_item_effect(t, item_def(item_id), t, ev)
+	if t.bandage_left > 0:
+		party[hero_id]["dressing"] = {"seconds":10.0,"amount":t.bandage_left}
+		ev.append({"t":"dressing"})
 	write_back(party, inv)
 	return {"ok": true, "reason": "", "events": ev}
 
@@ -922,6 +942,16 @@ func _item_effect(a: Combatant, it: Dictionary, t: Combatant, ev: Array[Dictiona
 		return
 	if not t.alive():
 		return  # potions never revive
+	if it.has("energy"):
+		_gain_res(t,int(it.energy),ev)
+	if it.has("vitality"):
+		t.vital_bonus = roundi(t.max_hp*float(it.vitality))
+		t.max_hp += t.vital_bonus
+		_heal(a,t,t.vital_bonus,false,ev)
+	if it.has("regen"):
+		t.bandage_left = int(it.regen)
+	if it.has("fullHeal"):
+		_heal(a,t,t.max_hp,false,ev)
 	if it.has("healing"):
 		# Restored = min(healing, max HP − HP): _heal caps at max HP.
 		_heal(a, t, int(it["healing"]), false, ev)
@@ -1571,7 +1601,7 @@ func write_back(party: Dictionary, inv: Dictionary) -> void:
 		var e: Dictionary = party[c.id]
 		# TODO(design): a hero who fell in a won battle gets up with 1 HP.
 		var hp: int = maxi(1, c.hp)
-		e["hp"] = -1 if hp >= c.max_hp else hp
+		e["hp"] = -1 if hp >= c.max_hp-c.vital_bonus else hp
 		e["corruption"] = clampi(c.corruption + c.battle_corruption, 0, 100)
 	inv.clear()
 	for k: String in inventory:

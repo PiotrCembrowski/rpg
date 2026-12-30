@@ -111,6 +111,8 @@ func use_on(i: int) -> void:
 	var r: Dictionary = GameState.use_item(id, str(heroes[i]["id"]))
 	if r["ok"]:
 		Audio.sfx("menu_confirm")
+		if r.events.any(func(e: Dictionary) -> bool: return e.t == "heal" and e.amount > 0):
+			preload("res://shops/heal_burst.gd").play(sheet,hero_rect(i).get_center(),id)
 		message = ItemsModel.result_text(who, r["events"])
 	else:
 		message = Data.text("items.reason." + str(r["reason"]), Data.text("items.reason.target"))
@@ -185,6 +187,11 @@ func _unhandled_input(event: InputEvent) -> void:
 ## The list rows' rects, in entries order.
 func row_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
+	if entries.size() > 8:
+		var first := clampi(selected-4,0,entries.size()-8)
+		for index: int in entries.size():
+			out.append(Rect2(LEFT,LIST_TOP+HEAD_H+(index-first)*ROW_H,LIST_W,ROW_H-8) if index >= first and index < first+8 else Rect2())
+		return out
 	var y: float = LIST_TOP
 	for g: Dictionary in groups:
 		y += HEAD_H
@@ -236,6 +243,9 @@ class Sheet:
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed:
 			var b := event as InputEventMouseButton
+			if b.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+				screen._move(-1 if b.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+				accept_event()
 			if b.button_index == MOUSE_BUTTON_LEFT or b.button_index == MOUSE_BUTTON_RIGHT:
 				accept_event()
 				screen.click(b.position, b.button_index == MOUSE_BUTTON_RIGHT)
@@ -263,7 +273,7 @@ func _heading(ci: CanvasItem, x: float, y: float, text: String) -> void:
 
 
 func _icon(ci: CanvasItem, path: String, r: Rect2, dim: bool = false) -> void:
-	var tex := Paint.icon(path.get_file().get_basename(), ItemBook.icon({"icon": path}))
+	var tex := Paint.icon(path, ItemBook.icon(ItemBook.from_data().def(path)))
 	if tex != null:
 		ci.draw_texture_rect(tex, r, false, Color(1, 1, 1, 0.45) if dim else Color.WHITE)
 
@@ -274,17 +284,24 @@ func _draw_list(ci: CanvasItem) -> void:
 	var y: float = LIST_TOP
 	var i: int = 0
 	for g: Dictionary in groups:
-		_heading(ci, LEFT, y + 30, str(g["label"]))
-		ci.draw_rect(Rect2(LEFT, y + 38, LIST_W, 1), Palette.c("panel_border"))
+		if entries.size() > 8 and i == 0:
+			_heading(ci,LEFT,y+30,"Medicines   ·   %d / %d   ·   Scroll to browse" % [selected+1,entries.size()])
+		elif entries.size() <= 8:
+			_heading(ci, LEFT, y + 30, str(g["label"]))
+		if entries.size() <= 8:
+			ci.draw_rect(Rect2(LEFT, y + 38, LIST_W, 1), Palette.c("panel_border"))
 		y += HEAD_H
 		for e: Dictionary in g["items"]:
 			var r: Rect2 = rects[i]
+			if not r.has_area():
+				i += 1
+				continue
 			var on: bool = i == selected
 			if on:
 				ci.draw_rect(r, Color(0.2, 0.16, 0.08, 0.6) if mode == "list" else Color(0.12, 0.1, 0.06, 0.5))
 				ci.draw_rect(r.grow(-1.5), Palette.c("gold") if mode == "list" else Palette.c("dark_gold"), false, 3.0)
 			# 16×16 at 3×
-			_icon(ci, str(e["icon"]), Rect2(r.position + Vector2(10, (r.size.y - 48) / 2), Vector2(48, 48)))
+			_icon(ci, str(e["id"]), Rect2(r.position + Vector2(10, (r.size.y - 48) / 2), Vector2(48, 48)))
 			ci.draw_string(fr, r.position + Vector2(76, 32), str(e["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 28,
 					Palette.c("ivory") if on else Palette.c("text"))
 			ci.draw_string(fr, r.position + Vector2(76, 58), str(e["rarity_label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
@@ -301,9 +318,13 @@ func _draw_detail(ci: CanvasItem, e: Dictionary) -> void:
 	var frame := Rect2(RIGHT, LIST_TOP + 4, 112, 112)
 	ci.draw_rect(frame, Palette.c("dark_gold"))
 	ci.draw_rect(frame.grow(-3), Color("#0A0908"))
-	_icon(ci, str(e["icon"]), Rect2(frame.position + Vector2(8, 8), Vector2(96, 96)))  # 6×
-	ci.draw_string(Palette.display(), Vector2(RIGHT + 136, LIST_TOP + 58), str(e["name"]), HORIZONTAL_ALIGNMENT_LEFT,
-			RIGHT_W - 136, 48, Palette.c("ivory"))
+	_icon(ci, str(e["id"]), Rect2(frame.position + Vector2(8, 8), Vector2(96, 96)))  # 6×
+	var title_font := Palette.display()
+	var title_size := 48
+	while title_size > 26 and title_font.get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > RIGHT_W - 136:
+		title_size -= 2
+	ci.draw_string(title_font, Vector2(RIGHT + 136, LIST_TOP + 58), e.name, HORIZONTAL_ALIGNMENT_LEFT,
+			RIGHT_W - 136, title_size, Palette.c("ivory"))
 	var sub: String = "%s · %s" % [e["rarity_label"], Data.text("item.category." + str(e["category"]))]
 	ci.draw_string(fr, Vector2(RIGHT + 138, LIST_TOP + 100), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 24,
 			RARITY_COLORS.get(str(e["rarity"]), Palette.c("dim")))

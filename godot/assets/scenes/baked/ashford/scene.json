@@ -869,8 +869,8 @@
   {
    "sprite": "res://assets/sprites/npc/npc_herbalist.png",
    "preset": "herbalist",
-   "x": 2364,
-   "y": 2628,
+   "x": 2404,
+   "y": 2660,
    "z": 6
   },
   {
@@ -985,7 +985,7 @@
    ],
    "to": "herbalist",
    "spawn": "door",
-   "prompt": "Enter the herbalist's hut"
+   "prompt": "Enter the Blackthorn Apothecary"
   },
   {
    "id": "library_door",

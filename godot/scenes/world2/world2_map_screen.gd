@@ -33,6 +33,7 @@ var last_checked := Vector2.INF
 var hovered := ""
 var tween_t := 0.0
 var dirty := true
+var shops := {}
 
 
 func _init(s: WorldScene) -> void:
@@ -62,6 +63,10 @@ func _ready() -> void:
 	frame = World2Hud.new()
 	frame.scene = scene
 	add_child(frame)
+	for site: String in WorldScene.SHOPS:
+		var vendor := Apothecary.at(WorldScene.SHOPS[site])
+		shops[site] = vendor.pin(self,Vector2.ZERO,scene.track_world_shop.bind(site))
+		move_child(shops[site],frame.get_index())
 	GameState.changed.connect(_invalidate)
 	_refresh_targets()
 	_update_guide(0.0)
@@ -170,6 +175,11 @@ func _layout() -> void:
 		if l.visible:
 			occupied.append(r.grow(4))
 			l.modulate = l.modulate.lerp(Color("#ffd271") if hovered == id or id == scene.selected else Color.WHITE,0.27)
+	for site: String in shops:
+		var pin: TextureButton = shops[site]
+		var point := _anchor(site)+Vector2(46,-48)
+		pin.position = point-pin.size/2
+		pin.visible = Campaign.accessible(WorldScene.SHOPS[site]) and bounds.has_point(point) and not scene._modal_open()
 	for id: String in icons:
 		var icon := icons[id]
 		var pos := _anchor(id)
@@ -216,6 +226,12 @@ func _process(delta: float) -> void:
 	var destination: String = locations.get(id,{}).get("name","Waypoint")
 	var points := scene.path if not scene.path.is_empty() else guide
 	frame.refresh(BakedRules.WalkGrid.path_length(scene.ground(),points),destination,hovered)
+	if scene.pharmacy != "":
+		var vendor := Apothecary.at(WorldScene.SHOPS[scene.pharmacy])
+		frame.detail.visible = true
+		frame.place_name.text = vendor.title
+		frame.description.text = vendor.merchant+"   ·   Open"
+		frame.action.text = "[ E ]  Enter" if scene.trigger.get("id","") == scene.pharmacy else "Tracking shop   ·   Right click to cancel"
 	queue_redraw()
 
 

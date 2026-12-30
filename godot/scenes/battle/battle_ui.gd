@@ -339,7 +339,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var handled: bool = true
 	if _mode == "menu" or _mode == "sub":
-		if event.is_action_pressed("move_up", true):
+		if _mode == "menu" and event.is_action_pressed("quick_medicine"):
+			_choose_row(menu.rows.find_custom(func(r: Dictionary) -> bool: return r.kind == "items"))
+			if _mode == "sub":
+				for i: int in menu.rows.size():
+					var entry: Dictionary = menu.rows[i]
+					if entry.on and entry.skill.id.trim_prefix("item:") in preload("res://shops/quick_belt.gd").DOSES:
+						_choose_row(i)
+						break
+		elif event.is_action_pressed("move_up", true):
 			menu.move(-1)
 		elif event.is_action_pressed("move_down", true):
 			menu.move(1)
@@ -567,7 +575,7 @@ class CommandMenu:
 		selected = start
 		if selected >= rows.size() or not rows[selected]["on"]:
 			selected = _first_on()
-		size = Vector2(W, HEAD + ROW * rows.size() + 16 + 70)
+		size = Vector2(W, HEAD + ROW * mini(11,rows.size()) + 16 + 70)
 		queue_redraw()
 
 	func _first_on() -> int:
@@ -587,7 +595,7 @@ class CommandMenu:
 			queue_redraw()
 
 	func _draw() -> void:
-		var body := Rect2(0, 0, W, HEAD + ROW * rows.size() + 12)
+		var body := Rect2(0, 0, W, HEAD + ROW * mini(11,rows.size()) + 12)
 		BattleUI.panel(self, body)
 		var fb: Font = BattleUI.font_b()
 		var fr: Font = BattleUI.font_r()
@@ -597,8 +605,9 @@ class CommandMenu:
 			sub = Data.text("battle.back")
 		draw_string(fr, Vector2(20, 38), sub, HORIZONTAL_ALIGNMENT_RIGHT, W - 40, 18, BattleUI.DIM)
 		draw_rect(Rect2(14, HEAD - 6, W - 28, 1), BattleUI.BORDER.lightened(0.15))
-		for i: int in rows.size():
-			var y: float = HEAD + i * ROW
+		var first := clampi(selected-5,0,maxi(0,rows.size()-11))
+		for i: int in range(first,mini(rows.size(),first+11)):
+			var y: float = HEAD + (i-first) * ROW
 			var r: Dictionary = rows[i]
 			var on: bool = r["on"]
 			var col: Color = BattleUI.IVORY if on else Color("#5E5A55")

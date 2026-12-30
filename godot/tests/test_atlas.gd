@@ -127,3 +127,19 @@ func test_traders_use_campaign_silver_and_rest_needs_discovery_for_fast_travel()
 	panel.list.chosen.emit(0)
 	assert_eq(Campaign.silver(),4)
 	assert_eq(int(GameState.inventory.get("health_potion",0)),count+1)
+
+
+func test_tracking_apothecaries_reaches_the_correct_settlement() -> void:
+	for site: String in WorldScene.SHOPS:
+		world.trigger = {}
+		world.track_world_shop(site)
+		assert_eq(world.pharmacy,site)
+		for i: int in 4000:
+			if world.path.is_empty():
+				break
+			world._move_player(0.0625)
+		world._update_trigger()
+		assert_eq(world.trigger.get("id",""),site)
+		assert_eq(world.pharmacy,site)
+		world._cancel_order()
+		assert_eq(world.pharmacy,"")

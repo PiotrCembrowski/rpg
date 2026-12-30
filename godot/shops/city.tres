@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Apothecary" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://shops/apothecary.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "The Silver Rue"
+merchant = "Mara Vale"
+greeting = "Close the shutters behind you. The wounded need quiet."
+rumor = "The looters fled the bell tower before the first chime. What did they see up there?"
+disease = "Black veins after a bite mean poison. An antidote stops it. A blood purifier seals a bleeding wound."
+portrait = 1
+prices = Dictionary[String, int]({"minor_healing": 2, "health_potion": 4, "greater_health_potion": 9, "superior_healing": 17, "restoration": 32, "minor_mana": 3, "greater_mana": 9, "antidote": 4, "bandages": 2, "stamina_tonic": 4, "holy_water": 8, "blood_purifier": 5, "vitality": 15, "plague_remedy": 12, "sacred_elixir": 45, "purification_elixir": 6, "smelling_salts": 8})
+stock = Dictionary[String, int]({"minor_healing": -1, "health_potion": 10, "greater_health_potion": 6, "superior_healing": 3, "restoration": 2, "minor_mana": 6, "greater_mana": 3, "antidote": 8, "bandages": -1, "stamina_tonic": 6, "holy_water": 4, "blood_purifier": 4, "plague_remedy": 3, "purification_elixir": 4, "smelling_salts": 3})
+hours = Dictionary[String, int]({"minor_healing": 24, "health_potion": 24, "greater_health_potion": 48, "superior_healing": 72, "restoration": 72, "minor_mana": 24, "greater_mana": 48, "antidote": 24, "bandages": 24, "stamina_tonic": 24, "holy_water": 24, "blood_purifier": 24, "plague_remedy": 48, "purification_elixir": 24, "smelling_salts": 48})

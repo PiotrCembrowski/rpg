@@ -90,6 +90,116 @@
    "vfx": "absolution",
    "description": "A pinch of grey ash in a reliquary. Stronger than any elixir, and far rarer.",
    "start": 0
+  },
+  {
+   "id": "minor_healing",
+   "name": "Minor Healing Potion",
+   "category": "healing",
+   "rarity": "common",
+   "target": "ally",
+   "icon": "res://assets/paint/phials.png",
+   "description": "Rosehip and iron for a shallow cut.",
+   "start": 0
+  },
+  {
+   "id": "superior_healing",
+   "name": "Superior Healing Potion",
+   "category": "healing",
+   "rarity": "rare",
+   "target": "ally",
+   "icon": "res://assets/paint/phials.png",
+   "description": "A royal draught brewed with red myrrh.",
+   "start": 0
+  },
+  {
+   "id": "restoration",
+   "name": "Elixir of Restoration",
+   "category": "healing",
+   "rarity": "rare",
+   "target": "ally",
+   "icon": "res://assets/paint/phials.png",
+   "description": "The last prescription of the plague ward.",
+   "start": 0
+  },
+  {
+   "id": "minor_mana",
+   "name": "Potion of Refreshment",
+   "category": "healing",
+   "rarity": "common",
+   "target": "ally",
+   "icon": "res://assets/paint/phials.png",
+   "description": "A small draught of moonwater.",
+   "start": 0
+  },
+  {
+   "id": "greater_mana",
+   "name": "Greater Potion of Refreshment",
+   "category": "healing",
+   "rarity": "uncommon",
+   "target": "ally",
+   "icon": "res://assets/paint/phials.png",
+   "description": "Distilled from midnight lilies.",
+   "start": 0
+  },
+  {
+   "id": "bandages",
+   "name": "Bandages",
+   "category": "healing",
+   "rarity": "common",
+   "target": "ally",
+   "icon": "res://assets/paint/phials.png",
+   "description": "Clean linen steeped in comfrey.",
+   "start": 0
+  },
+  {
+   "id": "stamina_tonic",
+   "name": "Stamina Tonic",
+   "category": "healing",
+   "rarity": "uncommon",
+   "target": "ally",
+   "icon": "res://assets/paint/phials.png",
+   "description": "A bitter infusion of pine needles.",
+   "start": 0
+  },
+  {
+   "id": "blood_purifier",
+   "name": "Blood Purifier",
+   "category": "purification",
+   "rarity": "uncommon",
+   "target": "ally",
+   "icon": "res://assets/paint/phials.png",
+   "description": "Yarrow and ash staunch an open wound.",
+   "start": 0
+  },
+  {
+   "id": "vitality",
+   "name": "Elixir of Vitality",
+   "category": "healing",
+   "rarity": "rare",
+   "target": "ally",
+   "icon": "res://assets/paint/phials.png",
+   "description": "A golden cordial strengthens the pulse.",
+   "start": 0
+  },
+  {
+   "id": "plague_remedy",
+   "name": "Plague Remedy",
+   "category": "purification",
+   "rarity": "uncommon",
+   "target": "ally",
+   "icon": "res://assets/paint/phials.png",
+   "description": "A treatment for the taint carried by the drowned.",
+   "start": 0
+  },
+  {
+   "id": "sacred_elixir",
+   "name": "Sacred Elixir",
+   "category": "purification",
+   "rarity": "rare",
+   "target": "ally",
+   "icon": "res://assets/paint/phials.png",
+   "description": "One luminous drop for each bell of Saint Jude’s.",
+   "start": 0
   }
  ],
  "relics": [

@@ -34,6 +34,25 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	play_seconds += delta
+	if location.get("kind") == "battle" or Router.current_target.has("battle") or Router.busy:
+		return
+	for id: String in party:
+		var hero := party[id]
+		if not hero.has("dressing"):
+			continue
+		var d: Dictionary = hero.dressing
+		var before := ceili(d.seconds)
+		d.seconds = maxf(0.0,d.seconds-delta)
+		var ticks := before-ceili(d.seconds)
+		if ticks > 0:
+			var dose := ceili(float(d.amount)*ticks/before)
+			d.amount -= dose
+			var h := BattleState.for_party(party).get_c(id)
+			if h.alive():
+				hero.hp = -1 if h.hp+dose >= h.max_hp else h.hp+dose
+			if d.seconds <= 0 or hero.hp == -1:
+				hero.erase("dressing")
+			changed.emit()
 
 
 func reset() -> void:
@@ -190,6 +209,7 @@ func advance_hours(h: float) -> void:
 	ThiefRules.on_time_passed(flags, time_hours, h)
 	# …and the hooligans' (town_hooligans.json): the gang may stand outside the tavern again.
 	HumanRules.on_time_passed(flags, time_hours, h)
+	flags["trade_hours"] = float(flags.get("trade_hours",0))+maxf(0,h)
 	time_hours = fposmod(time_hours + h, 24.0)
 	changed.emit()
 
@@ -204,6 +224,7 @@ func rest_until_morning() -> void:
 	advance_hours(fposmod(6.0 - h, 24.0) if absf(h - 6.0) > 0.001 else 24.0)
 	for id: String in party:
 		party[id]["hp"] = -1
+		party[id].erase("dressing")
 
 
 # --- serialisation -----------------------------------------------------------

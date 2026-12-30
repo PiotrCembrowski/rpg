@@ -23,6 +23,7 @@ var velocity := Vector2.ZERO
 var atlas: World2MapScreen
 var back: Dictionary = {}
 var selected := ""
+var pharmacy := ""
 var route_visible := true
 
 const SCENE_ID: String = "world2"
@@ -413,6 +414,7 @@ func _update_actors(delta: float) -> void:
 
 func _cancel_order() -> void:
 	super._cancel_order()
+	pharmacy = ""
 	selected = ""
 	velocity = Vector2.ZERO
 
@@ -442,7 +444,7 @@ func _move_player(delta: float) -> void:
 	var factor := grid.speed_at(hero.sim.x,hero.sim.y)*(run_mult if Input.is_action_pressed("run") else 1.0)
 	var speed := walk_speed * factor
 	if v != Vector2.ZERO:
-		if not path.is_empty() or selected != "":
+		if not path.is_empty() or selected != "" or pharmacy != "":
 			_cancel_order()
 		follow = true
 		velocity = velocity.move_toward(BakedRules.screen_to_world_dir(v)*speed,speed*delta*20)
@@ -688,6 +690,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+const SHOPS := {"ashford":"town","watchers_keep":"city","greenholt":"village"}
+
+
+func track_world_shop(id: String) -> void:
+	if trigger.get("id","") == id:
+		pharmacy = id
+		interact()
+	elif order_move(arrival_point(atlas.locations[id])):
+		pharmacy = id
+		selected = id
+
+
 func choose_destination(id: String) -> void:
 	var l := World2Rules.location(data,id)
 	if l.is_empty():
@@ -725,6 +739,18 @@ func interact() -> void:
 			var target := atlas.objective_location()
 			if not target.is_empty():
 				choose_destination(target.id)
+		return
+	if pharmacy == l.id:
+		_cancel_order()
+		if l.id == "ashford":
+			var saved: Dictionary = return_target().world
+			saved.erase("return_to")
+			GameState.flags["atlas_position"] = saved
+			var town := enter_target(l,hero.sim)
+			town.track_shop = true
+			Router.go(town)
+		else:
+			Router.go({"shop":SHOPS[l.id],"back":return_target()})
 		return
 	_cancel_order()
 	var chapter := chapter_here()
