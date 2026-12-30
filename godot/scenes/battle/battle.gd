@@ -291,13 +291,20 @@ static func enemy_names(ids: Array) -> String:
 	return " & ".join(names)
 
 
+func _award_experience() -> void:
+	level_results = state.finish_victory(GameState.party, GameState.inventory)
+	for result: Dictionary in level_results:
+		if result.restored:
+			bui.on_hp(result.hero, state.get_c(result.hero).hp)
+
+
 func _finish() -> void:
 	var back: Dictionary = target.get("return", {})
 	if back.is_empty():
 		back = {"title": true}
 	match state.outcome:
 		"win":
-			level_results = state.finish_victory(GameState.party, GameState.inventory)
+			_award_experience()
 			if target.has("mission"):
 				back = Campaign.victory(str(target.mission), back)
 			var found: Array[String] = ThiefRules.after_battle(state, GameState)
@@ -320,7 +327,7 @@ func _finish() -> void:
 		"escaped", BattleState.OUTCOME_SCATTERED:
 			# The last Thief ran with what he held: no victory, no fanfare. EXP only for any
 			# who fell before he went.
-			level_results = state.finish_victory(GameState.party, GameState.inventory)
+			_award_experience()
 			var found2: Array[String] = ThiefRules.after_battle(state, GameState)
 			HumanRules.after_battle(state, GameState)
 			# The townsfolk all ran or went home: "The crowd scatters." Also no fanfare.

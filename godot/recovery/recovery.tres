@@ -1,0 +1,9 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://recovery/recovery.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+step_distance = 14.0
+recovery_per_night = 0.5
+room_price = 10

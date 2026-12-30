@@ -14,6 +14,7 @@ var cards: Array[Dictionary] = []
 var others: Array[Dictionary] = []
 ## 0 → 1 as the bars fill in.
 var fill: float = 0.0
+var restored := false
 
 
 func _init(results: Array = [], prog: Progression = null) -> void:
@@ -21,6 +22,9 @@ func _init(results: Array = [], prog: Progression = null) -> void:
 	position = RECT.position
 	size = RECT.size
 	var d: Dictionary = PartyModel.level_up_cards(results, prog if prog != null else Progression.from_data())
+	for result: Dictionary in results:
+		if result.hero == "aldric" and result.get("restored", false):
+			restored = true
 	cards.assign(d["cards"])
 	others.assign(d["others"])
 
@@ -72,6 +76,11 @@ func _draw() -> void:
 		for o: Dictionary in others:
 			bits.append(Data.text("levelup.others") % [o["name"], o["xp"]])
 		_centered(fr, "   ·   ".join(bits), 132 + CARD_H + 56, 24, BattleUI.TEXT)
+	if restored:
+		_centered(fb, "Your vitality has been fully restored.", 622, 31, BattleUI.LIGHT_GOLD)
+		if Settings.motion_level > 0:
+			for i: int in 24:
+				draw_circle(Vector2(505+i*26, 644-56*fill+sin(i*4.2)*11), 3.0, Color(1,.8,.39,sin(fill*PI)))
 	_centered(fr, Data.text("battle.continue"), size.y - 26, 20, BattleUI.DIM)
 
 

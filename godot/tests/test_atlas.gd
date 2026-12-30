@@ -143,3 +143,26 @@ func test_tracking_apothecaries_reaches_the_correct_settlement() -> void:
 		assert_eq(world.pharmacy,site)
 		world._cancel_order()
 		assert_eq(world.pharmacy,"")
+
+
+func test_travel_healing_counts_motion_only() -> void:
+	GameState.party.aldric.hp = 20
+	var before := world.ground()
+	world._move_player(0.1)
+	world.cam_pos += Vector2(30,40)
+	world._move_player(0.1)
+	assert_eq(GameState.party.aldric.hp,20)
+	assert_false(GameState.party.aldric.has("walk_distance"))
+	world.choose_destination("morlaine")
+	var distance := 0.0
+	for i: int in 80:
+		before = world.ground()
+		world._move_player(0.016)
+		distance += world.ground().distance_to(before)
+	assert_gt(distance,28.0)
+	assert_eq(GameState.party.aldric.hp,20+floori(distance/28))
+	var held: int = GameState.party.aldric.hp
+	world._cancel_order()
+	world.encountering = true
+	world.walked(280)
+	assert_eq(GameState.party.aldric.hp,held)

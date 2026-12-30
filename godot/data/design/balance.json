@@ -93,7 +93,7 @@
   "includeKnockedOutHeroes": true,
   "carryOverflowXp": true,
   "levelUpTiming": "after_victory",
-  "hpOnLevelUp": "add_max_hp_gain"
+  "hpOnLevelUp": "full"
  },
  "classGrowth": {
   "note": "Added per level gained (N = level - 1) on top of heroScaling. Speed and Faith never grow. Classes are heroes.json 'class', lower-cased.",

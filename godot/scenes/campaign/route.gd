@@ -148,7 +148,7 @@ func _page(next: String, start := 0) -> void:
 	_text("Up / Down   Choose       Enter   Confirm       Esc   Menu       Tab   Journal       M   World", 70, 1026, 24, MUTED)
 
 
-func refresh_after_medicine() -> void:
+func refresh_party() -> void:
 	_page(page,list.selected)
 
 
@@ -174,7 +174,7 @@ func _rows() -> Array:
 			_pin("rest",Vector2(92,208),"Inn",true)
 			_pin("water",Vector2(150,301),"Church",true)
 			_shop_pin(Vector2(331,252))
-			rows = [["rest","Ashen Cup  ·  Rest"],["forge","Weapon shop"],["elixirs","Apothecary"],
+			rows = [["rest","Ashen Cup  ·  Rooms"],["forge","Weapon shop"],["elixirs","Apothecary"],
 				["water","Church  ·  Holy water"],["home","Aldric's home"],["walk","Walk through Ashford"]]
 		else:
 			rows = [["rest","Chapel  ·  Rest"],["water","Chapel  ·  Holy water"],["forge","Armoury"],["elixirs","Apothecary"]]
@@ -331,6 +331,8 @@ func _focus(index: int) -> void:
 		description.text = "Return to the council hall." if GameState.flag("home_supplies") else "Your household has left two greater health potions at the council hall."
 	elif id == "water":
 		description.text = "Refill holy water at the font. You carry %d of 20." % GameState.inventory.get("holy_water",0)
+	elif id == "rest" and area == "town":
+		description.text = "Rent a room for the company. The innkeeper will estimate your stay before you pay."
 	elif id == "rest":
 		description.text = "Sleep until morning and restore the whole company to full health."
 	elif id == "world":
@@ -360,6 +362,9 @@ func _choose(index: int) -> void:
 		"elixirs": Router.go({"shop":area,"back":{"campaign":area,"page":page}})
 		"services","forge": _page(id)
 		"rest":
+			if area == "town":
+				preload("res://recovery/inn.gd").new().open()
+				return
 			GameState.rest_until_morning()
 			message = "The company is fully rested."
 		"water":

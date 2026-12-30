@@ -4,13 +4,17 @@ The playable story campaign is in **Godot**. Open `godot/project.godot` and pres
 
 After defending the chapel, visit **The Blackthorn Apothecary** in Ashford. Follow the golden mortar on the map or choose Apothecary in town services. Press **H** for quick healing. See the [merchant and medicine guide](docs/apothecary.md).
 
+Living heroes regain full HP when they level up. On the world map, walking or running two steps restores 1 HP per injured companion. Fast travel skips this benefit. At the Ashen Cup in Ashford, speak to the barkeep or select Rooms in Town services. Use left and right to choose nights, then confirm payment. A shared room costs 10 silver per night and restores half of each living guest’s maximum HP, rounded up. Skip advances the presentation only. The party wakes at 06:00 and the game autosaves.
+
+Tune step distance (14 ground units), recovery per night (0.50) and room price (10) in the Inspector on `godot/recovery/recovery.tres`.
+
 Choose **Options → Graphics** or **Settings → Display → Graphics** to switch between High and Low. Use **Ambient motion** to reduce movement or turn it off. See the [visual system and performance notes](docs/visual-overhaul.md) for art sources, Inspector controls and the benchmark.
 
 Choose **New Game**. Confirm dialogue with Enter or click. After the conversation, walk out of the chapel square to defend the town. Move with WASD, arrows or click, and use E to interact. In Ashford, press **R** or click the campaign button to choose encounters and services. Town gates open the live world map. Use Up, Down and Enter or click a map pin or list entry. Esc opens the menu and Tab opens the journal on the campaign map.
 
 **World map** — Press **M** in Ashford or on a campaign chapter. Click a destination or steer with WASD. Hold Shift to run, use E to enter, and right-click to stop. Zoom with the wheel, pan with middle drag, and press Space to follow Aldric. Esc returns to your starting scene. See the [atlas controls and editing guide](docs/world-atlas.md).
 
-- Win battles for experience and silver. Visit **Town services** for free rest, holy water, elixirs and permanent weapon upgrades. Use the pause menu for items, party details and manual saves.
+- Win battles for experience and silver. Visit **Town services** for a room at the Ashen Cup, holy water, elixirs and permanent weapon upgrades. Use the pause menu for items, party details and manual saves.
 - Either crossing opens Splitwood. Complete one continuous forest route to reach Bellhaven. Secure all three districts before leaving. Unfinished routes stay open for experience.
 - Hollow End is optional. Aim for level 7 or 8 before Morlaine House. Break the basement seal to unlock the second floor. Use **R** to return from free exploration.
 

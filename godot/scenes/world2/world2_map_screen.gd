@@ -34,6 +34,12 @@ var hovered := ""
 var tween_t := 0.0
 var dirty := true
 var shops := {}
+var heal_age := 2.0
+var heal_total := 0
+var vitality := 0.0
+var maximum := 1
+var health_level := 0
+var displayed := 0.0
 
 
 func _init(s: WorldScene) -> void:
@@ -67,13 +73,31 @@ func _ready() -> void:
 		var vendor := Apothecary.at(WorldScene.SHOPS[site])
 		shops[site] = vendor.pin(self,Vector2.ZERO,scene.track_world_shop.bind(site))
 		move_child(shops[site],frame.get_index())
+	_read_health()
+	displayed = vitality
 	GameState.changed.connect(_invalidate)
 	_refresh_targets()
 	_update_guide(0.0)
 	_layout()
 
 
+func _read_health() -> void:
+	if health_level != GameState.party.aldric.level:
+		health_level = GameState.party.aldric.level
+		maximum = BattleState.for_party(GameState.party).get_c("aldric").max_hp
+	var hp := int(GameState.party.aldric.hp)
+	vitality = float(maximum if hp < 0 else hp)
+
+
+func show_recovery(gains: Dictionary) -> void:
+	# A single short burst represents the largest gain per companion, never the party sum.
+	heal_total = (heal_total if heal_age < 0.55 else 0) + int(gains.values().max())
+	if heal_age >= 0.55:
+		heal_age = 0
+
+
 func _invalidate() -> void:
+	_read_health()
 	dirty = true
 
 
@@ -215,6 +239,8 @@ func location_at(p: Vector2) -> String:
 
 
 func _process(delta: float) -> void:
+	heal_age += delta
+	displayed = move_toward(displayed, vitality, maxf(10,absf(vitality-displayed)*10)*delta)
 	if dirty:
 		_refresh_targets()
 	if not Fx.capture_mode and not scene.frozen:
@@ -284,6 +310,21 @@ func travel_hours(l: Dictionary) -> float:
 
 
 func _draw() -> void:
+	if not Fx.capture_mode and not scene.art_only and not scene._modal_open():
+		var bar := Rect2(222,980,234,10)
+		draw_rect(Rect2(210,932,258,72), Color("#090e13e0"))
+		draw_string(Palette.regular(),Vector2(224,968),"Aldric   %d / %d HP" % [vitality,maximum],HORIZONTAL_ALIGNMENT_CENTER,230,24,World2Hud.GOLD)
+		draw_rect(bar, Color("#4b2424"))
+		draw_rect(Rect2(bar.position,Vector2(bar.size.x*displayed/maximum,10)),Color("#c54545"))
+		if heal_age < 1.0:
+			var p := map_to_ui(World2Rules.project(scene.hero.sim)) - Vector2(0,78+20*heal_age*Settings.motion_level)
+			var green := Color(.54,1,.65,clampf((1-heal_age)*3,0,1))
+			var label := "+%d HP" % heal_total
+			draw_string_outline(Palette.bold(),p-Vector2(85,0),label,HORIZONTAL_ALIGNMENT_CENTER,170,28,6,Color(0,0,0,green.a))
+			draw_string(Palette.bold(),p-Vector2(85,0),label,HORIZONTAL_ALIGNMENT_CENTER,170,28,green)
+			if Settings.motion_level > 0:
+				for i: int in 6:
+					draw_circle(p+Vector2(32*sin(4*i),55+cos(i)*14-32*heal_age),2.3,green)
 	if not scene.route_visible:
 		return
 	var way := scene.path if not scene.path.is_empty() else guide
