@@ -13,6 +13,7 @@ extends Place
 
 const AUTO_PAUSE_S: float = 0.35
 
+var hunt: CityHunt
 var state: BattleState
 var stage_node: BattleStage
 var bui: BattleUI
@@ -60,7 +61,12 @@ func enter(t: Dictionary) -> void:
 			push_error("battle: encounters.json has no '%s'; using the demo encounter" % enc_id)
 			encounter = {"name": "Demo", "arena": "graveyard", "slots": Data.formation().get("demo_encounter", {})}
 	var seed_value: int = int(t.get("seed", 12345 if Fx.capture_mode else -1))
-	state = BattleState.from_game(encounter.get("slots", {}), seed_value, ambush)
+	state = BattleState.from_game(encounter.get("slots", {}), seed_value, ambush, CityHunt.STATS if t.has("hunt") else {})
+	if t.has("hunt"):
+		hunt = CityHunt.new()
+		hunt.bind(state,t.hunt)
+		hunt.fallen.connect(_on_fallen)
+		hunt.cleared.connect(func(id: String): target["return"]["just_cleared"] = id)
 	state.no_flee = bool(encounter.get("noFlee", false)) or bool(t.get("noFlee", false))
 	make_stage(Vector2i(640, 360))
 	stage.illuminate(str(encounter.get("arena", "graveyard")),true)
@@ -92,6 +98,8 @@ func enter(t: Dictionary) -> void:
 	bui = BattleUI.new()
 	ui.add_child(bui)
 	bui.build(self, state, stage)
+	if hunt:
+		preload("res://hunt/tracker.gd").new().setup(bui,true)
 	bui.visible = bool(t.get("ui", true))
 	timelines = BattleTimelines.new(self)
 	if _force_mercy_at_start:
@@ -291,6 +299,10 @@ static func enemy_names(ids: Array) -> String:
 	return " & ".join(names)
 
 
+func _on_fallen(_uid: String, coins: int, xp: int) -> void:
+	bui.say("The Restless Dead   ·   %s     +%d silver   +%d EXP" % [CityHunt.progress(GameState),coins,xp])
+
+
 func _award_experience() -> void:
 	level_results = state.finish_victory(GameState.party, GameState.inventory)
 	for result: Dictionary in level_results:
@@ -312,7 +324,7 @@ func _finish() -> void:
 			bui.say(" ".join([Data.text("battle.log.victory") % state.xp_total] + found))
 			var v := VictoryPanel.new()
 			v.xp = state.xp_total
-			v.silver = Campaign.REWARD if target.has("mission") else 0
+			v.silver = Campaign.REWARD if target.has("mission") else (hunt.earned if hunt else 0)
 			bui.add_child(v)
 			await bui.wait_confirm()
 			# Rewards → level-up panel (only when someone levelled) → back to the place.
@@ -342,7 +354,15 @@ func _finish() -> void:
 			GameState.changed.emit()
 			Router.go(back)
 		"fled":
-			state.write_back(GameState.party, GameState.inventory)
+			if hunt and hunt.experience > 0:
+				state.xp_total = hunt.experience
+				_award_experience()
+				GameState.changed.emit()
+				if Progression.anyone_levelled(level_results):
+					bui.add_child(LevelUpPanel.new(level_results,state.progression))
+					await bui.wait_confirm()
+			else:
+				state.write_back(GameState.party, GameState.inventory)
 			ThiefRules.after_battle(state, GameState)
 			HumanRules.after_battle(state, GameState)
 			bui.say(Data.text("battle.log.fled"))

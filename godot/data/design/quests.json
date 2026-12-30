@@ -117,6 +117,45 @@
     },
     "line": "Father Malachai: \"It was never his to sell, nor ours to keep. Thank you, my lord.\""
    }
+  },
+  {
+   "id": "ashford_restless_dead",
+   "title": "The Restless Dead",
+   "kind": "side",
+   "parallel": true,
+   "startWhen": "flag:ashford_accepted",
+   "steps": [
+    {
+     "id": "gate",
+     "objective": "Clear the cemetery entrance",
+     "doneWhen": "cleared:gate"
+    },
+    {
+     "id": "graves",
+     "objective": "Clear the forgotten graves",
+     "doneWhen": "cleared:graves"
+    },
+    {
+     "id": "bank",
+     "objective": "Eliminate the Drowned",
+     "doneWhen": "cleared:bank"
+    },
+    {
+     "id": "trail",
+     "objective": "Clear the forest entrance",
+     "doneWhen": "cleared:trail"
+    },
+    {
+     "id": "park",
+     "objective": "Secure the city park",
+     "doneWhen": "cleared:park"
+    },
+    {
+     "id": "report",
+     "objective": "Return to the Captain of the Watch and report that Ashford is safe.",
+     "doneWhen": "flag:ashford_safe"
+    }
+   ]
   }
  ]
 }

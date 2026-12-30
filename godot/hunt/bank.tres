@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="HuntTerritory" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://hunt/territory.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bank"
+title = "Waterfront"
+arena = "lakeshore"
+center = Vector2(3476, 2396)
+peaceful_role = "villager"
+residents = {
+"bank_drowned_01": ["drowned", Vector2(3412, 2380)],
+"bank_drowned_02": ["drowned", Vector2(3476, 2428)],
+"bank_drowned_03": ["drowned", Vector2(3536, 2368)]
+}

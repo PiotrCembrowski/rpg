@@ -10,6 +10,8 @@ extends RefCounted
 ## flee_windup, escaped, beg, mercy_spared; the bandits' and hooligans' guard_broken, reload,
 ## stumble, gang_up, ran_off, command, sent_home, stands_firm.
 
+signal enemy_defeated(enemy: Combatant)
+
 const IMPLEMENTED_STATUSES: Array[String] = [
 	"guard", "braced", "bracing", "sacrament", "burning", "winding", "dominated", "divine_protection",
 	"poison", "holy_water", "grasped", "ensnared", "dirge", "dazzled", "fleeing",
@@ -97,7 +99,7 @@ func _init(r: BattleRules = null, skills: Dictionary = {}, enemies: Dictionary =
 
 
 ## A battle against encounters.json slots (slot -> enemy id) with the party in GameState.
-static func from_game(enemy_slots: Dictionary, seed_value: int = -1, ambush: bool = false) -> BattleState:
+static func from_game(enemy_slots: Dictionary, seed_value: int = -1, ambush: bool = false, overrides: Dictionary = {}) -> BattleState:
 	var s := BattleState.new(BattleRules.from_data(), Data.skills(), Data.enemies(), Data.items())
 	if seed_value >= 0:
 		s.rng.seed = seed_value
@@ -112,7 +114,9 @@ static func from_game(enemy_slots: Dictionary, seed_value: int = -1, ambush: boo
 	for e: Dictionary in Data.formation().get("enemies", []):
 		var slot: String = str(e["slot"])
 		if enemy_slots.has(slot):
-			s.add_enemy(slot, str(enemy_slots[slot]))
+			var kind := str(enemy_slots[slot])
+			var definition: Dictionary = s.enemies_doc.get(kind,{})
+			s.add_enemy(slot,kind,definition.merged(overrides.get(kind,{}),true))
 	s.inventory = GameState.inventory.duplicate()
 	s.start(ambush)
 	return s
@@ -1473,6 +1477,7 @@ func _die(t: Combatant, ev: Array[Dictionary]) -> void:
 	ev.append({"t": "death", "target": t.id})
 	if not t.is_hero():
 		_last_gone = "died"
+		enemy_defeated.emit(t)
 	if not t.loot.is_empty():
 		ev.append({"t": "recovered", "target": t.id, "items": _return_loot(t)})
 	# Soul Drain: kill the drainer and all the stolen Faith returns.

@@ -6,6 +6,9 @@ shader_type canvas_item;
 // Read the new art inside the original actor quad. The depth crop, wading,
 // silhouette, interaction and visibility tests below all stay in simulation pixels.
 uniform sampler2D walker : source_color, filter_linear, repeat_disable;
+uniform bool undead = false;
+uniform bool soaked = false;
+uniform float stride = 0.0;
 uniform bool citizen = false;
 uniform float aspect = 1.0;
 uniform bool knight = false;
@@ -28,7 +31,15 @@ uniform int wade_rows = 0;
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	if (citizen) {
+	if (undead) {
+		vec2 foot = UV;
+		float leg = smoothstep(0.55,0.94,UV.y);
+		float side = smoothstep(0.45,0.55,UV.x)*2.0-1.0;
+		foot.x += leg*side*stride*0.042;
+		foot.y += leg*max(0.0,side*stride)*0.064;
+		c = texture(TEXTURE,foot);
+		c.rgb *= soaked ? vec3(1.0,1.58,1.86) : vec3(1.56,1.49,1.36);
+	} else if (citizen) {
 		vec2 local = (UV - vec2(0.5)) * vec2(min(1.0,aspect*1.1),1.04) + vec2(0.5,0.526);
 		if (local.y >= 0.991) discard;
 		c = texture(walker,(local+cell)*0.25);

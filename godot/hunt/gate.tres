@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="HuntTerritory" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://hunt/territory.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gate"
+title = "Cemetery entrance"
+arena = "graveyard"
+center = Vector2(2622, 3158)
+peaceful_role = "watchman"
+residents = {
+"gate_skeleton_01": ["skeleton", Vector2(2572, 3180)],
+"gate_skeleton_02": ["skeleton", Vector2(2652, 3116)],
+"gate_zombie_03": ["zombie", Vector2(2652, 3188)]
+}

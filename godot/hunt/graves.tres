@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="HuntTerritory" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://hunt/territory.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "graves"
+title = "Forgotten graves"
+arena = "graveyard"
+center = Vector2(3100, 3045)
+peaceful_role = "priest"
+residents = {
+"graves_skeleton_01": ["skeleton", Vector2(3044, 3076)],
+"graves_skeleton_02": ["skeleton", Vector2(3124, 3004)],
+"graves_zombie_03": ["zombie", Vector2(3132, 3084)]
+}
