@@ -18,7 +18,7 @@ const HELP: Dictionary[String, String] = {
 	"ambience": "Wind, water, fire and the crowd.",
 	"window_mode": "Fullscreen, a window, or a borderless window the size of the screen.",
 	"pixel_scale": "Auto fills the view. Choose a fixed whole-number scale to limit the image size.",
-	"ambient_motion": "Moving water, wind in the grass and trees, fireflies and falling leaves. Reduced halves the movement; Off shows the art still.",
+	"ambient_motion": "Controls scenery motion, combat trails and impact flashes. Reduced softens effects. Off keeps essential attack poses.",
 	"screen_shake": "The battle stage shakes on heavy blows.",
 	"graphics": "High adds mist, light shafts, weather and finer detail. Low reduces rendering work.",
 	"brightness": "Brightens or darkens the game view, never the menus.",

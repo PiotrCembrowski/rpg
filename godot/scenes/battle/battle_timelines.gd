@@ -16,6 +16,12 @@ var stage: BattleStage
 var ui: BattleUI
 var state: BattleState
 var rng: RandomNumberGenerator
+const Rig = preload("strikes/rig.gd")
+const Contact = preload("strikes/contact.gd")
+const TUNE = preload("strikes/feedback.tres")
+const Seal = preload("strikes/seal.gd")
+const Missile = preload("strikes/missile.gd")
+var combos := {}
 
 
 func _init(p: BattlePlace) -> void:
@@ -38,6 +44,8 @@ func build(actor_id: String, skill_id: String, target_ids: Array, all_ev: Array[
 			eot.append(e)
 		else:
 			ev.append(e)
+	if a.is_hero() and a.has_status("dominated"):
+		skill_id = "attack"
 	var vfx: String = _vfx_of(a, skill_id, ev)
 	var targets: Array[String] = []
 	for t: Variant in target_ids:
@@ -59,19 +67,21 @@ func build(actor_id: String, skill_id: String, target_ids: Array, all_ev: Array[
 			tl.at(180.0,func() -> void:
 				var at := ui.stage.stage_to_ui(patient.target_box().get_center())
 				preload("res://shops/heal_burst.gd").play(ui,at,skill_id.substr(5)))
+	# Multi-target commands are expanded inside BattleState.perform, not in the menu.
+	if a.is_hero() and vfx in ["arrow_volley","holy_columns","wrath"]:
+		targets.clear()
+		for event in ev:
+			if event.t in ["damage","heal","miss","no_effect"] and not targets.has(event.target):
+				targets.append(event.target)
 	match vfx:
-		"oath_strike":
-			_dash_strike(tl, a, targets, ev, true)
-		"melee_dash":
-			_dash_strike(tl, a, targets, ev, false)
-		"lunge", "melee_short":
-			_lunge(tl, a, targets, ev, -40.0 if vfx == "lunge" else -24.0)
+		"oath_strike","melee_dash","lunge","melee_short":
+			_melee(tl,a,skill_id,targets,ev)
 		"arrow", "arrow_volley":
-			_arrows(tl, a, targets, ev)
+			_arrows(tl, a, targets, ev, skill_id)
 		"holy_column", "wrath", "exorcism_ring":
-			_holy(tl, a, targets, ev, false)
+			_holy(tl, a, targets, ev, skill_id, false)
 		"holy_columns", "outline_ivory", "absolution", "gold_thread":
-			_holy(tl, a, targets, ev, true)
+			_holy(tl, a, targets, ev, skill_id, true)
 		"prayer":
 			_prayer(tl, a, ev)
 		"guard":
@@ -211,11 +221,11 @@ func _knock(tl: Timeline, at: float, id: String, nudge: float) -> void:
 		a.offset.x = dx * (1.0 - Timeline.ease_out_quad(p)) if not a.dead else a.offset.x)
 
 
-func _apply_event(tl: Timeline, at: float, e: Dictionary) -> void:
+func _apply_event(tl: Timeline, at: float, e: Dictionary, player_hit := false) -> void:
 	var t: String = str(e.get("t", ""))
 	match t:
 		"damage":
-			tl.at(at + 20.0, func() -> void:
+			tl.at(at if player_hit else at + 20.0, func() -> void:
 				var c: Combatant = state.get_c(str(e["target"]))
 				ui.on_hp(str(e["target"]), int(e["hp"]))
 				var aff: String = str(e.get("aff", "normal"))
@@ -229,6 +239,9 @@ func _apply_event(tl: Timeline, at: float, e: Dictionary) -> void:
 					kind = "resist"
 				elif bool(e.get("crit", false)):
 					tag = Data.text("battle.tag.crit")
+				if player_hit and e.get("crit",false):
+					kind = "critical"
+					tag = Data.text("battle.tag.crit") + ("  "+tag if aff in ["weak","resist"] else "")
 				ui.number(_actor(c.id).target_box(), str(int(e["amount"])), kind, tag))
 		"heal":
 			tl.at(at + 20.0, func() -> void:
@@ -445,92 +458,111 @@ func _first_target(targets: Array[String]) -> String:
 
 # --- melee ---------------------------------------------------------------------------------------
 
-## Dash → strike frame → impact → return (Aldric). Oath Strike adds the banner, its
-## afterimages, the triple slash arc, sparks and bone shards, the radial flash and a bigger shake.
-func _dash_strike(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictionary], oath: bool) -> void:
-	var me: BattleActor = _actor(a.id)
-	var tid: String = _first_target(targets)
-	var tgt: BattleActor = _actor(tid)
-	if me == null or tgt == null:
-		_plain(tl, a, targets, ev)
+func _sequence(a: Combatant) -> int:
+	var now := stage.real_t
+	var gear: Array = GameState.party.get(a.id,{}).get("equipment",[])
+	var last: Dictionary = combos.get(a.id,{})
+	var k := 0
+	if last and now-last.time<TUNE.reset_seconds and last.gear==gear:
+		k = (int(last.index)+1)%4
+	combos[a.id] = {"time":now,"index":k,"gear":gear.duplicate()}
+	return k
+
+
+func _hold(ev: Array[Dictionary],heavy: bool,light := false) -> float:
+	var hold := 0.0
+	for e in ev:
+		if e.t!="damage" or e.amount<=0:
+			continue
+		var ms: float = TUNE.heavy_ms if heavy else (TUNE.light_ms if light else TUNE.standard_ms)
+		if e.get("crit",false):
+			ms = TUNE.critical_ms
+		if _finisher(e):
+			ms = TUNE.finisher_ms
+		hold = maxf(hold,ms)
+	return hold
+
+
+func _finisher(e: Dictionary) -> bool:
+	return e.get("killed",false) and (state.outcome=="win" or state.get_c(e.target).def_id in ["necromancer","werewolf"])
+
+
+func _rig(tl: Timeline,a: Combatant,skill: String,aim: Vector2,ev: Array[Dictionary],at: float,end: float) -> Rig:
+	var me := _actor(a.id)
+	var rig := Rig.new()
+	var crit := ev.any(func(e): return e.t=="damage" and e.get("crit",false))
+	var final := ev.any(_finisher)
+	var hold := _hold(ev,skill in ["oath_strike","reach_thrust","wrath_of_heaven"],a.id=="elira")
+	var index := _sequence(a) if skill=="attack" else 0
+	var gear: Array = GameState.party.get(a.id,{}).get("equipment",[])
+	var enchant := a.has_status("holy_water") or gear.any(func(id): return Campaign.WEAPONS.get(id)==a.id)
+	rig.owner_state = a
+	rig.setup(me,skill,aim,index,at,end,hold,crit,final,enchant)
+	tl.at(0,func():
+		if me.pose:
+			me.pose.release()
+		stage.layer("actors").add_child(rig))
+	tl.add(0,end,func(p: float):
+		if is_instance_valid(rig):
+			rig.sample(p*end))
+	return rig
+
+
+func _connect(tl: Timeline,at: float,a: Combatant,ev: Array[Dictionary],heavy: bool,holy := false) -> void:
+	var pause := _hold(ev,heavy,a.id=="elira")
+	var once := false
+	for e in ev:
+		if e.t=="damage" and e.amount>0:
+			var foe := state.get_c(e.target)
+			var victim := _actor(e.target)
+			var point := victim.target_box().get_center()
+			var axis := (_actor(a.id).feet.direction_to(victim.feet))
+			var crit: bool = e.get("crit",false)
+			var power := 2.0 if _finisher(e) else (1.7 if crit else (1.2 if heavy or e.get("killed",false) else 0.5))
+			var hot := GOLD_WHITE if crit or holy or heavy else WHITE
+			if not once:
+				once = true
+				tl.at(at,func():
+					stage.hitstop(pause/Settings.battle_speed_mult())
+					stage.impulse(axis,1.5*power)
+					Audio.sfx("hit_heavy" if power>1 else "hit"))
+			var burst := Contact.new()
+			burst.setup(point,axis,Contact.material_for(foe),power,hot)
+			tl.at(at,func():stage.layer("vfx").add_child(burst))
+			tl.add(at,360,burst.step)
+			tl.add(at,115,func(p: float):
+				victim.flash(hot,(1-p)*Settings.motion_level*TUNE.flash_strength))
+			tl.add(at+pause,215,func(p: float):
+				victim.offset = axis*(6+4*power)*sin(PI*sqrt(p))*(1-p)*Settings.motion_level
+				if p>=1:
+					victim.offset = Vector2.ZERO)
+		_apply_event(tl,at,e,true)
+
+
+func _melee(tl: Timeline,a: Combatant,skill: String,targets: Array[String],ev: Array[Dictionary]) -> void:
+	var tid := _first_target(targets)
+	for e in ev:
+		if e.t=="damage":
+			tid = e.target
+			break
+	var tgt := _actor(tid)
+	if not tgt:
+		_plain(tl,a,targets,ev)
 		return
-	var demo: Dictionary = Data.formation().get("oath_strike_demo", {})
-	var dfrom: Vector2 = _slot_pos(str(demo.get("from", "H_front_1")))
-	var dtarget: Vector2 = _slot_pos(str(demo.get("target", "E_front_2")))
-	var strike_at_demo := Vector2(float(demo["strike_at"][0]), float(demo["strike_at"][1]))
-	var strike_off: Vector2 = strike_at_demo - dtarget          # (38, 0)
-	var strike_at: Vector2 = tgt.feet + strike_off
-	var path: Vector2 = strike_at - me.feet
-	var name_: String = _use_name(ev)
-	tl.at(0.0, func() -> void: _say_use(a, name_, ev))
-	if oath:
-		tl.at(0.0, func() -> void:
+	var oath := skill=="oath_strike"
+	var at := 340.0 if a.id=="aldric" else 170.0
+	var end := 1100.0 if a.id=="aldric" else 760.0
+	var name_ := _use_name(ev)
+	tl.at(0,func():
+		_say_use(a,name_,ev)
+		if oath:
 			ui.banner.show_text(name_)
-			ui.banner.modulate.a = 0.0)
-		tl.add(0.0, 120.0, func(p: float) -> void: ui.banner.modulate.a = p)
-		tl.add(380.0, 120.0, func(p: float) -> void:
-			ui.banner.modulate.a = 1.0 - p
-			if p >= 1.0:
-				ui.banner.visible = false)
-	tl.at(150.0, func() -> void: Audio.sfx("dash"))
-	# Dash 150–330: ease-in quad over the first third of the distance, then a linear rush.
-	tl.add(150.0, 180.0, func(p: float) -> void: me.offset = path * _dash_s(p))
-	var strike_tex: String = "strike" if me.textures.has("strike") else "base"
+			ui.banner.modulate.a = 1)
 	if oath:
-		# The demo's afterimages, as fractions of the dash path from the slot.
-		var demo_path: float = (strike_at_demo - dfrom).length()
-		for ai: Array in demo.get("afterimages", []):
-			var frac: float = (Vector2(float(ai[0]), float(ai[1])) - dfrom).length() / maxf(1.0, demo_path)
-			var alpha: float = float(ai[2]) / 255.0
-			var when: float = 150.0 + _dash_time_of(frac) * 180.0
-			var holder: Array = [null]
-			# Placed like the demo's, relative to the strike point.
-			var at_p: Vector2 = strike_at + (Vector2(float(ai[0]), float(ai[1])) - strike_at_demo)
-			tl.at(when, func() -> void:
-				holder[0] = stage.afterimage(me.textures[strike_tex], Vector2i(roundi(at_p.x), roundi(at_p.y)), alpha))
-			tl.add(340.0 + HIT_STOP_MS, 200.0, func(p: float) -> void:
-				if holder[0] != null:
-					stage.set_afterimage_alpha(holder[0], alpha * (1.0 - p))
-					if p >= 1.0:
-						(holder[0] as Node).queue_free())
-	else:
-		for k: int in 4:
-			_afterimage_every(tl, me, path, 150.0 + 60.0 * k)
-	tl.at(330.0, func() -> void: me.use_texture(strike_tex))
-	var arc: Dictionary = demo.get("slash_arc", {})
-	var arc_c: Vector2 = tgt.feet + (Vector2(float(arc.get("cx", 176)), float(arc.get("cy", 268))) - dtarget)
-	impact(tl, 340.0, ev, WHITE, -float(demo.get("target_nudge", [-12, 0])[0]), 2 if oath else 1, 6 if oath else 4, 180.0 if oath else 120.0)
-	var arcs := BattleVfx.SlashArc.new()
-	var radii: Array = arc.get("radii", [50, 46, 55]) if oath else [46, 42, 50]
-	tl.at(340.0, func() -> void:
-		arcs.setup(Vector2i(roundi(arc_c.x), roundi(arc_c.y)), radii, arc.get("deg", [120, 300]))
-		if not oath:
-			arcs.bands.resize(1)
-		stage.layer("vfx").add_child(arcs)
-		BattleVfx.burst(stage, arc_c, 30 if oath else 12, 6 if oath and state.get_c(tid).def_id == "skeleton" else 0, rng))
-	# The arc is whole at the blow, then erases clockwise from 120° to 300° after the hit-stop.
-	tl.add(340.0 + HIT_STOP_MS, 600.0 - 340.0 - HIT_STOP_MS, func(p: float) -> void:
-		arcs.tail_deg = lerpf(arcs.from_deg, arcs.to_deg, p)
-		arcs.queue_redraw()
-		if p >= 1.0:
-			arcs.queue_free())
-	if oath:
-		tl.at(340.0, func() -> void:
-			stage.screen_flash(arc_c, Vector2(120, 90), 0.22, HIT_STOP_MS, 200.0)
-			stage.drive_flash(true))
-		tl.add(340.0, HIT_STOP_MS + 200.0, func(p: float) -> void: stage.flash_at(p * (HIT_STOP_MS + 200.0) / 1000.0))
-	# Return 700–1000: back to the stance, walk back with ease-out.
-	tl.at(700.0, func() -> void: me.use_texture("base"))
-	tl.add(700.0, 300.0, func(p: float) -> void: me.offset = path * (1.0 - Timeline.ease_out_quad(p)))
-	tl.hold_until(1100.0)
-
-
-func _slot_pos(slot: String) -> Vector2:
-	for side: String in ["enemies", "heroes"]:
-		for s: Dictionary in Data.formation().get(side, []):
-			if s["slot"] == slot:
-				return Vector2(float(s["x"]), float(s["y"]))
-	return Vector2.ZERO
+		tl.at(600,func():ui.banner.visible = false)
+	tl.at(at*0.5,func():Audio.sfx("dash"))
+	var rig := _rig(tl,a,skill,tgt.target_box().get_center(),ev,at,end)
+	_connect(tl,at,a,ev,rig.heavy,rig.holy)
 
 
 ## Distance fraction for dash progress p: ease-in quad to 1/3 at p = 0.5, then linear.
@@ -545,21 +577,6 @@ static func _dash_time_of(frac: float) -> float:
 	if frac < 1.0 / 3.0:
 		return 0.5 * sqrt(frac * 3.0)
 	return 0.5 + (frac - 1.0 / 3.0) * 0.75
-
-
-## A dash afterimage: alpha 40, then 22, then fading out over 200 ms.
-func _afterimage_every(tl: Timeline, me: BattleActor, path: Vector2, when: float) -> void:
-	var holder: Array = [null]
-	tl.at(when, func() -> void:
-		var f: Vector2i = me.draw_feet()
-		holder[0] = stage.afterimage(me.sprite.texture, f, 40.0 / 255.0))
-	tl.add(when + 60.0, 260.0, func(p: float) -> void:
-		if holder[0] == null:
-			return
-		var t: float = p * 260.0
-		stage.set_afterimage_alpha(holder[0], 22.0 / 255.0 if t < 60.0 else 22.0 / 255.0 * (1.0 - (t - 60.0) / 200.0))
-		if p >= 1.0:
-			(holder[0] as Node).queue_free())
 
 
 ## A short lunge (Garron 40 px, Malachai 24 px, undead 30 px to the right) and back.
@@ -593,54 +610,49 @@ func _glide(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictio
 
 
 ## Elira: an arrow from her draw hand (sprite-local 46,40) to the targetBox centre in 180 ms.
-func _arrows(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictionary]) -> void:
-	var me: BattleActor = _actor(a.id)
-	var name_: String = _use_name(ev)
-	tl.at(0.0, func() -> void: _say_use(a, name_, ev))
-	var hits: Dictionary = {}
-	for e: Dictionary in ev:
-		if e.get("t", "") in ["damage", "death", "delayed", "interrupted"]:
-			var k: String = str(e.get("target", ""))
-			if not hits.has(k):
-				hits[k] = []
-			(hits[k] as Array).append(e)
-	var rest: Array[Dictionary] = []
-	for e: Dictionary in ev:
-		if not (e.get("t", "") in ["damage", "death", "delayed", "interrupted"]):
-			rest.append(e)
-	var i: int = 0
-	var last: float = 0.0
-	for tid: String in targets:
-		var tgt: BattleActor = _actor(tid)
-		if tgt == null:
-			continue
-		var start: float = 120.0 + 70.0 * i
-		var arrow := BattleVfx.Arrow.new()
-		tl.at(start, func() -> void:
-			var f: Vector2i = me.draw_feet()
-			arrow.a = Vector2(f) - BattleActor.ANCHOR + Vector2(46, 40)
-			arrow.b = tgt.target_box().get_center()
+func _arrows(tl: Timeline,a: Combatant,targets: Array[String],ev: Array[Dictionary],skill: String) -> void:
+	targets = targets.filter(func(id): return _actor(id)!=null)
+	if targets.is_empty():
+		_plain(tl,a,targets,ev)
+		return
+	var name_ := _use_name(ev)
+	tl.at(0,func(): _say_use(a,name_,ev))
+	var last := 300.0+70*(targets.size()-1)
+	var rig := _rig(tl,a,skill,_actor(targets[0]).target_box().get_center(),ev,300,last+650)
+	var rest: Array[Dictionary] = ev.duplicate()
+	for i in targets.size():
+		var tid := targets[i]
+		var start := 120.0+70*i
+		var point := _actor(tid).target_box().get_center()
+		rig.shots.append(point)
+		var arrow := Missile.new()
+		arrow.setup(rig.launch(i),point,rig.palette[0])
+		tl.at(start,func():
 			stage.layer("vfx").add_child(arrow)
 			Audio.sfx("arrow_release"))
-		tl.add(start, 180.0, func(p: float) -> void:
-			arrow.p = p
-			arrow.queue_redraw()
-			if p >= 1.0:
-				arrow.queue_free())
-		var evs: Array[Dictionary] = []
-		evs.assign(hits.get(tid, []))
-		impact(tl, start + 180.0, evs)
-		last = start + 180.0
-		i += 1
-	var rest_at: float = last
-	for e: Dictionary in rest:
-		_apply_event(tl, rest_at, e)
-	tl.hold_until(last + 650.0)
+		tl.add(start,180,arrow.fly)
+		var events: Array[Dictionary] = []
+		for event in ev:
+			if event.get("target","")==tid:
+				events.append(event)
+				rest.erase(event)
+		_connect(tl,start+180,a,events,false)
+	for e in rest:
+		_apply_event(tl,last,e)
+
+
+func _seal(tl: Timeline,skill: String,me: BattleActor,target: BattleActor) -> void:
+	var seal := Seal.new()
+	seal.rite = skill
+	seal.position = target.target_box().get_center()
+	seal.source = me.target_box().get_center()-seal.position
+	tl.at(200,func(): stage.layer("vfx").add_child(seal))
+	tl.add(200,600,seal.step)
 
 
 ## Malachai's rites: the crucifix light ramps to 2.0, then a thin dithered warm column falls
 ## on each target (ivory on allies), then the impact. Pale gold, never fire.
-func _holy(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictionary], on_allies: bool) -> void:
+func _holy(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictionary], skill: String, on_allies: bool) -> void:
 	var me: BattleActor = _actor(a.id)
 	var name_: String = _use_name(ev)
 	tl.at(0.0, func() -> void:
@@ -652,13 +664,18 @@ func _holy(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Diction
 	tl.add(0.0, 250.0, func(p: float) -> void:
 		if me != null:
 			me.light_boost = 1.0 + p)
-	var cols: Array[BattleVfx.HolyColumn] = []
+	var casting := a.is_hero() and not skill.begins_with("item:")
+	if casting:
+		_rig(tl,a,skill,me.feet+Vector2.LEFT,ev,400,1000)
 	for tid: String in targets:
 		var tgt: BattleActor = _actor(tid)
 		if tgt == null:
 			continue
+		if casting and not on_allies and not ev.any(func(e): return e.t=="damage" and e.target==tid and e.amount>0):
+			continue
 		var col := BattleVfx.HolyColumn.new()
-		cols.append(col)
+		if casting:
+			_seal(tl,skill,me,tgt)
 		tl.at(250.0, func() -> void:
 			var f: Vector2i = tgt.draw_feet()
 			col.setup(f, 9 if on_allies else 13, BattleVfx.IVORY if on_allies else BattleVfx.HOLY)
@@ -672,6 +689,8 @@ func _holy(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Diction
 	if on_allies:
 		for e: Dictionary in ev:
 			_apply_event(tl, 400.0, e)
+	elif casting:
+		_connect(tl,400,a,ev,skill=="wrath_of_heaven",true)
 	else:
 		impact(tl, 400.0, ev, GOLD_WHITE)
 	tl.add(500.0, 300.0, func(p: float) -> void:
@@ -683,6 +702,8 @@ func _holy(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Diction
 
 func _prayer(tl: Timeline, a: Combatant, ev: Array[Dictionary]) -> void:
 	var me: BattleActor = _actor(a.id)
+	_rig(tl,a,"prayer",me.feet+Vector2.LEFT,ev,400,950)
+	_seal(tl,"prayer",me,me)
 	var name_: String = _use_name(ev)
 	tl.at(0.0, func() -> void:
 		_say_use(a, name_, ev)
@@ -947,6 +968,7 @@ func _self_beat(tl: Timeline, a: Combatant, ev: Array[Dictionary], kind: String)
 ## together (0.6 s at most).
 func _command(tl: Timeline, a: Combatant, ev: Array[Dictionary]) -> void:
 	var me: BattleActor = _actor(a.id)
+	_rig(tl,a,"lords_command",me.feet+Vector2.LEFT,ev,400,950)
 	var name_: String = _use_name(ev)
 	var sent: Array[String] = []
 	for e: Dictionary in ev:

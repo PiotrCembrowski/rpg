@@ -21,6 +21,7 @@ var gone: bool = false          # fully dissolved
 var light_boost: float = 1.0    # holy skills ramp the crucifix to 2.0; the wraith's fingers brighten
 var flicker_on: bool = true
 
+var pose: Node2D
 var sprite: Sprite2D
 var shadow: Sprite2D
 var glows: Array[Dictionary] = []   # {rect: ColorRect, light: Dictionary, k: float}
@@ -170,6 +171,8 @@ func set_dissolve(p: float, mode: int) -> void:
 
 func die() -> void:
 	dead = true
+	if pose:
+		pose.release()
 	for g: Dictionary in glows:
 		(g["rect"] as ColorRect).visible = false
 	if not ground.is_empty():

@@ -148,7 +148,7 @@ func _sort_actors() -> void:
 		var fy: Vector2i = y.draw_feet()
 		return fx.y < fy.y or (fx.y == fy.y and fx.x < fy.x))
 	for i: int in list.size():
-		layer("actors").move_child(list[i].sprite, i)
+		layer("actors").move_child(list[i].pose if list[i].pose else list[i].sprite, i)
 
 
 func hitstop(ms: float) -> void:
@@ -166,6 +166,12 @@ func shake(px: int, steps: int, dur_ms: float) -> void:
 	_shake = {"px": px, "steps": steps, "dur": dur_ms / 1000.0, "t": 0.0, "step": -1}
 
 
+func impulse(direction: Vector2,force: float) -> void:
+	if frozen or Fx.capture_mode or not Settings.screen_shake or Settings.motion_level==0:
+		return
+	_shake = {"axis":direction,"px":force*Settings.motion_level,"dur":0.16,"t":0.0}
+
+
 func _update_shake(delta: float) -> void:
 	if _shake.is_empty():
 		position = Vector2.ZERO
@@ -175,6 +181,10 @@ func _update_shake(delta: float) -> void:
 	if float(_shake["t"]) >= d:
 		_shake = {}
 		position = Vector2.ZERO
+		return
+	if _shake.has("axis"):
+		var p: float = _shake.t/d
+		position = _shake.axis*_shake.px*cos(p*TAU)*(1-p)*(1-p)
 		return
 	var step: int = int(float(_shake["t"]) / (d / int(_shake["steps"])))
 	if step != int(_shake["step"]):
