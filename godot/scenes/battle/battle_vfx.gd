@@ -1,59 +1,12 @@
 class_name BattleVfx
 extends RefCounted
-## Battle effects drawn in stage pixels (5_battle.md §5): slash arcs, sparks and bone
+## Battle effects drawn in stage pixels (5_battle.md §5): sparks and bone
 ## shards, arrows and the holy column. Every pixel lands on a whole stage pixel.
 
 const SPARK_COLORS: Array[Color] = [Color8(255, 240, 200), Color8(232, 200, 120), Color8(220, 214, 190)]
 const BONE := Color8(190, 180, 150)
 const HOLY := Color("#E8B860")
 const IVORY := Color("#F4ECD2")
-
-
-## Three concentric arcs (radii, widths and colours from the spec), swept clockwise from
-## deg[0] to deg[1]. `shown` hides the arc before `from_deg` (an erasing sweep).
-class SlashArc:
-	extends Node2D
-	var center := Vector2i.ZERO
-	var from_deg: float = 120.0
-	var to_deg: float = 300.0
-	var head_deg: float = 300.0   # drawn up to here
-	var tail_deg: float = 120.0   # drawn from here
-	var bands: Array[Dictionary] = []
-
-	func setup(c: Vector2i, radii: Array, deg: Array) -> void:
-		center = c
-		from_deg = float(deg[0])
-		to_deg = float(deg[1])
-		tail_deg = from_deg
-		head_deg = to_deg
-		var spec: Array = [[Color8(255, 246, 214, 255), 3], [Color8(232, 200, 120, 230), 2], [Color8(201, 169, 97, 160), 1]]
-		for i: int in 3:
-			bands.append({"r": int(radii[i]), "color": spec[i][0], "w": int(spec[i][1]), "px": _ring(int(radii[i]), int(spec[i][1]))})
-
-	func _ring(r: int, w: int) -> Array[Vector3]:
-		var out: Array[Vector3] = []
-		var ro: float = r + 0.5
-		var ri: float = r - w + 0.5
-		for y: int in range(-r - 1, r + 2):
-			for x: int in range(-r - 1, r + 2):
-				var d2: float = x * x + y * y
-				if d2 <= ro * ro and d2 > ri * ri:
-					var a: float = fposmod(rad_to_deg(atan2(y, x)), 360.0)
-					out.append(Vector3(x, y, a))
-		return out
-
-	func _draw() -> void:
-		for b: Dictionary in bands:
-			for p: Vector3 in b["px"]:
-				if _in_sweep(p.z):
-					draw_rect(Rect2(center.x + p.x, center.y + p.y, 1, 1), b["color"])
-
-	func _in_sweep(a: float) -> bool:
-		var lo: float = tail_deg
-		var hi: float = head_deg
-		if a < from_deg - 0.001:
-			a += 360.0
-		return a >= lo - 0.001 and a <= hi + 0.001
 
 
 ## Pixel particles with gravity, fading out over life. step() runs on the stage clock.
@@ -100,7 +53,7 @@ class Particles:
 				draw_rect(Rect2(p.x, p.y, int(q["w"]), 1), c)
 
 
-## Elira's arrow: a 1 px line with a 3 px head, from a to b.
+## Enemy bolt: a 1 px line with a 3 px head, from a to b.
 class Arrow:
 	extends Node2D
 	var a := Vector2.ZERO

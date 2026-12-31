@@ -2,6 +2,10 @@
 
 The playable story campaign is in **Godot**. Open `godot/project.godot` and press F5, or run `godot --path godot` after the editor has imported the assets. The current build uses Godot 4.8 stable and the Compatibility renderer.
 
+**Hero attacks** cycle through four basic variations for each hero. Use Oath Strike or Reach Thrust for the heavy attacks. Elira releases each arrow of Volley separately, and Malachai marks the recipients of his rites with illuminated seals. Ambient motion controls trail and flash intensity. Screen shake can be disabled independently.
+
+Open `godot/scenes/battle/strikes/feedback.tres` in the Inspector to tune impact pauses in milliseconds, flash strength, ribbon width and the combo reset interval in seconds. The animation clock follows battle speed. The combat rules still resolve each command once, and the battle UI displays each result at contact. Run `sh godot/run_tests.sh -gselect=test_strikes` for timing and recovery tests.
+
 **The Restless Dead** is an optional Ashford quest for levels 1–3. Click the quest in the upper right, then the gold diamond to walk to the Captain of the Watch by the bridge. After accepting, choose a red skull on the local map to approach a patrol. Clear the five districts in any order and return to the Captain for payment. Defeats before acceptance count, and fleeing preserves kills and their rewards. The separate campaign crossings are unchanged.
 
 Each district has a resource in `godot/hunt/`. In the Inspector, edit the residents dictionary to set enemy types and starting coordinates. Keep each resident key globally unique and stable across saves. The waterfront uses `bank.tres`. A sight entry keyed by resident ID overrides the species radius. Inspect the patrol radius, assistance range, leash and returning civilian on the same resource. Keep simultaneous formations within the four enemy slots. The quest uses the existing flags, inventory and progression systems. Run `sh godot/run_tests.sh -gselect=test_hunt` for the encounter tests.

@@ -922,7 +922,9 @@ class DamageNumber:
 				col = Color("#9FD0F4")
 			"holy":
 				col = Color("#F0DCA0")
-		label = _make(value, 44, col, 0.0)
+			"critical":
+				col = Color("#ffcf72")
+		label = _make(value, 56 if kind=="critical" else 44, col, 0.0)
 		add_child(label)
 		if not tag_text.is_empty():
 			tag = _make(tag_text, 28, col, 0.12 * 28.0)
