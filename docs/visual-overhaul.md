@@ -1,6 +1,6 @@
 # The Ashen Vow · Visual systems
 
-The Godot 4.8 project uses the Compatibility renderer on desktop and WebGL 2. Open `godot/project.godot` and press F5. New Game opens on the chapel conversation. The walkable square, Ashford street and the campaign map use different render paths, so check all three when changing the look.
+The Godot 4.8 project uses the Compatibility renderer on desktop and WebGL 2. Open `godot/project.godot` and press F5. New Game opens on the chapel conversation. The walkable square, Ashford street and the world map use different render paths, so check all three when changing the look.
 
 ## Player controls
 
@@ -18,7 +18,7 @@ The original game combines projected depth maps, flat rooms with walk masks and 
 3. `scenes/fx/scenery.gd` passes the existing depth field to `shaders/patina.gdshader` in Ashford and baked interiors. It reconstructs the projected surface to place masonry and vegetation detail, darkens creases and adds light around warm sources. The world map keeps its existing terrain, water and occlusion systems.
 4. In painted rooms, `shaders/prop_mask.gdshader` draws through each original prop's alpha at its existing sort depth. Keep prop boundaries, exits and hotspots in mind when repainting. The chapel square has a custom vertical scale to align the stairs and grave. Manor rooms without a dedicated painting use the procedural room layout, projected wall and floor textures, doorways and a depth-sorted book at the original description hotspot.
 5. The actor shader reads new clothing and walking frames inside the existing actor bounds. Depth crops, tint, flashes, wading and hidden silhouettes still use simulation coordinates. Battles retain the original timing, targeting, hit stop and formation rules. The two vampires are drawn farther apart in the last encounter so the caster is visible. The interface and attack effects follow the rendered feet.
-6. Campaign pins and services remain linked to the campaign data. Bellhaven loses its fire colors once cleared. The shared UI uses Cinzel headings, Source Sans 3 text and bronze frames. The original theme resource paths remain in place for existing scene references.
+6. Story choices preview the selected battle arena. The shared UI uses Cinzel headings, Source Sans 3 text and bronze frames. The original theme resource paths remain in place for existing scene references.
 
 This is a layered 2.5D treatment. Wet reflections are painted or use the existing water shader. Fog and shafts are canvas effects. There is no 3D volumetric fog, real-time screen-space reflection pass or PBR mesh conversion. Some supporting rooms share architectural textures. Some small utility icons retain the original art. Combat uses posed sprites with animated transforms, particles and hit reactions.
 
@@ -30,7 +30,6 @@ The new original illustrations and transparent sheets were generated with OpenAI
 | --- | --- |
 | cast, citizens | Four columns by four rows. Check portrait crops after replacing a figure. |
 | walk | Four frames per row facing south, north, east and west. Diagonals share the side views. |
-| atlas | Two columns by three rows in campaign order. Check pin placement against the new scenery. |
 | outdoor, manor | Two by two battle backdrops. |
 | stone, walls | Two by two material sets. Preserve mipmaps for projected sampling. |
 | icons | Four by two inventory and weapon icons. |

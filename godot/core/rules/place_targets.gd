@@ -20,7 +20,10 @@ static func from_location(loc: Dictionary) -> Dictionary:
 		"shop":
 			return {"shop":loc.shop,"back":loc.back,"feet":loc.feet}
 		"campaign":
-			return {"campaign": loc.get("area", "town")}
+			if loc.get("area","") == "ending":
+				return {"campaign":"ending"}
+			# Older chapter saves had no return point. Resume on the street.
+			return loc.get("return_to",{"scene":"ashford","spawn":"gate_east"})
 		"flat", "baked":
 			var t: Dictionary = {"scene": str(loc.get("scene_id", ""))}
 			if p is Vector3:

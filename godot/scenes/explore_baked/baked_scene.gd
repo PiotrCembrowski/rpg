@@ -101,8 +101,8 @@ func _entered(t: Dictionary) -> void:
 		streets.setup(self,t)
 		if not Fx.capture_mode:
 			preload("res://hunt/tracker.gd").new().setup(ui)
-	if Campaign.won("chapel") and not Fx.capture_mode:
-		preload("res://scenes/campaign/route_link.gd").new().setup(self, "town", scene_id)
+	if scene_id in ["herbalist","storeroom","tavern","chapel"] and Campaign.won("chapel") and not Fx.capture_mode:
+		preload("res://scenes/campaign/route_link.gd").new().setup(self,scene_id)
 	for e: Dictionary in data.get("exits", []):
 		exits.append({"data": e, "inside": BakedRules.in_rect(e["rect"], hero.sim)})
 	GameState.mark_visited(scene_id)

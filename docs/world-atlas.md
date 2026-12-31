@@ -2,7 +2,7 @@
 
 ## Opening the map
 
-After the chapel battle, take one of Ashford's three gates or press **M** in town or on a campaign chapter. A gate puts Aldric on that gate's road. Opening with M resumes his last expedition. Esc returns to the place or chapter that opened the map. R opens the campaign, where the party chooses battles and services. The existing campaign victory requirements still govern access to the house.
+After the chapel battle, take one of Ashford's three gates or press **M** in town or on a campaign chapter. A gate puts Aldric on that gate's road. Opening with M resumes his last expedition. Esc returns to the place that opened the map. Press E at Stonebridge Crossing, Splitwood or the Watcher’s Keep for available battles and services. Esc leaves the list and resumes exploration. The existing campaign victory requirements still govern access to the house.
 
 | Input | Action |
 | --- | --- |
@@ -31,7 +31,7 @@ The road distance uses 32 ground units per metre. Travelling advances the in-gam
 - `scenes/world2/chart.gd` registers the painting to the old 3840 × 2160 projection. Each anchor maps a survey point to its painted counterpart in a 1120 × 630 layout. The shader interpolates this displacement while keeping the simulation in its original coordinates. Change the site rectangles and trees there, then adjust the independent label anchors in `world2_map_screen.gd`.
 - `world2_fx.gd` controls local movement and illumination. High graphics animates the masked water, vegetation and clouds. Low graphics uses fewer layers and a smaller render target. Ambient motion controls the clock used for visual effects. The route and character stay interactive.
 - `world2_hud.gd` owns the screen-space controls. Crimson Text and UnifrakturMaguntia are distributed under their SIL Open Font Licenses in `assets/fonts`.
-- World saves continue to use `location.world.pos` and `facing`. Optional fields store the eight-way heading, zoom target, guide visibility and return destination. Closing the atlas remembers the journey in `flags.atlas_position`. Existing saves with just a spawn or position still load. The existing pre-campaign migration still returns legacy story saves to the Ashford campaign.
+- World saves continue to use `location.world.pos` and `facing`. Optional fields store the eight-way heading, zoom target, guide visibility and return destination. Closing the atlas remembers the journey in `flags.atlas_position`. Existing saves with just a spawn or position still load. The existing pre-campaign migration still returns legacy story saves to Ashford’s east gate.
 
 ## Verification
 

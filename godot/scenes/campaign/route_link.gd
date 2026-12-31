@@ -1,20 +1,19 @@
 extends Button
-## An always-visible route back from free exploration, with a shortcut for the local service.
+## Interior service button. Keep the exact position for the return trip.
 var destination: Dictionary
 
 
-func setup(place: Place, area: String, local := "") -> void:
-	destination = {"campaign":area}
-	text = "R   ·   Campaign map"
+func setup(place: Place, local: String) -> void:
+	destination = {"campaign":"town"}
 	match local:
 		"storeroom":
-			text = "R   ·   Weapon shop"
+			text = "Weapon shop"
 			destination.page = "forge"
 		"herbalist":
-			text = "R   ·   Apothecary"
-			destination = {"shop":"town","back":{"scene":"herbalist","spawn":"door"}}
+			text = "Apothecary"
+			destination = {"shop":"town"}
 		"tavern", "chapel":
-			text = "R   ·   Town services"
+			text = "Town services"
 			destination.page = "services"
 	place.ui.add_child(self)
 	position = Vector2(70, 48)
@@ -37,10 +36,5 @@ func _travel() -> void:
 	for node: Node in get_parent().get_children():
 		if node is Modal or node is DialogueView:
 			return
+	destination["back" if destination.has("shop") else "return_to"] = PlaceTargets.from_location(GameState.location)
 	Router.go(destination)
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.keycode == KEY_R and event.pressed and not event.echo:
-		get_viewport().set_input_as_handled()
-		_travel()

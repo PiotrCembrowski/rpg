@@ -2,7 +2,7 @@
 
 The playable story campaign is in **Godot**. Open `godot/project.godot` and press F5, or run `godot --path godot` after the editor has imported the assets. The current build uses Godot 4.8 stable and the Compatibility renderer.
 
-**The Restless Dead** is an optional Ashford quest for levels 1–3. In Town services, choose **Walk through Ashford**. Click the quest in the upper right, then the gold diamond to walk to the Captain of the Watch by the bridge. After accepting, choose a red skull on the local map to approach a patrol. Clear the five districts in any order and return to the Captain for payment. Defeats before acceptance count, and fleeing preserves kills and their rewards. The separate campaign crossings are unchanged.
+**The Restless Dead** is an optional Ashford quest for levels 1–3. Click the quest in the upper right, then the gold diamond to walk to the Captain of the Watch by the bridge. After accepting, choose a red skull on the local map to approach a patrol. Clear the five districts in any order and return to the Captain for payment. Defeats before acceptance count, and fleeing preserves kills and their rewards. The separate campaign crossings are unchanged.
 
 Each district has a resource in `godot/hunt/`. In the Inspector, edit the residents dictionary to set enemy types and starting coordinates. Keep each resident key globally unique and stable across saves. The waterfront uses `bank.tres`. A sight entry keyed by resident ID overrides the species radius. Inspect the patrol radius, assistance range, leash and returning civilian on the same resource. Keep simultaneous formations within the four enemy slots. The quest uses the existing flags, inventory and progression systems. Run `sh godot/run_tests.sh -gselect=test_hunt` for the encounter tests.
 
@@ -14,13 +14,13 @@ Tune step distance (14 ground units), recovery per night (0.50) and room price (
 
 Choose **Options → Graphics** or **Settings → Display → Graphics** to switch between High and Low. Use **Ambient motion** to reduce movement or turn it off. See the [visual system and performance notes](docs/visual-overhaul.md) for art sources, Inspector controls and the benchmark.
 
-Choose **New Game**. Confirm dialogue with Enter or click. After the conversation, walk out of the chapel square to defend the town. Move with WASD, arrows or click, and use E to interact. In Ashford, press **R** or click the campaign button to choose encounters and services. Town gates open the live world map. Use Up, Down and Enter or click a map pin or list entry. Esc opens the menu and Tab opens the journal on the campaign map.
+Choose **New Game**. Confirm dialogue with Enter or click. After the conversation, walk out of the chapel square to defend the town. Move with WASD, arrows or click, and use E to interact. Walk through Ashford to visit shops. To continue the story, take a gate or press **M**, travel to **Stonebridge Crossing** and press **E**. Select a battle with the mouse or Up, Down and Enter. Press **Esc** or choose **Return to game** to resume exploring.
 
 **World map** — Press **M** in Ashford or on a campaign chapter. Click a destination or steer with WASD. Hold Shift to run, use E to enter, and right-click to stop. Zoom with the wheel, pan with middle drag, and press Space to follow Aldric. Esc returns to your starting scene. See the [atlas controls and editing guide](docs/world-atlas.md).
 
 - Win battles for experience and silver. Visit **Town services** for a room at the Ashen Cup, holy water, elixirs and permanent weapon upgrades. Use the pause menu for items, party details and manual saves.
 - Either crossing opens Splitwood. Complete one continuous forest route to reach Bellhaven. Secure all three districts before leaving. Unfinished routes stay open for experience.
-- Hollow End is optional. Aim for level 7 or 8 before Morlaine House. Break the basement seal to unlock the second floor. Use **R** to return from free exploration.
+- Hollow End is optional. Aim for level 7 or 8 before Morlaine House. Break the basement seal to unlock the second floor.
 
 Run `cd godot && sh run_tests.sh` for the GUT suite and `godot --headless -- --verify-export` from that directory to check resources. Release presets include Linux, Windows Desktop and Web. Web exports require an HTTP server.
 
