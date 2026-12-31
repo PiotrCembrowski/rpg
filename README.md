@@ -2,6 +2,8 @@
 
 The playable story campaign is in **Godot**. Open `godot/project.godot` and press F5, or run `godot --path godot` after the editor has imported the assets. The current build uses Godot 4.8 stable and the Compatibility renderer.
 
+**Wilderness travel** gives the party 20 protected steps after combat. Forest groups vary by level and time of day. See the [balance comparison and Inspector guide](docs/wilderness.md).
+
 **Hero attacks** cycle through four basic variations for each hero. Use Oath Strike or Reach Thrust for the heavy attacks. Elira releases each arrow of Volley separately, and Malachai marks the recipients of his rites with illuminated seals. Ambient motion controls trail and flash intensity. Screen shake can be disabled independently.
 
 Open `godot/scenes/battle/strikes/feedback.tres` in the Inspector to tune impact pauses in milliseconds, flash strength, ribbon width and the combo reset interval in seconds. The animation clock follows battle speed. The combat rules still resolve each command once, and the battle UI displays each result at contact. Run `sh godot/run_tests.sh -gselect=test_strikes` for timing and recovery tests.

@@ -8,6 +8,7 @@ signal changed
 const VERSION: int = 2
 const OLDEST_VERSION: int = 1
 
+var wilderness: Dictionary = {}
 var flags: Dictionary[String, Variant] = {}
 var inventory: Dictionary[String, int] = {}
 var visited: Dictionary[String, bool] = {}
@@ -58,6 +59,7 @@ func _process(delta: float) -> void:
 
 
 func reset() -> void:
+	wilderness = {}
 	flags = {}
 	inventory = {}
 	visited = {}
@@ -240,6 +242,7 @@ func rest_until_morning() -> void:
 func to_dict() -> Dictionary:
 	return {
 		"version": VERSION,
+		"wilderness": wilderness.duplicate(true),
 		"flags": flags.duplicate(true),
 		"inventory": inventory.duplicate(),
 		"visited": visited.duplicate(),
@@ -261,6 +264,8 @@ func from_dict(d: Dictionary) -> bool:
 		push_warning("save: unsupported version %s" % str(d.get("version")))
 		return false
 	reset()
+	if d.get("wilderness") is Dictionary:
+		wilderness = d.wilderness
 	for k: String in d.get("flags", {}):
 		flags[k] = d["flags"][k]
 	if d.has("inventory"):

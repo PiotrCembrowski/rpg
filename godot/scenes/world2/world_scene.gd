@@ -51,15 +51,16 @@ var region: Dictionary = {}
 var trigger: Dictionary = {}
 var art_only: bool = false
 var rng := RandomNumberGenerator.new()
-var encounter_clock: World2Rules.EncounterClock
-## Seconds left in which no encounter rolls (after arriving or a battle).
+const Journey = preload("res://wilderness/journey.gd")
+var encounter_clock: Journey
+## Arrival grace in ground units, consumed only by physical movement.
 var grace: float = 0.0
 var encountering: bool = false
 var fx: World2Fx
 var ripple: RippleDraw
 var living: LivingFx
 var particles: PixelParticles
-## Warnings by the water (lurk signs, the ambush beat): always shown, whatever the motion setting.
+## Shoreline warning effects and sign particles.
 var signs: PixelParticles
 ## Near-water lookups (near_water.png, near_water_kind.png) and the bridge crossing.
 var near_img: Image
@@ -146,8 +147,9 @@ func _load(t: Dictionary) -> void:
 	rng.seed = int(t.get("seed", Time.get_ticks_usec()))
 	if Fx.capture_mode:
 		rng.seed = 1
-	encounter_clock = World2Rules.EncounterClock.new(float(data["encounters"]["rollEveryUnits"]))
-	grace = float(data["encounters"]["graceSeconds"])
+	encounter_clock = Journey.new(GameState.wilderness,rng.seed)
+	bridge_watch.crossing = GameState.wilderness.get("bridge",false)
+	grace = float(GameState.wilderness.get("arrival",recovery.step_distance))
 
 
 func _build_world() -> void:
@@ -208,7 +210,8 @@ func _build_world() -> void:
 	_flash_rect.size = Vector2(stage_size)
 	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/dither_tint.gdshader")
+	m.shader = preload("res://wilderness/veil.gdshader")
+	m.set_shader_parameter("motion",Settings.motion_level)
 	_flash_rect.material = m
 	_flash_rect.visible = false
 	_flash_layer.add_child(_flash_rect)
@@ -303,7 +306,8 @@ func _entered(t: Dictionary) -> void:
 
 
 func arrived() -> void:
-	grace = float(data.encounters.graceSeconds)
+	grace = float(GameState.wilderness.get("arrival",recovery.step_distance))
+	GameState.wilderness.arrival = grace
 
 
 ## Opening from a menu restores the last expedition. Physical exits use
@@ -360,7 +364,6 @@ func _process(delta: float) -> void:
 	walking = false
 	if active:
 		_move_player(delta)
-		grace = maxf(0.0, grace - delta)
 	_update_actors(delta)
 	_update_wading()
 	if not _cam_fixed:
@@ -451,6 +454,7 @@ func _move_player(delta: float) -> void:
 	var budget := (speed if not path.is_empty() else velocity.length()) * minf(delta,0.12)
 	var at := initial
 	var dist := 0.0
+	var moved := 0.0
 	while budget > 0.0001:
 		var auto := not path.is_empty()
 		var step := path[0]-at if auto else velocity
@@ -459,7 +463,9 @@ func _move_player(delta: float) -> void:
 			if path.is_empty():
 				break
 			continue
-		step = step.limit_length(minf(budget,1.5))
+		# Sample terrain at each completed step, even at a low frame rate.
+		var remaining := recovery.step_distance-encounter_clock.walked-dist
+		step = step.limit_length(minf(remaining,minf(budget,1.5)))
 		if step.is_zero_approx():
 			break
 		# The path planner verifies each segment with the same circle and step rule.
@@ -468,9 +474,16 @@ func _move_player(delta: float) -> void:
 			if auto:
 				_cancel_order()
 			break
+		moved += at.distance_to(next)
 		dist += at.distance_to(next)
 		budget -= step.length()
 		at = next
+		if dist+encounter_clock.walked >= recovery.step_distance-0.0002:
+			hero.sim = Vector3(at.x,at.y,grid.floor_at(at.x,at.y))
+			walked(dist)
+			dist = 0.0
+			if encountering:
+				return
 		if auto and at.distance_to(path[0]) < 0.001:
 			path.remove_at(0)
 			if path.is_empty():
@@ -478,7 +491,7 @@ func _move_player(delta: float) -> void:
 	if path.is_empty():
 		selected = ""
 		marker = Vector3.INF
-	walking = dist > 0.0001
+	walking = moved>0.0001
 	if walking:
 		var dir := at-initial
 		hero.sim.x = at.x
@@ -491,11 +504,13 @@ func _move_player(delta: float) -> void:
 	hero.sim.z = lerpf(hero.sim.z,fz,minf(1.0,delta/BakedRules.Z_EASE_S))
 	if walking:
 		walked(dist)
+		grace = maxf(0,grace-moved)
+		GameState.wilderness.arrival = grace
 
 
 ## After `dist` units on foot: time, footsteps, the encounter roll, the 2-hour autosave.
 func walked(dist: float) -> void:
-	if dist <= 0 or encountering or frozen or get_tree().paused or _modal_open():
+	if not is_finite(dist) or dist <= 0 or encountering or frozen or get_tree().paused or _modal_open():
 		return
 	var gains: Dictionary = recovery.walk(dist)
 	if atlas and not gains.is_empty():
@@ -515,12 +530,16 @@ func walked(dist: float) -> void:
 	var wa: Dictionary = water_here()
 	var night: bool = is_night()
 	var zone: bool = World2Rules.in_water_zone(data, int(wa["near"]))
-	var chance: float = World2Rules.water_chance(data, danger(), code, zone, night, Debug.encounter_rate)
-	if encounter_clock.advance(dist, encounters_allowed(), chance, rng):
-		ambush(encounter_target(wa, zone, night))
-		return
-	if bridge_watch.step(data, code == World2Rules.code_of("bridge"), night, _rolls_open(), rng):
-		ambush(encounter_target(wa, true, night, true))
+	var here := World2Rules.region_at(regions,hero.sim.x,hero.sim.y)
+	var open := _rolls_open() and int(here.get("danger",0))>0 and Debug.encounter_rate>0
+	var chance := encounter_clock.risk(data,here,code,zone,GameState.time_hours+_hours_pending,Debug.encounter_rate) if open else 0.0
+	var on_bridge := code==World2Rules.code_of("bridge")
+	var allowed := open and not encounter_clock.protected() and Journey.CONFIG.encounter_frequency_multiplier>0
+	var bridge_hit := bridge_watch.step(data,on_bridge,night,allowed,encounter_clock.random)
+	GameState.wilderness.bridge = bridge_watch.crossing
+	var hostile := not HumanRules.on_road(data,code) and not on_bridge
+	if encounter_clock.travel(dist,chance,hostile) or bridge_hit:
+		ambush(encounter_target(wa,zone or bridge_hit,night,bridge_hit))
 		return
 	if _hours_since_save >= AUTOSAVE_HOURS and allows_save() and not Fx.capture_mode:
 		_hours_since_save = 0.0
@@ -541,7 +560,7 @@ func encounters_allowed() -> bool:
 
 
 func _rolls_open() -> bool:
-	if Debug.encounters_off or grace > 0.0 or encountering or _modal_open():
+	if Debug.encounters_off or Router.busy or grace > 0.0 or encountering or _modal_open():
 		return false
 	if not GameState.busy_reason.is_empty() or not control_enabled:
 		return false
@@ -639,6 +658,10 @@ static func prompt_text(l: Dictionary) -> String:
 	if l.get("panel", false):
 		return Data.text("world2.look") % str(l["name"])
 	return ""
+
+
+func allows_pause() -> bool:
+	return not encountering
 
 
 func _input(event: InputEvent) -> void:
@@ -827,8 +850,7 @@ func arrival_point(l: Dictionary) -> Vector2:
 
 # --- encounters ----------------------------------------------------------------
 
-## Stop, a 0.4 s flash (white pulse on Aldric, dithered tint on screen), then battle with a
-## random formation of the danger's pool in the graveyard arena.
+## Warning and transition are cosmetic. Skipping never rerolls the encounter.
 func ambush(bt: Dictionary = {}) -> void:
 	if encountering:
 		return
@@ -838,22 +860,29 @@ func ambush(bt: Dictionary = {}) -> void:
 	prompt.hide_prompt()
 	if bt.is_empty():
 		bt = encounter_target()
-	if bool(bt.get("battle", {}).get("drowned", false)):
-		# TODO(design): Danger warnings Off skips the lurk signs and the ambush beat, not the fight.
-		if Settings.danger_warnings:
-			await _ambush_beat(bool(bt["battle"].get("bridge", false)))
-		if not is_inside_tree():
-			return
-	elif bool(bt.get("battle", {}).get("bandits", false)):
-		# Bandits step out onto the road: one of their lines, like the drowned's intro.
-		Toast.show_on(ui, str(bt["battle"].get("intro", "")))
+	var fight: Dictionary = bt.battle
+	encounter_clock.remember(fight.enemies)
 	_flash_rect.visible = true
-	var t: float = 0.0
-	while t < FLASH_S and is_inside_tree():
-		var k: float = sin(PI * t / FLASH_S)
-		miniature.mantle.set_shader_parameter("flash",k)
-		(_flash_rect.material as ShaderMaterial).set_shader_parameter("amount", k)
+	var duration := FLASH_S
+	if Settings.danger_warnings:
+		duration = 1.65
+		if fight.get("drowned",false):
+			Toast.show_on(ui,"From Beneath the Water","Pale hands break the surface as the water begins to ripple.")
+			var at: Variant = nearest_water_px(12)
+			if at!=null and Settings.motion_level>0:
+				_splash(at,data.encounters.water.beat)
+		elif fight.get("bandits",false):
+			Toast.show_on(ui,"Ambush!","A branch snaps behind you. Steel glints in the shadows.")
+		else:
+			Toast.show_on(ui,"The Restless Dead","A sudden chill passes through the trees. Something is moving.")
+	var t := 0.0
+	while t<duration and is_inside_tree():
+		var k := smoothstep(0,duration*0.7,t)
+		miniature.mantle.set_shader_parameter("flash",sin(PI*t/duration)*0.25*Settings.motion_level)
+		(_flash_rect.material as ShaderMaterial).set_shader_parameter("amount",k)
 		await get_tree().process_frame
+		if Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("ui_cancel"):
+			break
 		t += get_process_delta_time()
 	if not is_inside_tree():
 		return
@@ -862,31 +891,43 @@ func ambush(bt: Dictionary = {}) -> void:
 	Router.go(bt)
 
 
-## The battle for an encounter here, returning to this exact spot: a formation from the
-## region's pools[danger] in the graveyard arena; in the water zone (or a bridge ambush) a
-## drowned group from encounters.water.pools with probability drownedShare[kind], in the
-## graveyard with the riverbank fog. Danger is raised near water at night, clamped to 1–3.
-## Bandits (encounters.bandits): a fight that is not a drowned one, on a road or paved cell in an
-## allowed region, is a bandit group from bandits.pools[danger] with probability
-## bandits.share[time of day] (HumanRules.pool_choice). The near-water rule chooses first; the
-## bandit rule applies to whatever is left.
+## Shoreline priority, then woodland parties, road bandits or regional undead.
 func encounter_target(wa: Dictionary = {}, zone: bool = false, night: bool = false, bridge: bool = false) -> Dictionary:
-	var dg: int = World2Rules.water_danger(data, danger(), zone, night)
-	var water: bool = bridge or (zone and World2Rules.water_pool_choice(data, str(wa.get("kind", "")), rng.randf()) == "water")
-	if not water:
-		var region: Dictionary = World2Rules.region_at(regions, hero.sim.x, hero.sim.y)
-		var code: int = grid.terrain_at(hero.sim.x, hero.sim.y)
-		if HumanRules.pool_choice(data, region, code, TimeOfDay.phase(GameState.time_hours), rng.randf()) == "bandits":
-			return {"battle": {"enemies": HumanRules.pick_bandits(data, int(region.get("danger", 1)), rng),
-				"arena": HumanRules.arena(data), "bandits": true, "intro": HumanRules.intro(data, rng)},
-				"return": return_target()}
-	var form: Array = World2Rules.pick_formation(data, water, dg, rng)
-	var b: Dictionary = {"enemies": form, "arena": "graveyard"}
+	var here := World2Rules.region_at(regions,hero.sim.x,hero.sim.y)
+	var code := grid.terrain_at(hero.sim.x,hero.sim.y)
+	var dg := clampi(World2Rules.water_danger(data,danger(),zone,night),1,3)
+	var dice := encounter_clock.random
+	var water := bridge or (zone and World2Rules.water_pool_choice(data,wa.get("kind",""),dice.randf())=="water")
+	var woods: bool = (code==World2Rules.code_of("forest") or here.id in Journey.CONFIG.wooded_regions) and here.id not in data.encounters.bandits.noRegions
+	var form: Array
+	var level := int(GameState.party.aldric.level)
+	var cfg := encounter_clock.balance
+	# Large packs of Drowned and crossbowmen can overwhelm a new party
+	# well before reaching the more dangerous regions.
+	var tier := mini(dg,2) if level<cfg.full_group_from_level else dg
+	if water:
+		var pool: Array = data.encounters.water.pools[str(tier)]
+		if level<cfg.ranged_from_level:
+			pool = cfg.early_water_groups
+		form = encounter_clock.pool(pool,night)
+	elif woods:
+		form = encounter_clock.forest(level,dg,night)
+	elif HumanRules.pool_choice(data,here,code,TimeOfDay.phase(GameState.time_hours),dice.randf())=="bandits":
+		var pool: Array = data.encounters.bandits.pools[str(tier)]
+		if level<cfg.ranged_from_level:
+			pool = cfg.early_road_groups
+		form = encounter_clock.pool(pool,night)
+	else:
+		form = encounter_clock.pool(data.encounters.pools[str(dg)],night)
+	var b := {"enemies":form,"arena":"graveyard"}
+	if form.has("bandit"):
+		b.bandits = true
+		b.arena = HumanRules.arena(data)
 	if water:
 		var ar: Dictionary = data["encounters"]["water"]["arena"]
 		b = {"enemies": form, "arena": str(ar["use"]), "drowned": true, "bridge": bridge,
 			"variant": {"id": str(ar["variant"]), "fogColor": str(ar["fogColor"])}}
-	return {"battle": b, "return": return_target()}
+	return {"battle":b,"return":return_target(),"wilderness":true,"woodland":woods and not water}
 
 
 # --- water: warnings and the ambush beat (drowned prompt §4) ------------------------------
@@ -920,22 +961,6 @@ func _cell_px(c: Vector2i) -> Vector2:
 ## 0.9 s before a drowned fight: Aldric stops, the nearest water within searchCells (or the
 ## water under the bridge) splashes, 2–3 hands break the surface among rings, and one intro
 ## line shows. Confirm skips the rest. Out of view: only the line.
-func _ambush_beat(bridge: bool) -> void:
-	var beat: Dictionary = data["encounters"]["water"]["beat"]
-	var lines: Array = data["encounters"]["water"]["intro"]["lines"]
-	Toast.show_on(ui, str(lines[rng.randi_range(0, lines.size() - 1)]))
-	var at: Variant = BakedRules.project(proj, hero.sim).round() + Vector2(0, 6) if bridge else nearest_water_px(int(beat["searchCells"]))
-	if at != null:
-		_splash(at, beat)
-	var t: float = 0.0
-	var dur: float = float(beat["seconds"])
-	while t < dur and is_inside_tree():
-		await get_tree().process_frame
-		t += get_process_delta_time()
-		if Input.is_action_just_pressed("confirm"):
-			break
-
-
 func _splash(at: Vector2, beat: Dictionary) -> void:
 	var n_spray: int = rng.randi_range(int(beat["splash"][0]), int(beat["splash"][1]))
 	for i: int in n_spray:
