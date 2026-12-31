@@ -61,7 +61,10 @@ func enter(t: Dictionary) -> void:
 			push_error("battle: encounters.json has no '%s'; using the demo encounter" % enc_id)
 			encounter = {"name": "Demo", "arena": "graveyard", "slots": Data.formation().get("demo_encounter", {})}
 	var seed_value: int = int(t.get("seed", 12345 if Fx.capture_mode else -1))
-	state = BattleState.from_game(encounter.get("slots", {}), seed_value, ambush, CityHunt.STATS if t.has("hunt") else {})
+	var overrides: Dictionary = CityHunt.STATS if t.has("hunt") else {}
+	if t.get("wilderness",false) and t.get("woodland",false) and not t.has("hunt") and not t.has("mission"):
+		overrides = BattleState.WOODS.bandit_overrides(Data.enemies())
+	state = BattleState.from_game(encounter.get("slots", {}), seed_value, ambush, overrides)
 	if t.has("hunt"):
 		hunt = CityHunt.new()
 		hunt.bind(state,t.hunt)
@@ -311,6 +314,11 @@ func _award_experience() -> void:
 
 
 func _finish() -> void:
+	if state.outcome in ["win","escaped","fled",BattleState.OUTCOME_SCATTERED]:
+		GameState.wilderness.steps = 0
+		GameState.wilderness.check = 0
+		GameState.wilderness.hazard = 0.0
+		GameState.wilderness.walked = 0.0
 	var back: Dictionary = target.get("return", {})
 	if back.is_empty():
 		back = {"title": true}

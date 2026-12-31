@@ -14,6 +14,7 @@ var max_hp: int = 1
 var hp: int = 1
 var attack: int = 0
 var defense: int = 0
+var woodland := false
 var speed: float = 1.0
 var faith_base: int = 0
 var unholy: bool = false

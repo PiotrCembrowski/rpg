@@ -24,7 +24,7 @@ const HELP: Dictionary[String, String] = {
 	"brightness": "Brightens or darkens the game view, never the menus.",
 	"text_speed": "How fast dialogue writes out. Confirm still shows a line at once.",
 	"battle_animations": "Fast plays battle actions 1.6 times as fast.",
-	"danger_warnings": "Ripples and pale hands in the water at night, and the beat before an ambush. Fights still happen with them off.",
+	"danger_warnings": "Show warning signs before wilderness fights. Press Confirm to skip the warning. Fights still happen with warnings off.",
 	"language": "More languages may come later.",
 	"restore": "Every setting back to its default. Controls are not changed.",
 	"quit": "Back to the title screen. Progress since your last save is lost.",

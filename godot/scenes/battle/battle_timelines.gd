@@ -108,6 +108,11 @@ func build(actor_id: String, skill_id: String, target_ids: Array, all_ev: Array[
 			_command(tl, a, ev)
 		_:
 			_plain(tl, a, targets, ev)
+	if a.woodland and vfx in ["lunge_right_30","shoot_bolt"] and a.last_turn%3==1:
+		# A brief lateral step on recovery keeps the original slot and range.
+		var me := _actor(a.id)
+		tl.add(410,320,func(p: float):
+			me.offset.y = 0.0 if p>=1 else -7*sin(PI*p)*Settings.motion_level)
 	if not eot.is_empty():
 		_end_of_turn(tl, a, eot)
 	return tl
@@ -164,6 +169,13 @@ func _actor(id: String) -> BattleActor:
 ## Hit-stop, flashes, knockback, shake and every rule event, at `at`.
 func impact(tl: Timeline, at: float, ev: Array[Dictionary], flash_color: Color = WHITE,
 		nudge: float = 12.0, shake_px: int = 1, shake_steps: int = 4, shake_ms: float = 120.0) -> void:
+	if ev.any(func(e): return e.get("evaded",false)):
+		for event in ev:
+			if event.get("evaded",false):
+				var victim := _actor(event.target)
+				tl.at(at,func(): ui.number(victim.target_box(),"Miss","normal",""))
+			_apply_event(tl,at,event)
+		return
 	tl.at(at, func() -> void:
 		stage.hitstop(HIT_STOP_MS)
 		stage.shake(shake_px, shake_steps, shake_ms)
@@ -926,10 +938,17 @@ func _windup(tl: Timeline, a: Combatant, ev: Array[Dictionary]) -> void:
 			me.offset.x = -4.0 * Timeline.ease_out_quad(p))
 	for e: Dictionary in ev:
 		_apply_event(tl, 250.0, e)
-	tl.add(650.0, 200.0, func(p: float) -> void:
+	var extra := 200.0 if a.woodland else 0.0
+	if a.woodland:
+		var warning := "Aimed Shot" if a.def_id=="bandit_crossbow" else "Sundering Chop"
+		tl.at(0,func():
+			ui.banner.show_text(warning)
+			ui.banner.modulate.a = 1)
+		tl.at(850,func(): ui.banner.visible = false)
+	tl.add(650.0+extra, 200.0, func(p: float) -> void:
 		if me != null:
 			me.offset.x = -4.0 * (1.0 - p))
-	tl.hold_until(900.0)
+	tl.hold_until(900.0+extra)
 
 
 ## Turns that hit no one: Reload (a 1 px crank, twice), a stumble (a lurch forward and down),

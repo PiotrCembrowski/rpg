@@ -12,6 +12,8 @@ extends RefCounted
 
 signal enemy_defeated(enemy: Combatant)
 
+const WOODS = preload("res://wilderness/balance.tres")
+
 const IMPLEMENTED_STATUSES: Array[String] = [
 	"guard", "braced", "bracing", "sacrament", "burning", "winding", "dominated", "divine_protection",
 	"poison", "holy_water", "grasped", "ensnared", "dirge", "dazzled", "fleeing",
@@ -190,6 +192,7 @@ func add_enemy(slot: String, enemy_id: String, def: Dictionary = {}) -> Combatan
 	c.hp = c.max_hp
 	c.attack = int(d.get("attack", 0))
 	c.defense = int(d.get("defense", 0))
+	c.woodland = d.get("woodland",false)
 	c.speed = float(d.get("speed", 1))
 	c.faith_base = int(d.get("faith", 0))
 	c.unholy = bool(d.get("unholy", false))
@@ -229,6 +232,8 @@ func _apply_equipment(c: Combatant, equipment: Array) -> void:
 func start(ambush: bool = false) -> void:
 	for c: Combatant in combatants:
 		c.timer = rules.delay(c.speed)
+		if c.woodland:
+			_space_bandit(c)
 	if not ambush:
 		return
 	var soonest: float = INF
@@ -443,6 +448,19 @@ func _turn_start(a: Combatant, ev: Array[Dictionary]) -> void:
 			_status_off(a, dot, ev)
 
 
+func _space_bandit(actor: Combatant) -> void:
+	# Leave a gap between bandits with equal or nearly equal CTB timers.
+	var gap := rules.delay(actor.speed)*WOODS.spacing
+	var due: Array[float] = []
+	for other in enemies(true):
+		if other != actor and other.woodland:
+			due.append(other.timer)
+	due.sort()
+	for t in due:
+		if absf(actor.timer-t)<gap:
+			actor.timer = t+gap
+
+
 ## Ends the active turn: the next delay is delay(speed) × mult; the holder's timed statuses
 ## (END_OF_TURN_STATUSES) tick. Only the actor's own statuses tick: Divine Protection on
 ## Aldric counts down when Aldric ends a turn, never when someone else acts. Holy Water
@@ -450,6 +468,8 @@ func _turn_start(a: Combatant, ev: Array[Dictionary]) -> void:
 func pass_turn(a: Combatant, mult: float = 1.0, ev: Array[Dictionary] = []) -> void:
 	if a.alive():
 		a.timer = rules.delay(a.speed, mult)
+		if a.woodland:
+			_space_bandit(a)
 	for k: String in a.cooldowns.keys():
 		a.cooldowns[k] = maxi(0, int(a.cooldowns[k]) - 1)
 	for s: String in END_OF_TURN_STATUSES:
@@ -799,6 +819,11 @@ func perform(a: Combatant, skill_id: String, target_ids: Array = []) -> Array[Di
 			_beg(a, ev)
 		else:
 			_enemy_action(a, skill_id, targets, ev)
+		if a.woodland:
+			if a.has_status("winding"):
+				mult = WOODS.windup_delay
+			elif ev.any(func(e): return e.get("evaded",false)):
+				mult = WOODS.miss_delay
 		a.last_action = skill_id
 	elif skill_id == CUT_FREE and not a.has_status("dominated"):
 		var cf: Dictionary = cut_free_skill(a)
@@ -1367,6 +1392,9 @@ func _brace_redirect(a: Combatant, t: Combatant, ev: Array[Dictionary]) -> Comba
 
 
 func _physical(a: Combatant, t: Combatant, sk: Dictionary, ev: Array[Dictionary]) -> void:
+	if a.woodland and _roll() >= WOODS.accuracy:
+		ev.append({"t":"miss","target":t.id,"evaded":true})
+		return
 	t = _brace_redirect(a, t, ev)
 	var type: String = str(sk.get("type", ""))
 	var aff: String = BattleRules.affinity(type, t.weak, t.resist)
@@ -1387,7 +1415,7 @@ func _physical(a: Combatant, t: Combatant, sk: Dictionary, ev: Array[Dictionary]
 	if variance < 0.0:
 		var vr: Vector2 = rules.variance_range()
 		variance = rng.randf_range(vr.x, vr.y)
-	var crit: bool = crits and rng.randf() < rules.crit_chance()
+	var crit: bool = crits and rng.randf() < rules.crit_chance() * (WOODS.critical if a.woodland else 1.0)
 	var dmg: int = rules.physical_damage(a.attack, power, t.defense, variance, rules.affinity_mult(aff),
 			rules.crit_mult() if crit else 1.0)
 	var dealt := _land(a, t, dmg, aff, crit, false, ev)
