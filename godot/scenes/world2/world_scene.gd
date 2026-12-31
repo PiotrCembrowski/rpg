@@ -320,11 +320,9 @@ func close_atlas(chapter := "") -> void:
 	state.erase("return_to")
 	GameState.flags["atlas_position"] = state
 	if chapter != "":
-		Router.go({"campaign":chapter})
-	elif not back.is_empty():
+		Router.go({"campaign":chapter,"return_to":return_target()})
+	elif not back.is_empty() and not back.has("campaign"):
 		Router.go(back)
-	elif Campaign.won("chapel"):
-		Router.go({"campaign":"wood" if Campaign.cleared("town") else "town"})
 	else:
 		Router.go({"scene":"ashford","spawn":"gate_east"})
 
@@ -686,8 +684,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		var l := World2Rules.location(data,selected)
 		if can_fast_travel(l):
 			travel_to(l)
-	elif event.is_action_pressed("map_expedition") and Campaign.won("chapel"):
-		close_atlas("wood" if Campaign.cleared("town") else "town")
 	elif event.is_action_pressed("menu"):
 		close_atlas()
 	else:
@@ -726,7 +722,7 @@ func click_at(bg: Vector2) -> bool:
 
 
 func chapter_here() -> String:
-	if trigger.is_empty() or not atlas or atlas.objective_location().get("id","") != trigger.id:
+	if trigger.is_empty():
 		return ""
 	var chapter: String = {"stonebridge":"town","splitwood":"wood","watchers_keep":"city"}.get(trigger.id,"")
 	return chapter if chapter != "" and Campaign.accessible(chapter) else ""

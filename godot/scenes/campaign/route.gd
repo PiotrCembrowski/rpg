@@ -1,10 +1,9 @@
 extends Place
-## The expedition atlas. Pins and the keyboard list issue the same commands.
+## Story encounters and services at a road stop. Escape resumes exploration.
 const GOLD := Color("#e0bd79")
 const IVORY := Color("#efe3cd")
 const MUTED := Color("#b1a595")
-const INK := Color("#101016")
-const MAP_ORIGIN := Vector2(70, 166)
+
 const GOODS := {
 	"sun_blade":"Sunsteel sword", "yew_bow":"Yew longbow", "ash_pike":"Ash pike",
 	"health_potion":"Health potion", "purification_elixir":"Purification elixir",
@@ -16,7 +15,8 @@ var actions: Array[String] = []
 var list: ChoiceList
 var description: Label
 var heading: Label
-var pins: Dictionary = {}
+var return_to: Dictionary
+var backdrop: Sprite2D
 var preview: Control
 var overlay: Control
 
@@ -26,7 +26,8 @@ func enter(t: Dictionary) -> void:
 	area = t.campaign
 	if not Campaign.accessible(area):
 		area = "town"
-	GameState.location = {"kind":"campaign","area":area,"name":Campaign.CHAPTERS[area][1]}
+	return_to = t.get("return_to",{"scene":"ashford","spawn":"gate_east"})
+	GameState.location = {"kind":"campaign","area":area,"name":Campaign.CHAPTERS[area][1],"return_to":return_to}
 	_page(t.get("page", ""))
 
 
@@ -69,7 +70,6 @@ func _page(next: String, start := 0) -> void:
 		overlay.queue_free()
 	page = next
 	actions.clear()
-	pins.clear()
 	overlay = Control.new()
 	ui.add_child(overlay)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -84,15 +84,9 @@ func _page(next: String, start := 0) -> void:
 	panel.size = Vector2(624,963)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(panel)
-	var image := "town" if area == "ending" else area
-	var map := Paint.cell("atlas",Paint.MAPS.find(image),2,3)
-	var picture := Paint.place_image(overlay,map,Rect2(MAP_ORIGIN,Vector2(1120,720)))
-	if area == "city" and Campaign.cleared("city"):
-		var quiet := ShaderMaterial.new()
-		quiet.shader = preload("res://shaders/aftermath.gdshader")
-		picture.material = quiet
+	backdrop = Paint.place_image(overlay,Paint.arena("outskirts"),Rect2(70,166,1120,720))
 	var frame := Control.new()
-	frame.position = MAP_ORIGIN
+	frame.position = Vector2(70,166)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.draw.connect(func() -> void: Panel9.frame(frame, Rect2(-3,-3,1126,726),Color("#af8d56"),45))
 	overlay.add_child(frame)
@@ -145,7 +139,18 @@ func _page(next: String, start := 0) -> void:
 	list.chosen.connect(_choose)
 	list.cancelled.connect(_cancel)
 	_focus(list.selected)
-	_text("Up / Down   Choose       Enter   Confirm       Esc   Menu       Tab   Journal       M   World", 70, 1026, 24, MUTED)
+	_text("Up / Down   Choose       Enter   Confirm       Tab   Journal       P   Pause", 70, 1026, 24, MUTED)
+	if area != "ending":
+		var leave := Button.new()
+		leave.name = "ResumeExploration"
+		leave.text = "Esc   ·   Return to game"
+		leave.position = Vector2(863,40)
+		leave.size = Vector2(326,50)
+		leave.focus_mode = Control.FOCUS_NONE
+		leave.add_theme_font_size_override("font_size",25)
+		leave.add_theme_color_override("font_color",GOLD)
+		leave.pressed.connect(_resume)
+		overlay.add_child(leave)
 
 
 func refresh_party() -> void:
@@ -166,14 +171,7 @@ func _party() -> void:
 func _rows() -> Array:
 	var rows := []
 	if page == "services":
-		if area == "city":
-			_shop_pin(Vector2(281,197))
 		if area == "town":
-			_pin("home",Vector2(202,137),"Home",true)
-			_pin("forge",Vector2(294,174),"Weapons",true)
-			_pin("rest",Vector2(92,208),"Inn",true)
-			_pin("water",Vector2(150,301),"Church",true)
-			_shop_pin(Vector2(331,252))
 			rows = [["rest","Ashen Cup  ·  Rooms"],["forge","Weapon shop"],["elixirs","Apothecary"],
 				["water","Church  ·  Holy water"],["home","Aldric's home"],["walk","Walk through Ashford"]]
 		else:
@@ -191,9 +189,6 @@ func _rows() -> Array:
 		var fight: Dictionary = Campaign.FIGHTS[id]
 		var open := Campaign.available(id)
 		var status := "" if open else ("  ·  Clear" if Campaign.won(id) else "  ·  Locked")
-		if open:
-			_patrol(fight)
-		_pin(id, fight.at, fight.title, open)
 		rows.append([id, fight.title + status, open])
 	match area:
 		"town":
@@ -208,11 +203,8 @@ func _rows() -> Array:
 			rows.append(["fork","Take the north road", Campaign.cleared(area)])
 			rows.append(["wood","Back to Splitwood"])
 		"fork":
-			_pin("house", Vector2(446,122), "Morlaine", true)
-			_pin("village", Vector2(402,294), "Hollow End", true)
 			rows = [["house","Morlaine House  ·  Lv 7-8"],["village","Hollow End  ·  Optional"],["city","Back to Bellhaven"]]
 		"village":
-			_shop_pin(Vector2(366,268))
 			rows.append(["elixirs","Hollow End Herb House"])
 			rows.append(["fork","Return to the fork"])
 		"house":
@@ -224,68 +216,13 @@ func _rows() -> Array:
 	return rows
 
 
-## Small patrols travel between the pin and its approach. Stop once the district is safe.
-func _patrol(fight: Dictionary) -> void:
-	var at: Vector2 = MAP_ORIGIN + fight.at * 2
-	var enemy: String = fight.party[0]
-	var roles := [enemy]
-	if area == "city":
-		roles.append("boy")
-	for i in roles.size():
-		var marker := Sprite2D.new()
-		marker.texture = Paint.figure(roles[i])
-		marker.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		marker.scale = Vector2.ONE * (64.0 if i == 0 else 48.0) / marker.texture.get_size()
-		marker.position = at + Vector2(-32 + 58*i, -56)
-		overlay.add_child(marker)
-		if Fx.capture_mode or Settings.motion_level == 0:
-			continue
-		var patrol := marker.create_tween().set_loops()
-		var step := Vector2(48 * Settings.motion_level, 0)
-		patrol.tween_property(marker, "position", marker.position + step, 2.4)
-		patrol.tween_callback(marker.set_flip_h.bind(true))
-		patrol.tween_property(marker, "position", marker.position, 2.4)
-		patrol.tween_callback(marker.set_flip_h.bind(false))
-
-
-func _shop_pin(at: Vector2) -> void:
-	var shop := Apothecary.at(area)
-	var pos := MAP_ORIGIN+at*2
-	shop.figure(overlay,Rect2(pos-Vector2(71,143),Vector2(142,142)),true)
-	_pin("elixirs",at,shop.title,true)
-	shop.pin(overlay,pos+Vector2(78,-83),func(): _choose(actions.find("elixirs")))
-
-
-func _pin(id: String, at: Vector2, title: String, active: bool) -> void:
-	var pin := Button.new()
-	pin.text = title
-	pin.disabled = not active
-	pin.focus_mode = Control.FOCUS_NONE
-	pin.add_theme_font_override("font", Palette.regular())
-	pin.add_theme_font_size_override("font_size", 25)
-	pin.add_theme_color_override("font_disabled_color", Color("#a3c6ae") if Campaign.won(id) else MUTED)
-	pin.add_theme_color_override("font_color", IVORY)
-	for state: String in ["normal","disabled","hover","pressed"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("#121018ee")
-		style.border_color = GOLD if state in ["hover","pressed"] else Color("#876a4a")
-		style.set_border_width_all(2)
-		style.content_margin_left = 14
-		style.content_margin_right = 14
-		pin.add_theme_stylebox_override(state,style)
-	overlay.add_child(pin)
-	pin.size = Vector2(0,46)
-	pin.position = (MAP_ORIGIN + at*2 - pin.size/2).round()
-	pin.mouse_entered.connect(func() -> void: list.select(actions.find(id)))
-	pin.pressed.connect(func() -> void: _choose(actions.find(id)))
-	pins[id] = pin
-
-
 func _focus(index: int) -> void:
 	var id := actions[index]
 	var chapter: Array = Campaign.CHAPTERS[area]
-	for key: String in pins:
-		pins[key].self_modulate = Color(1.45,1.3,1) if key == id else Color.WHITE
+	var scenery: String = {"wood":"forest","fork":"forest","house":"manor_foyer","ending":"lakeshore"}.get(area,"outskirts")
+	var art := Paint.arena(Campaign.FIGHTS.get(id,{}).get("arena",scenery))
+	backdrop.texture = art
+	backdrop.scale = Vector2(1120,720)/art.get_size()
 	for c: Node in preview.get_children():
 		c.queue_free()
 	heading.text = list.items[index].split("  ·")[0]
@@ -326,7 +263,7 @@ func _focus(index: int) -> void:
 	elif id == "fork" and area == "city":
 		description.text = "A watchman holds out a broken chain. 'They all wore one of these. See the crest? Morlaine.'"
 	elif id == "walk":
-		description.text = "Explore the streets on foot. Press R to return." if GameState.flag("ashford_safe") else "The Restless Dead  ·  Find the Captain by the bridge. Open the local map to follow the gold diamond."
+		description.text = "Explore the streets on foot." if GameState.flag("ashford_safe") else "The Restless Dead  ·  Find the Captain by the bridge. Open the local map to follow the gold diamond."
 	elif id == "home":
 		description.text = "Return to the council hall." if GameState.flag("home_supplies") else "Your household has left two greater health potions at the council hall."
 	elif id == "water":
@@ -339,9 +276,14 @@ func _focus(index: int) -> void:
 		description.text = "Scout the region and fight roaming monsters for experience. Return to Ashford or Morlaine to rejoin the expedition."
 
 
+func _resume() -> void:
+	if not Router.busy and area != "ending":
+		Router.go(return_to)
+
+
 func _cancel() -> void:
 	if page.is_empty():
-		Router.open_pause()
+		_resume()
 	else:
 		_page("" if page == "services" else "services")
 
@@ -351,15 +293,17 @@ func _choose(index: int) -> void:
 		return
 	var id := actions[index]
 	if Campaign.available(id):
-		Router.go(Campaign.encounter(id, area))
+		var battle := Campaign.encounter(id, area)
+		battle["return"]["return_to"] = return_to
+		Router.go(battle)
 		return
 	if Campaign.accessible(id):
-		Router.go({"campaign":id})
+		Router.go({"campaign":id,"return_to":return_to})
 		return
 	var message := ""
 	match id:
 		"back": _page("")
-		"elixirs": Router.go({"shop":area,"back":{"campaign":area,"page":page}})
+		"elixirs": Router.go({"shop":area,"back":{"campaign":area,"page":page,"return_to":return_to}})
 		"services","forge": _page(id)
 		"rest":
 			if area == "town":
@@ -376,7 +320,7 @@ func _choose(index: int) -> void:
 				GameState.set_flag("home_supplies")
 			Router.go({"scene":"council","spawn":"door"})
 		"walk": Router.go({"scene":"ashford","spawn":"start"})
-		"world": Router.go(WorldScene.expedition({"campaign":area}))
+		"world": Router.go(return_to if return_to.has("world") else WorldScene.expedition(return_to))
 		"explore": Router.go({"manor":"G1"})
 		"title": Router.go({"title":true})
 		_:
@@ -389,6 +333,11 @@ func _choose(index: int) -> void:
 			SaveService.autosave()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if area != "ending" and not Router.busy and event.is_action_pressed("map"):
+	if Router.busy or area == "ending":
+		return
+	if event.is_action_pressed("menu"):
 		get_viewport().set_input_as_handled()
-		Router.go(WorldScene.expedition({"campaign":area}))
+		_resume()
+	elif event.is_action_pressed("map"):
+		get_viewport().set_input_as_handled()
+		Router.go(return_to if return_to.has("world") else WorldScene.expedition(return_to))

@@ -145,7 +145,7 @@ func refresh(remaining: float, destination: String, hovered: String) -> void:
 	if approaching:
 		var enter := "Enter" if l.has("enter") else "Examine"
 		if scene.chapter_here() != "":
-			enter = "Open campaign"
+			enter = "Choose an encounter"
 		action.text = "[ E ]  %s" % enter
 	elif scene.selected == choice:
 		action.text = "[ F ]  Fast travel    ·    Right click  Cancel" if scene.can_fast_travel(l) else "Walking   ·   Right click to cancel"

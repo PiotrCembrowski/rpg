@@ -48,8 +48,6 @@ func enter(t: Dictionary) -> void:
 	_build_hero(t)
 	_build_ui()
 	FlatRoomFx.attach(self)
-	if not manor_node.is_empty() and Campaign.won("foyer") and not Fx.capture_mode:
-		preload("res://scenes/campaign/route_link.gd").new().setup(self, "house")
 	if not scene_id.is_empty():
 		GameState.mark_visited(scene_id)
 	if not manor_node.is_empty():

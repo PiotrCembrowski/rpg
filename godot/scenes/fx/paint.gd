@@ -15,7 +15,6 @@ const GOODS := ["health_potion","greater_health_potion","purification_elixir","s
 	"holy_water","sun_blade","yew_bow","ash_pike"]
 const LAND := ["graveyard","forest","lakeshore","outskirts"]
 const HOUSE := ["manor_foyer","manor_bedroom","undercroft","manor_library"]
-const MAPS := ["town","wood","city","fork","village","house"]
 
 
 static func sheet(key: String) -> Texture2D:

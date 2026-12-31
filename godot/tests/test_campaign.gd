@@ -1,6 +1,6 @@
 extends GutTest
 
-const ATLAS := preload("res://scenes/campaign/route.tscn")
+const CHOICES := preload("res://scenes/campaign/route.tscn")
 
 
 func before_each() -> void:
@@ -41,7 +41,7 @@ func test_city_and_manor_gates_survive_save() -> void:
 	assert_false(Campaign.available("foyer"))
 	GameState.location = {"kind":"campaign","area":"city"}
 	assert_true(GameState.from_dict(JSON.parse_string(JSON.stringify(GameState.to_dict()))))
-	assert_eq(PlaceTargets.from_location(GameState.location), {"campaign":"city"})
+	assert_eq(PlaceTargets.from_location(GameState.location), {"scene":"ashford","spawn":"gate_east"})
 	_win("tower")
 	assert_true(Campaign.accessible("house"))
 	assert_true(Campaign.accessible("village"))
@@ -73,18 +73,20 @@ func test_rewards_and_equipment_are_not_duplicated() -> void:
 	assert_eq(Campaign.silver(), 18)
 
 
-func test_all_map_pages_and_enemy_formations() -> void:
+func test_all_story_choices_and_enemy_formations() -> void:
 	_win("chapel")
 	for area: String in ["town","wood","city","fork","village","house","ending"]:
 		assert_true(Campaign.accessible(area),area)
-		var atlas: Node = ATLAS.instantiate()
-		add_child_autofree(atlas)
-		atlas.enter({"campaign":area})
-		assert_gte(atlas.list.selected, 0)
+		var choices: Node = CHOICES.instantiate()
+		add_child_autofree(choices)
+		choices.enter({"campaign":area})
+		assert_gte(choices.list.selected, 0)
+		if area != "ending":
+			assert_true(choices.overlay.has_node("ResumeExploration"))
 		if area in ["city","town"]:
 			for page: String in ["services","forge","elixirs",""]:
-				atlas._page(page)
-				assert_gte(atlas.list.selected, 0)
+				choices._page(page)
+				assert_gte(choices.list.selected, 0)
 		for id: String in Campaign.DISTRICTS.get(area, []):
 			var t := Campaign.encounter(id,area)
 			var s := BattleState.from_game(World2Rules.formation_slots(t.battle.enemies), 7)
@@ -94,9 +96,9 @@ func test_all_map_pages_and_enemy_formations() -> void:
 				assert_not_null(load(art.file))
 				assert_not_null(load(art.portrait.file))
 			_win(id)
-		atlas._page("")
-		assert_gte(atlas.list.selected, 0)
-		atlas.queue_free()
+		choices._page("")
+		assert_gte(choices.list.selected, 0)
+		choices.queue_free()
 		await get_tree().process_frame
 
 
@@ -107,7 +109,7 @@ func test_old_world_save_returns_to_ashford_without_resetting_party() -> void:
 	save.party.aldric.level = 4
 	assert_true(GameState.from_dict(save))
 	assert_true(Campaign.won("chapel"))
-	assert_eq(PlaceTargets.from_location(GameState.location), {"campaign":"town"})
+	assert_eq(PlaceTargets.from_location(GameState.location), {"scene":"ashford","spawn":"gate_east"})
 	assert_eq(QuestLogic.objective(GameState).id, "gate")
 	assert_eq(GameState.party.aldric.level, 4)
 
@@ -121,3 +123,13 @@ func test_blood_feast_heals_the_vampire_for_damage_dealt() -> void:
 	s.perform(vampire, "blood_feast", ["aldric"])
 	assert_lt(victim.hp, before)
 	assert_eq(vampire.hp, 50 + int((before - victim.hp) * 0.55))
+
+func test_service_save_returns_to_the_room_and_position() -> void:
+	_win("chapel")
+	var room := {"scene":"tavern","position":[105.0,202.0,6.0]}
+	var choices := CHOICES.instantiate()
+	add_child_autofree(choices)
+	choices.enter({"campaign":"town","page":"services","return_to":room})
+	assert_true(GameState.from_dict(JSON.parse_string(JSON.stringify(GameState.to_dict()))))
+	assert_eq(PlaceTargets.from_location(GameState.location),room)
+	assert_true(Campaign.won("chapel"))
