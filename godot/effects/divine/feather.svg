@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="84" viewBox="0 0 160 42">
+<defs><linearGradient id="quill" x2="0.3" y2="1"><stop stop-color="#e99a39"/><stop offset=".4" stop-color="#fffdf0"/><stop offset=".68" stop-color="#ffe79b"/><stop offset="1" stop-color="#c1813b" stop-opacity=".1"/></linearGradient></defs>
+<path fill="url(#quill)" stroke="#ffedba" stroke-width=".6" d="M8 33 Q4 26 17 17 L15 24 Q22 9 45 7 L37 14 Q54 3 85 3 L79 6 Q112 0 159 3 Q148 13 120 18 L128 12 Q110 21 86 23 L99 16 Q71 27 51 27 L62 22 Q34 32 22 32 L26 29Z"/>
+<path stroke="#fffdf0" stroke-width="1.6" fill="none" d="M0 39 Q44 12 158 3"/>
+<path stroke="#fff6ce" stroke-width=".8" fill="none" d="M22 27 L36 11 M33 24 L46 10 M51 19 L69 6 M65 17 L81 7 M88 12 L104 6 M25 27 L43 27 M42 21 L61 23 M67 16 L84 19 M97 11 L111 13"/>
+</svg>

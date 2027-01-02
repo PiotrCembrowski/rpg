@@ -84,6 +84,9 @@ func take(hit: Dictionary) -> void:
 	pause = minf(hit.pause,length*0.22)
 	axis = hit.axis*Vector2(facing,1)
 	power = [0.18,0.35,0.57,0.82,1.05][tier]
+	if actor.burn and element=="holy":
+		power = maxf(power,0.65)
+		if not fatal: length = maxf(length,480)
 	if critical: power = maxf(0.8,power*1.22)
 	if guarded: power *= 0.5
 	if actor.sprite_id in ["necromancer","werewolf"]:

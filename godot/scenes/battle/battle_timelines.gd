@@ -15,7 +15,9 @@ var rng: RandomNumberGenerator
 const Rig = preload("strikes/rig.gd")
 const Contact = preload("strikes/contact.gd")
 const TUNE = preload("strikes/feedback.tres")
-const Seal = preload("strikes/seal.gd")
+const Rite = preload("res://effects/divine/rite.gd")
+const HolyBurnEffect = preload("res://effects/divine/holy_burn_effect.gd")
+const Ward = preload("res://effects/divine/ward.gd")
 const Missile = preload("strikes/missile.gd")
 var combos := {}
 const Assault = preload("enemies/assault.gd")
@@ -76,12 +78,8 @@ func build(actor_id: String, skill_id: String, target_ids: Array, all_ev: Array[
 			_melee(tl,a,skill_id,targets,ev)
 		"arrow", "arrow_volley":
 			_arrows(tl, a, targets, ev, skill_id)
-		"holy_column", "wrath", "exorcism_ring":
-			_holy(tl, a, targets, ev, skill_id, false)
-		"holy_columns", "outline_ivory", "absolution", "gold_thread":
-			_holy(tl, a, targets, ev, skill_id, true)
-		"prayer":
-			_prayer(tl, a, ev)
+		"holy_column","wrath","exorcism_ring","holy_columns","outline_ivory","absolution","gold_thread","prayer":
+			_holy(tl,a,targets,ev,skill_id)
 		"guard":
 			_guard(tl, a, targets, ev)
 		"lunge_right_30","lunge_right_24","glide","shoot_bolt":
@@ -174,6 +172,15 @@ func _receive(e: Dictionary, context: Dictionary) -> String:
 	if context.has("rig"):
 		valid = is_instance_valid(context.rig) and not context.rig.cancelled
 	if valid:
+		if e.t=="damage" and e.get("holy",false) and c.unholy and not c.is_hero() and e.amount>0 and ui.shown_hp[c.id]>e.hp:
+			hit.element = "holy"
+			if not body.burn:
+				body.burn = HolyBurnEffect.new()
+				stage.layer("vfx").add_child(body.burn)
+				body.burn.setup(body)
+			body.burn.ignite(hit.fatal,context.get("group_size",1))
+		if body.ward and e.t=="damage" and not hit.tick:
+			body.ward.strike(center)
 		body.reaction.take(hit)
 		if not hit.tick and hit.outcome in ["hit","block"]:
 			stage.contact(hit)
@@ -190,6 +197,13 @@ func impact(tl: Timeline, at: float, ev: Array[Dictionary]) -> void:
 
 func _apply_event(tl: Timeline, at: float, e: Dictionary, context: Dictionary = {}) -> void:
 	var t: String = str(e.get("t", ""))
+	if t=="status_on" and e.status in ["divine_protection","holy_water","sacrament"]:
+		var patient := _actor(e.target)
+		tl.at(at,func():
+			if not patient.ward:
+				patient.ward = Ward.new()
+				patient.ward.setup(patient,state.get_c(e.target))
+				stage.layer("vfx").add_child(patient.ward))
 	if t=="interrupted":
 		var target := state.get_c(e.target)
 		if target and target.alive() and not target.is_hero():
@@ -234,7 +248,7 @@ func _apply_event(tl: Timeline, at: float, e: Dictionary, context: Dictionary = 
 				ui.number(_actor(str(e["target"])).target_box(), "+%d" % int(e["amount"]), "faith", Data.text("battle.tag.faith"))
 				ui.refresh_cards())
 		"death":
-			death(tl, at + 120.0, str(e["target"]))
+			death(tl, at + 120.0, str(e["target"]),context.get("purified",[]).has(e.target))
 		"revive":
 			tl.at(at, func() -> void:
 				_actor(str(e["target"])).revive()
@@ -284,11 +298,18 @@ func swap(tl: Timeline, at: float, e: Dictionary) -> void:
 
 ## Death: one white flash, then a 600 ms Bayer dissolve (darkest first; the wraith fades up
 ## from the bottom row). Skeletons spray 8 bone shards. Lights die with the combatant.
-func death(tl: Timeline, at: float, id: String) -> void:
+func death(tl: Timeline, at: float, id: String, purified := false) -> void:
 	var a: BattleActor = _actor(id)
 	if a == null:
 		return
 	var c: Combatant = state.get_c(id)
+	if purified and c.unholy and not c.is_hero():
+		# Retain the normal death timing. Ash continues independently of turns.
+		tl.at(at+66,func():
+			a.die()
+			if not a.burn: a.set_dissolve(1,0))
+		tl.hold_until(at+666)
+		return
 	var mode: String = "dissolve"
 	if c != null and not c.is_hero():
 		mode = str(Data.enemies().get(c.def_id, {}).get("vfx", {}).get("death", "dissolve"))
@@ -691,79 +712,43 @@ func _arrows(tl: Timeline,a: Combatant,targets: Array[String],ev: Array[Dictiona
 		_apply_event(tl,last,e)
 
 
-func _seal(tl: Timeline,skill: String,me: BattleActor,target: BattleActor) -> void:
-	var seal := Seal.new()
-	seal.rite = skill
-	seal.position = target.target_box().get_center()
-	seal.source = me.target_box().get_center()-seal.position
-	tl.at(200,func(): stage.layer("vfx").add_child(seal))
-	tl.add(200,600,seal.step)
-
-
-## Malachai's rites: the crucifix light ramps to 2.0, then a thin dithered warm column falls
-## on each target (ivory on allies), then the impact. Pale gold, never fire.
-func _holy(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictionary], skill: String, on_allies: bool) -> void:
-	var me: BattleActor = _actor(a.id)
-	var name_: String = _use_name(ev)
-	tl.at(0.0, func() -> void:
-		_say_use(a, name_, ev)
-		if a.is_hero() and not ["attack"].has(name_):
+func _holy(tl: Timeline,a: Combatant,targets: Array[String],ev: Array[Dictionary],skill: String) -> void:
+	var me := _actor(a.id)
+	var name_ := _use_name(ev)
+	var end := 950.0 if skill=="prayer" else 1000.0
+	var water := skill in ["smite","item:holy_water","item:greater_holy_water"]
+	var offensive := skill in ["smite","wrath_of_heaven","exorcism"]
+	var patients: Array[BattleActor] = []
+	var purified: Array[String] = []
+	for e in ev:
+		if e.t=="damage" and e.amount>0 and e.get("holy",false):
+			if e.get("killed",false): purified.append(e.target)
+			if not patients.has(_actor(e.target)): patients.append(_actor(e.target))
+	if not offensive:
+		for id in targets:
+			if _actor(id) and not patients.has(_actor(id)): patients.append(_actor(id))
+	if skill=="prayer": patients = [me]
+	var rig: Rig
+	if water or not skill.begins_with("item:"):
+		rig = _rig(tl,a,skill,me.feet+Vector2.LEFT,ev,400,end)
+	var start := me.target_box().get_center()
+	if water: start = me.feet+(rig.flask_hand(240)-rig.FOOT)*rig.scale
+	var context := {"source":a.id,"role":a.def_id,"skill":skill,"origin":start,"purified":purified,"group_size":patients.size()}
+	tl.at(0,func():
+		_say_use(a,name_,ev)
+		if skill!="prayer":
 			ui.banner.show_text(name_)
-			ui.banner.modulate.a = 1.0
+			ui.banner.modulate.a = 1
 		Audio.sfx("holy_chime"))
-	tl.add(0.0, 250.0, func(p: float) -> void:
-		if me != null:
-			me.light_boost = 1.0 + p)
-	var casting := a.is_hero() and not skill.begins_with("item:")
-	if casting:
-		_rig(tl,a,skill,me.feet+Vector2.LEFT,ev,400,1000)
-	for tid: String in targets:
-		var tgt: BattleActor = _actor(tid)
-		if tgt == null:
-			continue
-		if casting and not on_allies and not ev.any(func(e): return e.t=="damage" and e.target==tid and e.amount>0):
-			continue
-		var col := BattleVfx.HolyColumn.new()
-		if casting:
-			_seal(tl,skill,me,tgt)
-		tl.at(250.0, func() -> void:
-			var f: Vector2i = tgt.draw_feet()
-			col.setup(f, 9 if on_allies else 13, BattleVfx.IVORY if on_allies else BattleVfx.HOLY)
-			stage.layer("vfx").add_child(col))
-		tl.add(250.0, 150.0, func(p: float) -> void: col.set_progress(p, 1.0))
-		tl.add(400.0, 300.0, func(p: float) -> void:
-			col.set_progress(1.0, 1.0 - p)
-			if p >= 1.0:
-				col.queue_free())
-		tl.at(400.0, func() -> void: BattleVfx.motes(stage, tgt.target_box(), 6, rng))
-	if on_allies:
-		for e: Dictionary in ev:
-			_apply_event(tl, 400.0, e)
-	elif casting:
-		_connect(tl,400,a,ev,skill,_actor(a.id).target_box().get_center())
-	else:
-		impact(tl, 400.0, ev)
-	tl.add(500.0, 300.0, func(p: float) -> void:
-		if me != null:
-			me.light_boost = 2.0 - p)
-	tl.at(900.0, func() -> void: ui.banner.visible = false)
-	tl.hold_until(1000.0)
-
-
-func _prayer(tl: Timeline, a: Combatant, ev: Array[Dictionary]) -> void:
-	var me: BattleActor = _actor(a.id)
-	_rig(tl,a,"prayer",me.feet+Vector2.LEFT,ev,400,950)
-	_seal(tl,"prayer",me,me)
-	var name_: String = _use_name(ev)
-	tl.at(0.0, func() -> void:
-		_say_use(a, name_, ev)
-		Audio.sfx("holy_chime"))
-	tl.add(0.0, 400.0, func(p: float) -> void: me.light_boost = 1.0 + p)
-	tl.at(200.0, func() -> void: BattleVfx.motes(stage, me.target_box(), 10, rng))
-	for e: Dictionary in ev:
-		_apply_event(tl, 400.0, e)
-	tl.add(600.0, 300.0, func(p: float) -> void: me.light_boost = 2.0 - p)
-	tl.hold_until(950.0)
+	for behind in [true,false]:
+		var fx := Rite.new()
+		fx.setup(me,skill,patients,purified,behind,rig,_surface()=="water")
+		tl.at(0,func(): stage.layer("afterimages" if behind else "vfx").add_child(fx))
+		tl.add(0,end,func(u: float):
+			if is_instance_valid(fx): fx.sample(u*end,u>=1))
+	tl.add(0,800,func(p: float): me.light_boost = 1+sin(PI*p))
+	for e in ev: _apply_event(tl,400,e,context)
+	if skill!="prayer": tl.at(900,func(): ui.banner.visible = false)
 
 
 func _guard(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictionary]) -> void:

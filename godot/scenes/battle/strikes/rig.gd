@@ -345,7 +345,31 @@ func _weapon_art(grip: Vector2,axis: Vector2,p: float) -> void:
 	draw_texture_rect(World2Fx.halo(),Rect2(tip-size,size*2),false,Color(palette[0],power*intensity))
 
 
+## Local hand path shared with the airborne flask. Its 400 ms arrival
+## coincides with BattleTimelines applying the resolved action.
+func flask_hand(ms: float) -> Vector2:
+	var h: Vector2 = joints[2]
+	var gather := h+Vector2(-12,10)
+	var lift := Vector2(180,63)
+	var release := Vector2(253,89)
+	if ms<70: return h.lerp(gather,smoothstep(0,70,ms))
+	if ms<192: return gather.lerp(lift,smoothstep(70,192,ms))
+	if ms<240: return lift.lerp(release,smoothstep(192,240,ms))
+	return release.lerp(h,smoothstep(280,810,ms))
+
+
 func _gesture(p: float,torso: Transform2D,shoulder: Vector2) -> void:
+	if skill in ["smite","item:holy_water","item:greater_holy_water"]:
+		var other: Vector2 = torso*joints[3]
+		if role=="elira":
+			_draw_bow(torso,other,.57,other-Vector2.from_angle(.57)*30,0)
+		elif role!="aldric":
+			reach = 108 if role=="garron" else 92
+			_far_arm(torso,other)
+			_weapon_art(other,Vector2.UP.rotated(-.12),p)
+			_part("grip",joints[3],other,0)
+		_arm(shoulder,flask_hand(elapsed))
+		return
 	if role=="elira":
 		_bow(torso,shoulder)
 		return
@@ -360,6 +384,25 @@ func _gesture(p: float,torso: Transform2D,shoulder: Vector2) -> void:
 	var grip: Vector2 = torso*joints[3]+Vector2(2,-61)*lift+Vector2(38,28)*cast
 	var palm: Vector2 = torso*joints[2]+Vector2(37,-75)*lift
 	palm += (Vector2(65,13) if offensive else Vector2(6,-51))*cast
+	match skill:
+		"prayer":
+			palm = palm.lerp(Vector2(169,89),lift)
+			grip += Vector2(-15,46)*lift
+		"sanctuary":
+			palm += Vector2(48,103)*cast
+			grip.y += 95*cast
+		"divine_protection":
+			palm += Vector2(72,34)*cast
+		"last_sacrament":
+			palm += Vector2(-40,55)*cast
+		"exorcism":
+			grip += Vector2(-64,-14)*lift
+			palm += Vector2(13,-57)*cast
+		"wrath_of_heaven":
+			palm += Vector2(-82,-54)*lift*(1-cast)
+			grip += Vector2(16,-26)*lift
+		"absolution":
+			palm += Vector2(64,78)*cast
 	_far_arm(torso,grip)
 	_weapon_art(grip,Vector2.UP.rotated(-0.2*lift+cast*(0.83 if offensive else 0.21)),p)
 	_part("grip",joints[3],grip,0)

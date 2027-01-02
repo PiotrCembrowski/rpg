@@ -77,7 +77,7 @@ func _change(row: String, dir: int, wrap: bool) -> void:
 			var i: int = Settings.TEXT_SPEEDS.find(Settings.text_speed)
 			Settings.set_value(row, Settings.TEXT_SPEEDS[posmod(i + dir, Settings.TEXT_SPEEDS.size())])
 		"graphics":
-			Settings.set_value(row, "low" if Settings.graphics == "high" else "high")
+			Settings.set_value(row, Settings.GRAPHICS[posmod(Settings.GRAPHICS.find(Settings.graphics)+dir,Settings.GRAPHICS.size())])
 		"ambient_motion":
 			var i: int = Settings.MOTIONS.find(Settings.ambient_motion)
 			Settings.set_value(row, Settings.MOTIONS[posmod(i + dir, Settings.MOTIONS.size())])

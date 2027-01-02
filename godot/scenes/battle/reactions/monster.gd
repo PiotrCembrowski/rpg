@@ -52,12 +52,31 @@ func _draw() -> void:
 			if role in ["brawler","hooligan"]: lean += 0.31*lag
 			if role=="thief": drop += 22*w
 			if bolt: swing -= 0.48*w
+	if r.element=="holy" and actor.burn:
+		match art.kind:
+			"bone","armor":
+				lean -= .35*w
+				tilt -= .69*w
+				off += Vector2(18,-30)*w
+			"rot":
+				near = (art.hip.lerp(art.neck,.5)-art.hand)*w
+				off = (art.neck-art.offhand)*w
+				tilt -= .68*w
+			"tide","blood":
+				tilt -= .61*w
+				lean -= .23*w
+			"spirit","ritual":
+				drop -= 33*w
+				near += Vector2(-14,38)*w
 	var hip := art.hip+Vector2(19*x,drop)
 	var torso := Transform2D(lean,hip-art.hip.rotated(lean))
 	var neck := torso*art.neck
 	var head := Transform2D(tilt,neck-art.neck.rotated(tilt))
 	var grip := torso*art.hand+near
 	var far := torso*art.offhand+off
+	if actor.burn:
+		anchors = PackedVector2Array([(head*art.eye-foot)*scale,(torso*art.hip.lerp(art.neck,.5)-foot)*scale,
+			(grip-foot)*scale,(far-foot)*scale])
 	if bolt: far = grip+Vector2.RIGHT.rotated(swing)*45
 	if role=="vampire" and (r.critical or r.tier>=3) and high:
 		tint = Color(0.16,0.07,0.19,0.47*w)
@@ -77,7 +96,7 @@ func _draw() -> void:
 	_piece("head",head)
 	if art.mesh.has("jaw"):
 		var hinge := art.eye+Vector2(-17,11)
-		_part("jaw",hinge,head*hinge,tilt+0.46*w+0.17*rattle)
+		_part("jaw",hinge,head*hinge,tilt+(0.98 if actor.burn else 0.46)*w+0.17*rattle)
 	if art.mesh.has("shield"): _part("shield",art.offhand,far,lean+rattle*0.18)
 	_arm("arm",torso,grip)
 	if art.weapon: _part("blade",art.hand,grip,lean-swing)

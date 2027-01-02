@@ -4,6 +4,7 @@ extends Node2D
 const Anatomy = preload("anatomy.gd")
 const Ribbon = preload("../strikes/ribbon.gd")
 static var library := {}
+var anchors := PackedVector2Array()
 var actor: BattleActor
 var art: Anatomy
 var skill: String
@@ -366,6 +367,9 @@ func _pose(p: float) -> void:
 			_glow(far+Vector2(0,-81).rotated(-0.25*coil+0.42*strike),68,active)
 	elif role=="vampire" and skill=="blood_feast":
 		far = far.lerp(Vector2(232,27),coil)
+	if actor.burn and tint.a==1:
+		anchors = PackedVector2Array([(head*art.eye-foot)*scale,(torso*art.hip.lerp(art.neck,.5)-foot)*scale,
+			(grip-foot)*scale,(far-foot)*scale])
 	if art.mesh.has("cape"):
 		_part("cape",art.neck,neck,lean+lag*0.31)
 	if art.mesh.has("back0"):

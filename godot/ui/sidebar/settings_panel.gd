@@ -23,7 +23,7 @@ const HELP: Dictionary[String, String] = {
 	"impact_pauses": "Hold the impact pose briefly on a successful hit.",
 	"blood_intensity": "Amount of blood and crimson mist. Set to zero to disable blood effects.",
 	"screen_shake": "The battle stage shakes on heavy blows.",
-	"graphics": "High adds mist, light shafts, weather and finer detail. Low reduces rendering work.",
+	"graphics": "High adds mist and finer detail. Medium keeps more sacred particles than Low.",
 	"brightness": "Brightens or darkens the game view, never the menus.",
 	"text_speed": "How fast dialogue writes out. Confirm still shows a line at once.",
 	"battle_animations": "Fast plays battle actions 1.6 times as fast.",
