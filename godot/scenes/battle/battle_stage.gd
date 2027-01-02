@@ -24,6 +24,7 @@ var actors: Dictionary[String, BattleActor] = {}
 var ring: ActiveRing
 var flash_rect: ColorRect
 var _layers: Dictionary[String, Node2D] = {}
+var _last_contact := -1.0
 var _hitstop_left: float = 0.0
 var _shake: Dictionary = {}
 var _flash: Dictionary = {}
@@ -123,6 +124,7 @@ func _process(delta: float) -> void:
 		stage_t += sd
 	for a: BattleActor in actors.values():
 		a.update(real_t)
+		if a.reaction: a.reaction.step(delta*1000*Settings.battle_speed_mult())
 	_sort_actors()
 	if not frozen:
 		_drip(sd)
@@ -148,7 +150,22 @@ func _sort_actors() -> void:
 		var fy: Vector2i = y.draw_feet()
 		return fx.y < fy.y or (fx.y == fy.y and fx.x < fy.x))
 	for i: int in list.size():
-		layer("actors").move_child(list[i].pose if list[i].pose else list[i].sprite, i)
+		var body := list[i]
+		var visual: Node2D = body.reaction if body.reaction and body.reaction.visible else body.sprite
+		layer("actors").move_child(body.pose if body.pose else visual,i)
+
+
+## All victims on the same beat share a sound and one camera impulse.
+func contact(hit: Dictionary) -> void:
+	var power: float = 0.26+hit.tier*0.46+float(hit.crit)*0.63+float(hit.fatal)*0.45
+	if hit.role=="aldric" and hit.tier>=2: power *= 1.16
+	if hit.outcome=="block": power *= 0.56
+	hitstop(hit.pause/Settings.battle_speed_mult())
+	if _last_contact==real_t: return
+	if real_t-_last_contact<0.24: power *= 0.45
+	_last_contact = real_t
+	impulse(hit.axis,power)
+	Audio.sfx("hit_heavy" if power>1.3 else "hit")
 
 
 func hitstop(ms: float) -> void:

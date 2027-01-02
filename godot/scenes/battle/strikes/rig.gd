@@ -394,6 +394,15 @@ func _bow(torso: Transform2D,shoulder: Vector2) -> void:
 	wrist = wrist.lerp(nock,smoothstep(36,80,elapsed))
 	wrist -= Vector2(77,-5)*kick
 	wrist = wrist.lerp(torso*joints[2],1-lift)
+	_draw_bow(torso,grip,angle,nock,draw)
+	if time<0 and elapsed>32:
+		var point := wrist+Vector2.from_angle(lerp_angle(-1.9,angle,smoothstep(32,79,elapsed)))*94
+		draw_line(wrist,point,Color("#dfc397"),3,true)
+		draw_circle(point,4,palette[0])
+	_arm(shoulder,wrist)
+
+
+func _draw_bow(torso: Transform2D,grip: Vector2,angle: float,nock: Vector2,draw: float) -> void:
 	_far_arm(torso,grip)
 	draw_set_transform(root+grip,angle)
 	for side: int in [-1,1]:
@@ -408,8 +417,3 @@ func _bow(torso: Transform2D,shoulder: Vector2) -> void:
 		draw_circle(tip,3,palette[0])
 	_part("grip",joints[3],grip,angle)
 	draw_set_transform(root)
-	if time<0 and elapsed>32:
-		var point := wrist+Vector2.from_angle(lerp_angle(-1.9,angle,smoothstep(32,79,elapsed)))*94
-		draw_line(wrist,point,Color("#dfc397"),3,true)
-		draw_circle(point,4,palette[0])
-	_arm(shoulder,wrist)

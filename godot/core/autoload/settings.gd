@@ -36,6 +36,9 @@ var pixel_scale: String = "auto"
 var graphics := "high"
 var ambient_motion: String = "full"
 var screen_shake: bool = true
+var damage_flashes := true
+var impact_pauses := true
+var blood_intensity := 75
 var brightness: int = 50
 var text_speed: String = "normal"
 var battle_animations: String = "full"
@@ -92,6 +95,7 @@ static func defaults() -> Dictionary:
 		"master": int(a.get("master", 80)), "music": int(a.get("music", 70)),
 		"sfx": int(a.get("sfx", 80)), "ambience": int(a.get("ambience", 60)),
 		"window_mode": str(v.get("windowMode", "fullscreen")), "pixel_scale": str(v.get("pixelScale", "auto")),
+		"damage_flashes": true, "impact_pauses": true, "blood_intensity": 75,
 		"graphics": "high", "ambient_motion": str(v.get("ambientMotion", "full")), "screen_shake": bool(v.get("screenShake", true)),
 		"brightness": int(v.get("brightness", 50)),
 		"text_speed": str(g.get("textSpeed", "normal")), "battle_animations": str(g.get("battleAnimations", "full")),
@@ -132,7 +136,7 @@ func load_settings() -> void:
 	for k: String in ["master", "music", "sfx", "ambience"]:
 		if cfg.has_section_key("audio", k):
 			_assign(k, cfg.get_value("audio", k))
-	for k: String in ["window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness", "graphics"]:
+	for k: String in ["window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness", "graphics", "damage_flashes", "impact_pauses", "blood_intensity"]:
 		if cfg.has_section_key("video", k):
 			_assign(k, cfg.get_value("video", k))
 	for k: String in ["text_speed", "battle_animations", "danger_warnings", "language"]:
@@ -145,7 +149,7 @@ func save_settings() -> Error:
 	cfg.set_value("meta", "version", STORE_VERSION)
 	for k: String in ["master", "music", "sfx", "ambience"]:
 		cfg.set_value("audio", k, get(k))
-	for k: String in ["window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness", "graphics"]:
+	for k: String in ["window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness", "graphics", "damage_flashes", "impact_pauses", "blood_intensity"]:
 		cfg.set_value("video", k, get(k))
 	for k: String in ["text_speed", "battle_animations", "danger_warnings", "language"]:
 		cfg.set_value("game", k, get(k))
@@ -167,7 +171,7 @@ func set_value(field: String, value: Variant) -> void:
 func _assign(field: String, value: Variant) -> void:
 	var d: Dictionary = defaults()
 	match field:
-		"master", "music", "sfx", "ambience", "brightness":
+		"master", "music", "sfx", "ambience", "brightness", "blood_intensity":
 			set(field, clampi(int(value), 0, 100))
 		"window_mode":
 			window_mode = str(value) if str(value) in WINDOW_MODES else str(d["window_mode"])
@@ -178,6 +182,8 @@ func _assign(field: String, value: Variant) -> void:
 			graphics = str(value) if str(value) in GRAPHICS else "high"
 		"ambient_motion":
 			ambient_motion = str(value) if str(value) in MOTIONS else "full"
+		"damage_flashes", "impact_pauses":
+			set(field, bool(value))
 		"screen_shake":
 			screen_shake = bool(value)
 		"text_speed":

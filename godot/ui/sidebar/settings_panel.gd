@@ -19,6 +19,9 @@ const HELP: Dictionary[String, String] = {
 	"window_mode": "Fullscreen, a window, or a borderless window the size of the screen.",
 	"pixel_scale": "Auto fills the view. Choose a fixed whole-number scale to limit the image size.",
 	"ambient_motion": "Controls scenery motion, combat trails and impact flashes. Reduced softens effects. Off keeps essential attack poses.",
+	"damage_flashes": "Brief highlights where a blow lands. Turn off to remove damage flashes.",
+	"impact_pauses": "Hold the impact pose briefly on a successful hit.",
+	"blood_intensity": "Amount of blood and crimson mist. Set to zero to disable blood effects.",
 	"screen_shake": "The battle stage shakes on heavy blows.",
 	"graphics": "High adds mist, light shafts, weather and finer detail. Low reduces rendering work.",
 	"brightness": "Brightens or darkens the game view, never the menus.",
@@ -31,8 +34,8 @@ const HELP: Dictionary[String, String] = {
 	"back": "Back to the menu.",
 }
 
-const LEFT_ROWS: Array[String] = ["master", "music", "sfx", "ambience", "window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness", "graphics"]
-const RIGHT_ROWS: Array[String] = ["text_speed", "battle_animations", "danger_warnings", "language"]
+const LEFT_ROWS: Array[String] = ["master", "music", "sfx", "ambience", "window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness", "graphics", "blood_intensity"]
+const RIGHT_ROWS: Array[String] = ["text_speed", "battle_animations", "danger_warnings", "language", "damage_flashes", "impact_pauses"]
 const BUTTONS: Array[String] = ["restore", "quit", "back"]
 
 var rows: Dictionary[String, SbSettingRow] = {}
@@ -72,7 +75,7 @@ func refresh() -> void:
 func _build() -> void:
 	var y: float = 0.0
 	y = _section(Vector2(0, y), "audio", ["master", "music", "sfx", "ambience"])
-	_section(Vector2(0, y + 22), "display", ["window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness", "graphics"])
+	_section(Vector2(0, y + 22), "display", ["window_mode", "pixel_scale", "ambient_motion", "screen_shake", "brightness", "graphics", "blood_intensity"])
 	var ry: float = _section(Vector2(COL_W + COL_GAP, 0), "gameplay", RIGHT_ROWS)
 	_controls(Vector2(COL_W + COL_GAP, ry + 22))
 	order.assign(LEFT_ROWS + RIGHT_ROWS + BUTTONS)
@@ -88,16 +91,17 @@ func _section(at: Vector2, id: String, keys: Array) -> float:
 	for k: String in keys:
 		var r := SbSettingRow.new(k, Sb.t("sidebar.settings.row." + k), _control_for(k), COL_W)
 		r.position = Vector2(at.x, y)
+		r.scale.y = 0.96
 		r.clicked.connect(func() -> void: focus_key(k))
 		body.add_child(r)
 		rows[k] = r
-		y += SbSettingRow.HEIGHT + 2.0
+		y += SbSettingRow.HEIGHT
 	return y
 
 
 func _control_for(k: String) -> Control:
 	match k:
-		"master", "music", "sfx", "ambience", "brightness":
+		"master", "music", "sfx", "ambience", "brightness", "blood_intensity":
 			var s := SbBlockSlider.new(int(Settings.get(k)))
 			s.value_set.connect(func(v: int) -> void:
 				focus_key(k)
@@ -113,7 +117,7 @@ func _control_for(k: String) -> Control:
 			return _segmented(k, Settings.MOTIONS, "options.motion.")
 		"text_speed":
 			return _segmented(k, Settings.TEXT_SPEEDS, "options.")
-		"screen_shake", "danger_warnings":
+		"screen_shake", "danger_warnings", "damage_flashes", "impact_pauses":
 			var sg := SbSegmentedControl.new([Sb.t("options.on"), Sb.t("options.off")], 0)
 			sg.picked.connect(func(i: int) -> void:
 				focus_key(k)
@@ -146,8 +150,9 @@ func _controls(at: Vector2) -> void:
 			caps.add_child(SbKeyCap.new(k))
 		var r := SbSettingRow.new("", str(row[0]), caps, COL_W)
 		r.position = Vector2(at.x, y)
+		r.scale.y = 0.96
 		body.add_child(r)
-		y += SbSettingRow.HEIGHT + 2.0
+		y += SbSettingRow.HEIGHT
 
 
 ## [label, [key names]] per Controls row, read from the InputMap.
@@ -231,7 +236,7 @@ func _sync() -> void:
 					sg.set_index(Settings.MOTIONS.find(Settings.ambient_motion))
 				"text_speed":
 					sg.set_index(Settings.TEXT_SPEEDS.find(Settings.text_speed))
-				"screen_shake", "danger_warnings":
+				"screen_shake", "danger_warnings", "damage_flashes", "impact_pauses":
 					sg.set_index(0 if bool(Settings.get(k)) else 1)
 
 
