@@ -18,7 +18,7 @@ const TEXT_SPEED_MULT: Dictionary[String, float] = {"slow": 0.5, "normal": 1.0, 
 const BATTLE_ANIMS: Array[String] = ["full", "fast"]
 ## Battle timelines run this much faster with Battle animations = Fast.
 const BATTLE_FAST_MULT: float = 1.6
-const GRAPHICS: Array[String] = ["high", "low"]
+const GRAPHICS: Array[String] = ["high", "medium", "low"]
 ## "Ambient motion" (for players sensitive to motion): full, reduced (half amplitude, no
 ## particles) or off (the static art). One key, shared with the living-water work.
 const MOTIONS: Array[String] = ["full", "reduced", "off"]

@@ -166,11 +166,6 @@ func _magic(b: Dictionary,p: Vector2,r: float,u: float,a: float) -> void:
 		var col := Color(PALETTE[b.surface],a)
 		if b.surface=="blood": col.a *= Settings.blood_intensity/100.0
 		draw_arc(p,r,-2+u*5,1.9+u*5,32,col,2.4*a+0.2,true)
-	if b.element=="holy":
-		for i in 8:
-			var d := Vector2.from_angle(PI*i/4+u)
-			draw_line(p+d*r,p+d.rotated(PI/2)*r,c,1,true)
-		draw_arc(p,r,0,TAU,40,c,1,true)
 	if b.element in ["dark","fire","lightning","ice"]:
 		for i in 5:
 			var d := Vector2.from_angle(i*2.39+b.seed)

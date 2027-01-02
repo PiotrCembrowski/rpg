@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://effects/divine/consecration.gdshaderinc"
 uniform vec2 point;
 uniform vec2 direction;
 uniform vec4 hue : source_color;
@@ -20,4 +21,5 @@ void fragment() {
 			min(texture(TEXTURE,UV+vec2(0.,px.y)).a,texture(TEXTURE,UV-vec2(0.,px.y)).a));
 		COLOR.rgb += hue.rgb * strength * (glow + rim*(1.-edge));
 	}
+	COLOR = kindle(COLOR,UV/TEXTURE_PIXEL_SIZE,.5);
 }

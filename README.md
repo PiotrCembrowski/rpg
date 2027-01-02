@@ -4,6 +4,8 @@ The playable story campaign is in **Godot**. Open `godot/project.godot` and pres
 
 **Wilderness travel** gives the party 20 protected steps after combat. Forest groups vary by level and time of day. See the [balance comparison and Inspector guide](docs/wilderness.md).
 
+**Divine rites** light the battlefield. Malachai throws Holy Water at one undead foe for 1 Devotion. Inventory flasks bless an ally. See the [rite effects and tuning guide](docs/divine-rites.md).
+
 **Hit reactions** scale with actual HP loss. Below 25% HP, party members adopt a wounded stance until healed. Under Settings, use Display to adjust Blood intensity or Screen shake, and Gameplay to switch Damage flashes and Impact pauses independently. See the [reaction tuning and testing guide](docs/hit-reactions.md).
 
 **Enemy attacks** use articulated figures, timed projectiles and material-specific impacts. See the [enemy animation inventory](docs/enemy-animations.md) for all 16 fighting styles and the contact timing tests.
@@ -22,7 +24,7 @@ Living heroes regain full HP when they level up. On the world map, walking or ru
 
 Tune step distance (14 ground units), recovery per night (0.50) and room price (10) in the Inspector on `godot/recovery/recovery.tres`.
 
-Choose **Options → Graphics** or **Settings → Display → Graphics** to switch between High and Low. Use **Ambient motion** to reduce movement or turn it off. See the [visual system and performance notes](docs/visual-overhaul.md) for art sources, Inspector controls and the benchmark.
+Choose **Options → Graphics** or **Settings → Display → Graphics** to choose High, Medium or Low. Use **Ambient motion** to reduce movement or turn it off. See the [visual system and performance notes](docs/visual-overhaul.md) for art sources, Inspector controls and the benchmark.
 
 Choose **New Game**. Confirm dialogue with Enter or click. After the conversation, walk out of the chapel square to defend the town. Move with WASD, arrows or click, and use E to interact. Walk through Ashford to visit shops. To continue the story, take a gate or press **M**, travel to **Stonebridge Crossing** and press **E**. Select a battle with the mouse or Up, Down and Enter. Press **Esc** or choose **Return to game** to resume exploring.
 

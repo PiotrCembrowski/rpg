@@ -18,9 +18,13 @@ var phase: float = 0.0
 var idle_on: bool = true
 var dead: bool = false
 var gone: bool = false          # fully dissolved
+var reflected_light := 0.0
+var _last_light := 0.0
 var light_boost: float = 1.0    # holy skills ramp the crucifix to 2.0; the wraith's fingers brighten
 var flicker_on: bool = true
 
+var burn: Node2D
+var ward: Node2D
 var reaction: Node2D
 var pose: Node2D
 var sprite: Sprite2D
@@ -200,6 +204,11 @@ func revive() -> void:
 
 ## Called every frame by the stage.
 func update(real_t: float) -> void:
+	# Simultaneous casts share the brightest contribution at each figure.
+	if reflected_light != _last_light:
+		mat.set_shader_parameter("reflected_light",reflected_light)
+		_last_light = reflected_light
+	reflected_light = 0
 	var f: Vector2i = draw_feet()
 	var breath := sin((_stage.stage_t+phase)*TAU/idle_period)*0.007 if idle_on and not dead else 0.0
 	sprite.scale.y = (128.0+128.0*breath)/sprite.texture.get_height()
@@ -262,6 +271,8 @@ func target_box() -> Rect2:
 
 
 func free_nodes() -> void:
+	if burn: burn.queue_free()
+	if ward: ward.queue_free()
 	if reaction:
 		reaction.fx.queue_free()
 		if reaction.veil: reaction.veil.queue_free()

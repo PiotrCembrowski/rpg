@@ -53,27 +53,6 @@ class Particles:
 				draw_rect(Rect2(p.x, p.y, int(q["w"]), 1), c)
 
 
-## Malachai's holy column: a thin dithered warm column that falls from above onto a point.
-class HolyColumn:
-	extends ColorRect
-	func setup(foot: Vector2i, width: int, color: Color) -> void:
-		size = Vector2(width, foot.y + 4)
-		position = Vector2(foot.x - width / 2, 0)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var m := ShaderMaterial.new()
-		m.shader = preload("res://shaders/holy_column.gdshader")
-		m.set_shader_parameter("color", color)
-		m.set_shader_parameter("origin", position)
-		material = m
-		set_progress(0.0, 1.0)
-
-	## fall: 0..1, how far down the column has fallen; k: brightness.
-	func set_progress(fall: float, k: float) -> void:
-		var m: ShaderMaterial = material
-		m.set_shader_parameter("fall", fall)
-		m.set_shader_parameter("k", k)
-
-
 ## Sparks and bone shards bursting from a point (Oath Strike, 5_battle.md §5).
 static func burst(stage: BattleStage, at: Vector2, sparks: int, shards: int, rng: RandomNumberGenerator) -> Particles:
 	var ps := Particles.new()

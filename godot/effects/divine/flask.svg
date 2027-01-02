@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="132" viewBox="0 0 44 66">
+<defs><radialGradient id="glass"><stop stop-color="#fffdf0"/><stop offset=".7" stop-color="#86ddf7"/><stop offset="1" stop-color="#247199"/></radialGradient></defs>
+<path fill="url(#glass)" stroke="#fffdf0" stroke-width="2" d="M16 7 V20 Q16 25 6 30 Q-2 38 5 54 Q21 74 39 54 Q46 38 38 30 Q28 25 28 20 V7Z"/>
+<path fill="#ad7036" stroke="#ffe79b" stroke-width="2" d="M14 2 H30 V10 H14Z M12 9 H32 V15 H12Z M6 30 Q22 35 38 30 L41 34 Q22 40 3 34Z M8 55 Q22 61 36 55 L32 62 H12Z"/>
+<path fill="none" stroke="#fffdf0" stroke-width="3" d="M9 40 Q7 46 12 51 M19 18 V24"/>
+<path stroke="#a57725" stroke-width="5" d="M22 36 V55 M15 42 H29"/><path stroke="#fffac4" stroke-width="2" d="M22 36 V55 M15 42 H29"/>
+</svg>

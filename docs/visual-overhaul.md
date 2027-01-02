@@ -4,7 +4,7 @@ The Godot 4.8 project uses the Compatibility renderer on desktop and WebGL 2. Op
 
 ## Player controls
 
-- **Graphics** is available in title Options and the sidebar's Display section. High enables higher resolution painted scenes, two drifting mist layers, light shafts, highlight bloom, lantern halos, weather and extra surface detail. Low uses the logical stage resolution, the basic color grade and vignette. Low keeps depth testing, silhouettes, water, gameplay cues and text.
+- **Graphics** is available in title Options and the sidebar's Display section. High enables higher resolution painted scenes, two drifting mist layers, light shafts, highlight bloom, lantern halos, weather and extra surface detail. Medium uses the lighter world rendering path with more [divine combat effects](divine-rites.md) than Low. Low uses the logical stage resolution, the basic color grade and vignette. Low keeps depth testing, silhouettes, water, gameplay cues and text.
 - **Ambient motion** is independent of quality. Reduced slows the new atmospheric effects and removes weather particles. Off stops the atmospheric clock. Combat actions and movement still play. Screen shake has its own switch.
 - **Auto** fills the design canvas. A fixed scale limits the size using whole multiples of the logical stage. Brightness applies to the scene beneath the HUD.
 - Quality lives in the video section of the settings file. Missing or unknown values use High. No campaign save migration is needed.
