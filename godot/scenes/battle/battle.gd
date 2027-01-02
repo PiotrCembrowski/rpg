@@ -91,6 +91,7 @@ func enter(t: Dictionary) -> void:
 	var i: int = 0
 	for c: Combatant in state.combatants:
 		var a: BattleActor = stage_node.add_actor(c.id, c.def_id, slots.get(c.slot, Vector2(320, 300)), i * 0.37)
+		preload("reactions/receiver.gd").new().setup(a,c,stage_node)
 		if not c.alive():
 			a.die()
 			a.flash(Color("#1A1820"), 0.55)
@@ -187,7 +188,8 @@ func _run() -> void:
 	bui.show_turns(state.turn_preview(7), false)
 	if ambush:
 		await _ambush_banner()
-	elif not start_banner.is_empty() or not start_line.is_empty():
+	elif not start_banner.is_empty() or not start_line.is_empty() or state.enemies().any(
+			func(c): return c.def_id in ["werewolf","necromancer"]):
 		await _start_banner()
 	while state.outcome.is_empty() and is_inside_tree():
 		var turn: Dictionary = state.next_turn()
@@ -215,8 +217,12 @@ func _run() -> void:
 			var cmd: Dictionary
 			if state.is_auto(a):
 				bui.say(Data.text("battle.log.enemy_turn") % a.name)
-				await get_tree().create_timer(AUTO_PAUSE_S, false).timeout
-				cmd = state.decide(a)
+				if a.is_hero():
+					await get_tree().create_timer(AUTO_PAUSE_S, false).timeout
+					cmd = state.decide(a)
+				else:
+					cmd = state.decide(a)
+					await play(timelines.prepare(a,cmd,AUTO_PAUSE_S*1000*Settings.battle_speed_mult()))
 			else:
 				bui.say(Data.text("battle.log.your_turn") % a.name)
 				bui.open_menu(a)
@@ -265,7 +271,7 @@ func _start_banner() -> void:
 	if not start_banner.is_empty():
 		bui.banner.show_text(start_banner)
 		bui.banner.modulate.a = 1.0
-	await get_tree().create_timer(0.9, false).timeout
+	await play(timelines.opening(900*Settings.battle_speed_mult()))
 	bui.banner.visible = false
 
 

@@ -4,11 +4,7 @@ extends RefCounted
 ## Times in ms. Every timeline applies the rule events at its impact, so HP bars, numbers,
 ## flashes and deaths land with the blow, not when the rules resolved.
 
-const WHITE := Color(1, 1, 1)
-const GOLD_WHITE := Color("#FFF0C8")
-const COLD := Color("#9FD0F4")
 const STEEL := Color("#9AA6B8")
-const HIT_STOP_MS: float = 90.0
 const LANTERN := Color("#F2B65A")
 
 var place: BattlePlace
@@ -22,6 +18,8 @@ const TUNE = preload("strikes/feedback.tres")
 const Seal = preload("strikes/seal.gd")
 const Missile = preload("strikes/missile.gd")
 var combos := {}
+const Assault = preload("enemies/assault.gd")
+var patterns := {}
 
 
 func _init(p: BattlePlace) -> void:
@@ -86,20 +84,14 @@ func build(actor_id: String, skill_id: String, target_ids: Array, all_ev: Array[
 			_prayer(tl, a, ev)
 		"guard":
 			_guard(tl, a, targets, ev)
-		"lunge_right_30":
-			_lunge(tl, a, targets, ev, 30.0)
-		"lunge_right_24":
-			_lunge(tl, a, targets, ev, 24.0)
-		"glide":
-			_glide(tl, a, targets, ev)
+		"lunge_right_30","lunge_right_24","glide","shoot_bolt":
+			_assault(tl,a,skill_id,targets,ev)
 		"lantern_flash":
 			_lantern_flash(tl, a, targets, ev)
 		"smoke_and_run":
 			_smoke_and_run(tl, a, ev)
 		"beg":
 			_beg(tl, a, ev)
-		"shoot_bolt":
-			_bolt(tl, a, targets, ev)
 		"windup":
 			_windup(tl, a, ev)
 		"reload", "stumble", "drink":
@@ -108,11 +100,9 @@ func build(actor_id: String, skill_id: String, target_ids: Array, all_ev: Array[
 			_command(tl, a, ev)
 		_:
 			_plain(tl, a, targets, ev)
-	if a.woodland and vfx in ["lunge_right_30","shoot_bolt"] and a.last_turn%3==1:
-		# A brief lateral step on recovery keeps the original slot and range.
-		var me := _actor(a.id)
-		tl.add(410,320,func(p: float):
-			me.offset.y = 0.0 if p>=1 else -7*sin(PI*p)*Settings.motion_level)
+	if not a.is_hero() and vfx in ["windup","stumble","drink","reload","lantern_flash"]:
+		_performance(tl,a,skill_id,"break" if vfx=="stumble" else vfx,[],
+			220 if vfx=="lantern_flash" else 300,tl.length_ms,ev)
 	if not eot.is_empty():
 		_end_of_turn(tl, a, eot)
 	return tl
@@ -166,95 +156,68 @@ func _actor(id: String) -> BattleActor:
 
 # --- shared pieces ---------------------------------------------------------------------------
 
-## Hit-stop, flashes, knockback, shake and every rule event, at `at`.
-func impact(tl: Timeline, at: float, ev: Array[Dictionary], flash_color: Color = WHITE,
-		nudge: float = 12.0, shake_px: int = 1, shake_steps: int = 4, shake_ms: float = 120.0) -> void:
-	if ev.any(func(e): return e.get("evaded",false)):
-		for event in ev:
-			if event.get("evaded",false):
-				var victim := _actor(event.target)
-				tl.at(at,func(): ui.number(victim.target_box(),"Miss","normal",""))
-			_apply_event(tl,at,event)
-		return
-	tl.at(at, func() -> void:
-		stage.hitstop(HIT_STOP_MS)
-		stage.shake(shake_px, shake_steps, shake_ms)
-		Audio.sfx("hit_heavy" if shake_px > 1 else "hit"))
-	var hit_ids: Dictionary = {}
-	var i: int = 0
-	for e: Dictionary in ev:
-		var t: String = str(e.get("t", ""))
-		var when: float = at
-		if t == "damage" and hit_ids.has(str(e["target"])):
-			when = at + 140.0 * i  # a second hit (frenzy) lands a little later
-		if t == "damage":
-			hit_ids[str(e["target"])] = true
-			i += 1
-			var col: Color = flash_color
-			var tc: Combatant = state.get_c(str(e["target"]))
-			if bool(e.get("holy", false)) and tc != null and tc.unholy:
-				col = GOLD_WHITE
-			_hit_flash(tl, when, str(e["target"]), col)
-			_knock(tl, when, str(e["target"]), nudge)
-			var hit_kind: String = "" if tc == null or tc.is_hero() \
-				else str(Data.enemies().get(tc.def_id, {}).get("vfx", {}).get("hit", ""))
-			if hit_kind == "water_spray":
-				var ta: BattleActor = _actor(tc.id)
-				tl.at(when, func() -> void: BattleVfx.water_spray(stage, ta.target_box(), rng))
-			elif hit_kind == "blood_small" or hit_kind == "glass_spark":
-				# A living man: a few 1 px sparks (blood; the brawler's bottle glints green).
-				var tb: BattleActor = _actor(tc.id)
-				tl.at(when, func() -> void: BattleVfx.hit_spark(stage, tb.target_box(), hit_kind, rng))
-		_apply_event(tl, when, e)
+## Resolve presentation at contact, before changing the displayed HP. A
+## Last Sacrament event may report more damage than was actually lost.
+func _receive(e: Dictionary, context: Dictionary) -> String:
+	var c := state.get_c(e.target)
+	var body := _actor(c.id)
+	var hit := Contact.describe(c,e,context,ui.shown_hp[c.id])
+	var from := _actor(context.get("source",e.get("by","")))
+	var center := body.target_box().get_center()
+	var origin: Vector2 = context.get("origin",from.target_box().get_center() if from else center-Vector2.DOWN)
+	hit.axis = origin.direction_to(center)
+	if hit.axis==Vector2.ZERO: hit.axis = Vector2.DOWN
+	hit.point = center
+	hit.floor = body.feet
+	hit.water = _surface()=="water"
+	var valid := true
+	if context.has("rig"):
+		valid = is_instance_valid(context.rig) and not context.rig.cancelled
+	if valid:
+		body.reaction.take(hit)
+		if not hit.tick and hit.outcome in ["hit","block"]:
+			stage.contact(hit)
+	if hit.outcome in ["block","ward"]: return "blocked"
+	if hit.crit: return "critical"
+	if hit.element!="": return hit.element
+	return "received" if c.is_hero() else "normal"
 
 
-func _hit_flash(tl: Timeline, at: float, id: String, col: Color) -> void:
-	var a: BattleActor = _actor(id)
-	if a == null:
-		return
-	# White for 2 frames, normal for 2, white for 2 more.
-	tl.add(at, 100.0, func(p: float) -> void:
-		var t: float = p * 100.0
-		if p >= 1.0 or (t >= 33.0 and t < 67.0):
-			a.unflash()
-		else:
-			a.flash(col, 1.0 if col == WHITE or col == GOLD_WHITE else 0.75))
+func impact(tl: Timeline, at: float, ev: Array[Dictionary]) -> void:
+	for e in ev:
+		_apply_event(tl,at,e)
 
 
-## Knocked away from the attacker by `nudge`, eased back over 250 ms after the hit-stop.
-func _knock(tl: Timeline, at: float, id: String, nudge: float) -> void:
-	var a: BattleActor = _actor(id)
-	var c: Combatant = state.get_c(id)
-	if a == null or c == null:
-		return
-	var dx: float = -nudge if not c.is_hero() else nudge
-	tl.at(at, func() -> void: a.offset.x += dx)
-	tl.add(at + HIT_STOP_MS, 250.0, func(p: float) -> void:
-		a.offset.x = dx * (1.0 - Timeline.ease_out_quad(p)) if not a.dead else a.offset.x)
-
-
-func _apply_event(tl: Timeline, at: float, e: Dictionary, player_hit := false) -> void:
+func _apply_event(tl: Timeline, at: float, e: Dictionary, context: Dictionary = {}) -> void:
 	var t: String = str(e.get("t", ""))
+	if t=="interrupted":
+		var target := state.get_c(e.target)
+		if target and target.alive() and not target.is_hero():
+			var body := _actor(target.id)
+			var reaction := Assault.new()
+			reaction.bind(body,"interrupt",0,0)
+			reaction.configure("break",[],105,360)
+			tl.at(at,func(): stage.layer("actors").add_child(reaction))
+			tl.add(at,360,func(p: float):
+				if is_instance_valid(reaction):
+					reaction.sample(p*360))
 	match t:
 		"damage":
-			tl.at(at if player_hit else at + 20.0, func() -> void:
+			tl.at(at, func() -> void:
 				var c: Combatant = state.get_c(str(e["target"]))
+				var lost := maxi(0,ui.shown_hp[c.id]-int(e.hp))
+				var kind := _receive(e,context)
 				ui.on_hp(str(e["target"]), int(e["hp"]))
 				var aff: String = str(e.get("aff", "normal"))
 				var tag: String = ""
-				var kind: String = "normal"
 				if aff == "weak":
 					tag = Data.text("battle.tag.weak")
-					kind = "weak"
 				elif aff == "resist":
 					tag = Data.text("battle.tag.resist")
-					kind = "resist"
-				elif bool(e.get("crit", false)):
-					tag = Data.text("battle.tag.crit")
-				if player_hit and e.get("crit",false):
+				if e.get("crit",false):
 					kind = "critical"
 					tag = Data.text("battle.tag.crit") + ("  "+tag if aff in ["weak","resist"] else "")
-				ui.number(_actor(c.id).target_box(), str(int(e["amount"])), kind, tag))
+				ui.number(_actor(c.id).target_box(), str(mini(lost,int(e["amount"]))), kind, tag))
 		"heal":
 			tl.at(at + 20.0, func() -> void:
 				ui.on_hp(str(e["target"]), int(e["hp"]))
@@ -276,8 +239,14 @@ func _apply_event(tl: Timeline, at: float, e: Dictionary, player_hit := false) -
 			tl.at(at, func() -> void:
 				_actor(str(e["target"])).revive()
 				ui.on_hp(str(e["target"]), int(e["hp"])))
+		"miss":
+			if e.get("evaded",false):
+				tl.at(at,func():
+					_receive(e,context)
+					ui.number(_actor(e.target).target_box(),"Miss","normal"))
 		"no_effect":
-			tl.at(at + 20.0, func() -> void:
+			tl.at(at, func() -> void:
+				_receive(e,context)
 				ui.number(_actor(str(e["target"])).target_box(), Data.text("battle.no_effect"), "resist"))
 		"steal":
 			# The stolen item's icon appears over him with the blow (LootMarks holds it back until now).
@@ -324,7 +293,7 @@ func death(tl: Timeline, at: float, id: String) -> void:
 	if c != null and not c.is_hero():
 		mode = str(Data.enemies().get(c.def_id, {}).get("vfx", {}).get("death", "dissolve"))
 	tl.at(at, func() -> void:
-		a.flash(WHITE, 1.0)
+		if a.reaction: a.reaction.clear()
 		if mode == "dissolve_bones":
 			Audio.sfx("bone_shatter"))
 	tl.at(at + 66.0, func() -> void:
@@ -481,17 +450,12 @@ func _sequence(a: Combatant) -> int:
 	return k
 
 
-func _hold(ev: Array[Dictionary],heavy: bool,light := false) -> float:
+func _hold(ev: Array[Dictionary]) -> float:
 	var hold := 0.0
 	for e in ev:
-		if e.t!="damage" or e.amount<=0:
-			continue
-		var ms: float = TUNE.heavy_ms if heavy else (TUNE.light_ms if light else TUNE.standard_ms)
-		if e.get("crit",false):
-			ms = TUNE.critical_ms
-		if _finisher(e):
-			ms = TUNE.finisher_ms
-		hold = maxf(hold,ms)
+		if e.t=="damage" and e.amount>0:
+			var hit := Contact.describe(state.get_c(e.target),e,{},ui.shown_hp[e.target])
+			hold = maxf(hold,hit.pause)
 	return hold
 
 
@@ -504,7 +468,7 @@ func _rig(tl: Timeline,a: Combatant,skill: String,aim: Vector2,ev: Array[Diction
 	var rig := Rig.new()
 	var crit := ev.any(func(e): return e.t=="damage" and e.get("crit",false))
 	var final := ev.any(_finisher)
-	var hold := _hold(ev,skill in ["oath_strike","reach_thrust","wrath_of_heaven"],a.id=="elira")
+	var hold := _hold(ev)
 	var index := _sequence(a) if skill=="attack" else 0
 	var gear: Array = GameState.party.get(a.id,{}).get("equipment",[])
 	var enchant := a.has_status("holy_water") or gear.any(func(id): return Campaign.WEAPONS.get(id)==a.id)
@@ -520,35 +484,10 @@ func _rig(tl: Timeline,a: Combatant,skill: String,aim: Vector2,ev: Array[Diction
 	return rig
 
 
-func _connect(tl: Timeline,at: float,a: Combatant,ev: Array[Dictionary],heavy: bool,holy := false) -> void:
-	var pause := _hold(ev,heavy,a.id=="elira")
-	var once := false
+func _connect(tl: Timeline,at: float,a: Combatant,ev: Array[Dictionary],skill: String,origin: Vector2) -> void:
+	var context := {"source":a.id,"role":a.def_id,"skill":skill,"origin":origin}
 	for e in ev:
-		if e.t=="damage" and e.amount>0:
-			var foe := state.get_c(e.target)
-			var victim := _actor(e.target)
-			var point := victim.target_box().get_center()
-			var axis := (_actor(a.id).feet.direction_to(victim.feet))
-			var crit: bool = e.get("crit",false)
-			var power := 2.0 if _finisher(e) else (1.7 if crit else (1.2 if heavy or e.get("killed",false) else 0.5))
-			var hot := GOLD_WHITE if crit or holy or heavy else WHITE
-			if not once:
-				once = true
-				tl.at(at,func():
-					stage.hitstop(pause/Settings.battle_speed_mult())
-					stage.impulse(axis,1.5*power)
-					Audio.sfx("hit_heavy" if power>1 else "hit"))
-			var burst := Contact.new()
-			burst.setup(point,axis,Contact.material_for(foe),power,hot)
-			tl.at(at,func():stage.layer("vfx").add_child(burst))
-			tl.add(at,360,burst.step)
-			tl.add(at,115,func(p: float):
-				victim.flash(hot,(1-p)*Settings.motion_level*TUNE.flash_strength))
-			tl.add(at+pause,215,func(p: float):
-				victim.offset = axis*(6+4*power)*sin(PI*sqrt(p))*(1-p)*Settings.motion_level
-				if p>=1:
-					victim.offset = Vector2.ZERO)
-		_apply_event(tl,at,e,true)
+		_apply_event(tl,at,e,context)
 
 
 func _melee(tl: Timeline,a: Combatant,skill: String,targets: Array[String],ev: Array[Dictionary]) -> void:
@@ -573,8 +512,8 @@ func _melee(tl: Timeline,a: Combatant,skill: String,targets: Array[String],ev: A
 	if oath:
 		tl.at(600,func():ui.banner.visible = false)
 	tl.at(at*0.5,func():Audio.sfx("dash"))
-	var rig := _rig(tl,a,skill,tgt.target_box().get_center(),ev,at,end)
-	_connect(tl,at,a,ev,rig.heavy,rig.holy)
+	_rig(tl,a,skill,tgt.target_box().get_center(),ev,at,end)
+	_connect(tl,at,a,ev,skill,_actor(a.id).target_box().get_center())
 
 
 ## Distance fraction for dash progress p: ease-in quad to 1/3 at p = 0.5, then linear.
@@ -591,34 +530,133 @@ static func _dash_time_of(frac: float) -> float:
 	return 0.5 + (frac - 1.0 / 3.0) * 0.75
 
 
-## A short lunge (Garron 40 px, Malachai 24 px, undead 30 px to the right) and back.
-func _lunge(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictionary], dx: float) -> void:
-	var me: BattleActor = _actor(a.id)
-	var name_: String = _use_name(ev)
-	tl.at(0.0, func() -> void:
-		_say_use(a, name_, ev)
-		Audio.sfx("dash"))
-	tl.add(0.0, 160.0, func(p: float) -> void: me.offset.x = dx * Timeline.ease_in_quad(p))
-	impact(tl, 170.0, ev, COLD if a.def_id == "wraith" else WHITE)
-	tl.add(170.0 + HIT_STOP_MS + 60.0, 220.0, func(p: float) -> void: me.offset.x = dx * (1.0 - Timeline.ease_out_quad(p)))
-	tl.hold_until(760.0)
+func opening(ms: float) -> Timeline:
+	var tl := Timeline.new().hold_until(ms)
+	for c in state.enemies():
+		if c.def_id in ["werewolf","necromancer"]:
+			_performance(tl,c,"arrival","intro",[],0.49*ms,ms,[])
+	return tl
 
 
-## The wraith glides (no walk bob) and its fingers brighten; the hit hero flashes cold.
-func _glide(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictionary]) -> void:
-	var me: BattleActor = _actor(a.id)
-	var name_: String = _use_name(ev)
-	tl.at(0.0, func() -> void:
-		_say_use(a, name_, ev)
-		Audio.sfx("wraith_hiss"))
-	tl.add(0.0, 300.0, func(p: float) -> void:
-		me.offset.x = 24.0 * (0.5 - 0.5 * cos(p * PI))
-		me.light_boost = 1.0 + 0.8 * p)
-	impact(tl, 320.0, ev, COLD)
-	tl.add(320.0 + HIT_STOP_MS + 80.0, 300.0, func(p: float) -> void:
-		me.offset.x = 24.0 * (1.0 - (0.5 - 0.5 * cos(p * PI)))
-		me.light_boost = 1.8 - 0.8 * p)
-	tl.hold_until(900.0)
+# The existing AI pause doubles as the first part of the wind-up. Combat
+# resolution still runs after this pause. Isolated capture timelines also
+# work without a prelude, with the original contact times.
+func prepare(a: Combatant,cmd: Dictionary,ms: float) -> Timeline:
+	var tl := Timeline.new().hold_until(ms)
+	var id: String = cmd.skill
+	var act := state.enemy_action(a,id)
+	if act.is_empty():
+		return tl
+	var style := "strike"
+	if act.has("windup") and not a.has_status("winding"):
+		style = "windup"
+	elif id in ["reload","another_round","lantern_flash"]:
+		style = id
+	var positions: Array[Vector2] = []
+	for tid: String in cmd.get("targets",[]):
+		var victim := _actor(tid)
+		if victim:
+			positions.append(victim.target_box().get_center())
+	var body := _actor(a.id)
+	var rig := Assault.new()
+	rig.bind(body,id,_variation(a),ms)
+	rig.heavy = rig.heavy or act.has("windup")
+	rig.configure(style,positions,_contact_time(a,id),900)
+	tl.at(0,func(): stage.layer("actors").add_child(rig))
+	tl.add(0,ms,func(p: float):
+		if is_instance_valid(rig):
+			rig.sample((p-1)*ms))
+	return tl
+
+
+func _variation(a: Combatant) -> int:
+	return int(patterns.get(a.id,["E_front_1","E_front_2","E_back_1","E_back_2"].find(a.id))) & 3
+
+
+func _contact_time(a: Combatant,id: String) -> float:
+	if id=="lantern_flash":
+		return 220
+	if a.def_id=="bandit_crossbow":
+		return 230
+	if a.def_id in ["wraith","marine_ghost"]:
+		return 320
+	return 170
+
+
+func _performance(tl: Timeline,a: Combatant,id: String,style: String,points: Array[Vector2],
+		at: float,end: float,events: Array[Dictionary]) -> Assault:
+	var body := _actor(a.id)
+	var rig := body.pose as Assault
+	if not rig or rig.skill!=id:
+		rig = Assault.new()
+		rig.bind(body,id,_variation(a),0)
+		tl.at(0,func(): stage.layer("actors").add_child(rig))
+	if style=="strike":
+		patterns[a.id] = (rig.variant+1)%4
+	rig.missed = events.any(func(e): return e.get("evaded",false))
+	var hits := {}
+	for e in events:
+		if e.t=="redirect":
+			rig.redirected_to = e.to
+			rig.guarded = true
+		if e.t=="damage" and e.get("by","")!="sacrament":
+			rig.second = rig.second or hits.has(e.target)
+			hits[e.target] = true
+			rig.guarded = rig.guarded or state.get_c(e.target).has_status("guard")
+	rig.sidestep = a.woodland and a.last_turn%3==1
+	rig.heavy = rig.heavy or state.enemy_action(a,id).has("windup")
+	rig.floor_kind = _surface()
+	rig.configure(style,points,at,end)
+	tl.add(0,end,func(p: float):
+		if is_instance_valid(rig):
+			rig.sample(p*end))
+	return rig
+
+
+func _surface() -> String:
+	if place.encounter.get("variant",{}).get("id","")=="riverbank_tint":
+		return "water"
+	match place.encounter.get("arena",""):
+		"lakeshore": return "water"
+		"forest": return "grass"
+		"outskirts": return "soil"
+		"manor_bedroom","manor_library": return "wood"
+	return "stone"
+
+
+func _assault(tl: Timeline,a: Combatant,id: String,targets: Array[String],ev: Array[Dictionary]) -> void:
+	var at := _contact_time(a,id)
+	var end := 850.0 if at==230 else (900.0 if at==320 else 760.0)
+	var points: Array[Vector2] = []
+	for e in ev:
+		if e.t=="damage" and e.get("by","")!="sacrament":
+			var point := _actor(e.target).target_box().get_center()
+			if not points.has(point):
+				points.append(point)
+	if points.is_empty():
+		for tid in targets:
+			if _actor(tid):
+				points.append(_actor(tid).target_box().get_center())
+	var rig := _performance(tl,a,id,"strike",points,at,end,ev)
+	tl.at(0,func():
+		_say_use(a,_use_name(ev),ev)
+		if not rig.bolt:
+			Audio.sfx("wraith_hiss" if rig.caster else "dash"))
+	if rig.bolt:
+		tl.at(at-150,func():
+			if is_instance_valid(rig) and not rig.cancelled:
+				Audio.sfx("arrow_release"))
+	var seen := {}
+	rig.contact_hold = _hold(ev)
+	var context := {"source":a.id,"role":a.def_id,"skill":id,"rig":rig,"redirect":rig.redirected_to,
+		"origin":rig.launch_point() if rig.bolt or rig.caster else rig.actor.target_box().get_center()}
+	var beat := at
+	for e in ev:
+		if e.t=="damage":
+			if e.get("by","")!="sacrament":
+				beat = at+(140 if seen.has(e.target) else 0)
+				seen[e.target] = beat
+		_apply_event(tl,beat,e,context)
 
 
 ## Elira: an arrow from her draw hand (sprite-local 46,40) to the targetBox centre in 180 ms.
@@ -648,7 +686,7 @@ func _arrows(tl: Timeline,a: Combatant,targets: Array[String],ev: Array[Dictiona
 			if event.get("target","")==tid:
 				events.append(event)
 				rest.erase(event)
-		_connect(tl,start+180,a,events,false)
+		_connect(tl,start+180,a,events,skill,arrow.origin)
 	for e in rest:
 		_apply_event(tl,last,e)
 
@@ -702,9 +740,9 @@ func _holy(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Diction
 		for e: Dictionary in ev:
 			_apply_event(tl, 400.0, e)
 	elif casting:
-		_connect(tl,400,a,ev,skill=="wrath_of_heaven",true)
+		_connect(tl,400,a,ev,skill,_actor(a.id).target_box().get_center())
 	else:
-		impact(tl, 400.0, ev, GOLD_WHITE)
+		impact(tl, 400.0, ev)
 	tl.add(500.0, 300.0, func(p: float) -> void:
 		if me != null:
 			me.light_boost = 2.0 - p)
@@ -894,38 +932,6 @@ func mercy(ev: Array[Dictionary]) -> Timeline:
 
 
 # --- bandits and hooligans ---------------------------------------------------------------------
-
-## The crossbowman: a bolt from the crossbow's tip (sprite-local 110,44) to the target box centre
-## in 150 ms, then the impact.
-func _bolt(tl: Timeline, a: Combatant, targets: Array[String], ev: Array[Dictionary]) -> void:
-	var me: BattleActor = _actor(a.id)
-	var name_: String = _use_name(ev)
-	tl.at(0.0, func() -> void:
-		_say_use(a, name_, ev)
-		Audio.sfx("arrow_release"))
-	var hit_id: String = _first_target(targets)
-	for e: Dictionary in ev:
-		if e.get("t", "") == "redirect":
-			hit_id = str(e["to"])
-	var tgt: BattleActor = _actor(hit_id)
-	if me == null or tgt == null:
-		impact(tl, 200.0, ev)
-		tl.hold_until(800.0)
-		return
-	var bolt := BattleVfx.Arrow.new()
-	tl.at(80.0, func() -> void:
-		var f: Vector2i = me.draw_feet()
-		bolt.a = Vector2(f) - BattleActor.ANCHOR + Vector2(110, 44)
-		bolt.b = tgt.target_box().get_center()
-		stage.layer("vfx").add_child(bolt))
-	tl.add(80.0, 150.0, func(p: float) -> void:
-		bolt.p = p
-		bolt.queue_redraw()
-		if p >= 1.0:
-			bolt.queue_free())
-	impact(tl, 230.0, ev)
-	tl.hold_until(850.0)
-
 
 ## A wind-up (Sundering Chop, Aimed Shot): the tell; he draws back 4 px and holds. The wind-up
 ## mark (and an Aimed Shot's crosshair on its target) come up with it.

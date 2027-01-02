@@ -53,26 +53,6 @@ class Particles:
 				draw_rect(Rect2(p.x, p.y, int(q["w"]), 1), c)
 
 
-## Enemy bolt: a 1 px line with a 3 px head, from a to b.
-class Arrow:
-	extends Node2D
-	var a := Vector2.ZERO
-	var b := Vector2.ZERO
-	var p: float = 0.0
-
-	func _draw() -> void:
-		var dir: Vector2 = (b - a).normalized()
-		var head: Vector2 = a.lerp(b, p)
-		for i: int in 12:
-			var q: Vector2 = head - dir * i
-			var col: Color = Color("#E8DFC8") if i < 3 else Color("#8C7A5A")
-			draw_rect(Rect2(roundi(q.x), roundi(q.y), 1, 1), col)
-		var n := Vector2(-dir.y, dir.x)
-		for s: float in [-1.0, 1.0]:
-			var q2: Vector2 = head - dir * 2 + n * s
-			draw_rect(Rect2(roundi(q2.x), roundi(q2.y), 1, 1), Color("#E8DFC8"))
-
-
 ## Malachai's holy column: a thin dithered warm column that falls from above onto a point.
 class HolyColumn:
 	extends ColorRect

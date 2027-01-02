@@ -21,6 +21,7 @@ var gone: bool = false          # fully dissolved
 var light_boost: float = 1.0    # holy skills ramp the crucifix to 2.0; the wraith's fingers brighten
 var flicker_on: bool = true
 
+var reaction: Node2D
 var pose: Node2D
 var sprite: Sprite2D
 var shadow: Sprite2D
@@ -125,6 +126,11 @@ func idle_offset() -> Vector2:
 	if not idle_on or dead:
 		return Vector2.ZERO
 	var t: float = _stage.stage_t + phase
+	if sprite_id in ["zombie","ghoul","drowned","drowned_fisherman"]:
+		var drag := sin(t*2.15)
+		return Vector2(roundf(drag*1.6),roundf(1.4*drag+sin(t*9)*0.45))*Settings.motion_level
+	if sprite_id in ["werewolf","vampire"]:
+		return Vector2(roundf(sin(t*2.6)),roundf(cos(t*2.6)*1.6))*Settings.motion_level
 	match idle_kind:
 		"bob":
 			return Vector2(0, 1) if fposmod(t, 1.2) >= 0.6 else Vector2.ZERO
@@ -171,6 +177,7 @@ func set_dissolve(p: float, mode: int) -> void:
 
 func die() -> void:
 	dead = true
+	if reaction: reaction.clear()
 	if pose:
 		pose.release()
 	for g: Dictionary in glows:
@@ -255,6 +262,12 @@ func target_box() -> Rect2:
 
 
 func free_nodes() -> void:
+	if reaction:
+		reaction.fx.queue_free()
+		if reaction.veil: reaction.veil.queue_free()
+		reaction.queue_free()
+	if pose:
+		pose.release()
 	for n: Node in [sprite, shadow]:
 		n.queue_free()
 	for g: Dictionary in glows:

@@ -191,6 +191,12 @@ func test_settings_persist_and_drive_the_buses() -> void:
 	Settings.set_value("sfx", 0)
 	Settings.set_value("battle_animations", "fast")
 	Settings.set_value("danger_warnings", false)
+	Settings.set_value("blood_intensity", 0)
+	Settings.set_value("impact_pauses", false)
+	Settings.set_value("damage_flashes", false)
+	Settings.blood_intensity = 100
+	Settings.damage_flashes = true
+	Settings.impact_pauses = true
 	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.3), 0.01)
 	assert_true(AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "0 mutes")
 	assert_true(AudioServer.get_bus_index("Ambience") >= 0, "the Ambience bus exists")
@@ -200,6 +206,9 @@ func test_settings_persist_and_drive_the_buses() -> void:
 	assert_eq(Settings.music, 30, "read back from the file")
 	assert_eq(Settings.battle_animations, "fast")
 	assert_false(Settings.danger_warnings)
+	assert_eq(Settings.blood_intensity,0)
+	assert_false(Settings.impact_pauses)
+	assert_false(Settings.damage_flashes)
 	assert_almost_eq(Settings.battle_speed_mult(), 1.6, 0.001)
 	Settings.reset_to_defaults()
 	assert_eq(Settings.music, 70, "sidebar.json settingsDefaults")

@@ -175,6 +175,10 @@ func show_turns(list: Array[Combatant], slide: bool) -> void:
 ## Called when an event lands: HP, resources and numbers.
 func on_hp(id: String, hp: int) -> void:
 	shown_hp[id] = hp
+	var c := state.get_c(id)
+	if c and c.is_hero():
+		var actor: BattleActor = battle.stage_node.actors[id]
+		actor.reaction.wounded = hp>0 and hp*4<c.max_hp
 	for card: PartyCard in cards:
 		if card.hero.id == id:
 			card.hp_to(hp)
@@ -194,12 +198,31 @@ func refresh_cards() -> void:
 
 # --- damage numbers ----------------------------------------------------------------------
 
-## A number at the top-centre of a targetBox (stage rect). kind: normal, weak, resist, heal.
+## Anchor combat text above the target. Stagger active labels in screen space.
 func number(box: Rect2, value: String, kind: String, tag: String = "") -> void:
 	var at: Vector2 = stage.stage_to_ui(Vector2(box.position.x + box.size.x / 2.0, box.position.y))
 	var n := DamageNumber.new()
 	n.setup(value, kind, tag)
+	# Reserve separate lanes for volleys and rapid second strikes.
+	var lane := 0
+	var anchor := at
+	var bounds := n.bounds_at(at)
+	for attempt in 9:
+		var occupied := false
+		for child in get_children():
+			if child is DamageNumber and child.t<0.92 and bounds.intersects(child.bounds_at(child.origin)):
+				occupied = true
+				break
+		if not occupied: break
+		lane += 1
+		at.y -= 116
+		if at.y<192:
+			at.y = anchor.y
+			at.x += 204 if anchor.x<960 else -204
+		bounds = n.bounds_at(at)
 	n.position = at
+	n.origin = at
+	n.bend = 1 if lane%2==0 else -1
 	add_child(n)
 
 
@@ -898,10 +921,11 @@ class PartyCard:
 			x = chip.end.x + 8.0
 
 
-## A damage number (Pixelify Bold 44, 3-unit outline): pops 1.4 → 1.0 in 120 ms, rises
-## 24 units over 700 ms, then fades. A tag above it ("WEAK!", "RESIST") is rotated −4°.
+## Heavy Cinzel numerals with a smaller, tracked affinity or critical caption.
 class DamageNumber:
 	extends Control
+	var origin: Vector2
+	var bend := 1
 	var label: Label
 	var tag: Label
 	var t: float = 0.0
@@ -910,18 +934,25 @@ class DamageNumber:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func setup(value: String, kind: String, tag_text: String) -> void:
-		var col: Color = Color.WHITE
+		var col := Color("#fff3da")
 		match kind:
+			"received","blood": col = Color("#ff5466")
+			"blocked": col = Color("#c4d2de")
+			"poison": col = Color("#acdf61")
+			"dark": col = Color("#c098ff")
+			"fire": col = Color("#ff9138")
+			"ice","water": col = Color("#8dddff")
+			"lightning": col = Color("#ded2ff")
 			"weak":
 				col = BattleUI.NUM_WEAK
 			"resist":
 				col = BattleUI.NUM_RESIST
 			"heal":
-				col = BattleUI.HP_GREEN
+				col = Color("#58e6a1")
 			"faith":
 				col = Color("#9FD0F4")
 			"holy":
-				col = Color("#F0DCA0")
+				col = Color("#ffdf77")
 			"critical":
 				col = Color("#ffcf72")
 		label = _make(value, 56 if kind=="critical" else 44, col, 0.0)
@@ -935,7 +966,14 @@ class DamageNumber:
 	func _make(text: String, size_px: int, col: Color, spacing: float) -> Label:
 		var l := Label.new()
 		var ls := LabelSettings.new()
-		ls.font = BattleUI.spaced(BattleUI.font_b(), spacing)
+		var face := FontVariation.new()
+		face.base_font = preload("res://assets/fonts/Cinzel.ttf")
+		face.variation_opentype = {2003265652:800}
+		face.spacing_glyph = roundi(spacing)
+		ls.font = face
+		ls.shadow_size = 5
+		ls.shadow_color = Color("#000000c0")
+		ls.shadow_offset = Vector2(0,3)
 		ls.font_size = size_px
 		ls.font_color = col
 		ls.outline_size = 6
@@ -944,6 +982,11 @@ class DamageNumber:
 		l.text = text
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return l
+
+	func bounds_at(at: Vector2) -> Rect2:
+		var width := maxf(label.get_minimum_size().x*1.4,tag.get_minimum_size().x if tag else 0)+36
+		return Rect2(at-Vector2(width/2,112),Vector2(width,112))
+
 
 	func _layout(s: float, rise: float) -> void:
 		var ls: Vector2 = label.get_minimum_size()
@@ -958,7 +1001,8 @@ class DamageNumber:
 	func _process(delta: float) -> void:
 		t += delta
 		var s: float = lerpf(1.4, 1.0, clampf(t / 0.12, 0.0, 1.0))
-		var rise: float = 24.0 * clampf(t / 0.7, 0.0, 1.0)
+		position.x = origin.x+bend*18*sin(PI*minf(1,t/1.1))*Settings.motion_level
+		var rise: float = 58.0 * Timeline.ease_out_quad(clampf(t / 0.93, 0.0, 1.0))
 		_layout(s, rise)
 		modulate.a = 1.0 if t < 0.7 else clampf(1.0 - (t - 0.7) / 0.35, 0.0, 1.0)
 		if t > 1.1:

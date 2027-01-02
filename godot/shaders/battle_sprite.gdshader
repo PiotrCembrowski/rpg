@@ -22,6 +22,7 @@ float bayer4(vec2 p) {
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
+	c.a = COLOR.a; // Preserve the per-actor blend into the articulated reaction.
 	float v = (UV.y - vertical_uv.x) / vertical_uv.y;
 	vec2 step_uv = TEXTURE_PIXEL_SIZE * 2.2;
 	float edge = max(0.0, c.a - texture(TEXTURE, UV - step_uv).a);
